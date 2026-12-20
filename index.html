@@ -2976,6 +2976,6 @@ loadAssets().then(() => {
   requestAnimationFrame(loop);
 });
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+<script>if('serviceWorker' in navigator){let _swRefreshed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!_swRefreshed){_swRefreshed=true;location.reload();}});window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));}</script>
 </body>
 </html>
