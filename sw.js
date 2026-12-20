@@ -1,4 +1,4 @@
-const CACHE = 'wawa-adventure-v4-s1s2-netfirst-20261220b';
+const CACHE = 'wawa-adventure-v4-seamless-20261220c';
 const PRECACHE = ['./manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,8 +21,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML & navigation so updates appear immediately
-  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
+  // Network-first for HTML & JS so updates appear immediately
+  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html') || url.pathname.endsWith('.js')) {
     event.respondWith(
       fetch(req, { cache: 'no-cache' })
         .then((res) => {
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static icons/manifest
+  // Cache-first for small static icons/manifest
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req).then((res) => {
       if (res && res.ok) {
