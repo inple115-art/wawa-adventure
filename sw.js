@@ -1,5 +1,5 @@
-const CACHE = 'wawa-adventure-v4-s1-1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'wawa-adventure-v4-s1s2-20261220';
+const ASSETS = ['./', './index.html', './stage2.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
