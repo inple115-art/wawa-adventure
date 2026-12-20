@@ -1,4 +1,4 @@
-const CACHE = 'wawa-adventure-v4-seamless-20261220d';
+const CACHE = 'wawa-adventure-v4-seamless-20261220e';
 const PRECACHE = ['./manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
