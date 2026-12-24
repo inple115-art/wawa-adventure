@@ -92,7 +92,7 @@ const ITEM_KINDS = {
 const ITEM_ORDER = ['triple', 'plus', 'big', 'sticky'];
 const POWER_TIME = 30;
 const GROW = 1.45;
-const MAX_BALLS = 9;
+const MAX_BALLS = 3;   // 공 3개, 공 +1 모두 최대 3개
 
 
 // stage layouts: 1 normal, 2 strong, 3 steel, 4 rainbow, 0 empty (7 columns)
@@ -487,13 +487,16 @@ function applyItem(kind) {
   const live = S.balls.filter(b => b);
   const src = live.find(b => !b.stuck) || live[0] || S.ball;
   if (kind === 'triple') {
-    const bases = live.length ? live.slice() : [src];
-    for (const b of bases) {
-      addBallFrom(b, -28);
-      addBallFrom(b, 28);
+    // 1개나 2개면 3개가 되고, 이미 3개면 더 늘지 않는다
+    const angles = [-28, 28];
+    let k = 0;
+    while (S.balls.length < MAX_BALLS) {
+      addBallFrom(src, angles[k % angles.length]);
+      k++;
+      if (k > 4) break;
     }
   } else if (kind === 'plus') {
-    addBallFrom(src, 32);
+    if (S.balls.length < MAX_BALLS) addBallFrom(src, 32);
   } else if (kind === 'big') {
     S.growT = POWER_TIME;
   } else if (kind === 'sticky') {
