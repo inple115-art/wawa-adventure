@@ -16,6 +16,148 @@
 <script>
 (() => {
 'use strict';
+/* ==================== i18n (wawa_lang: ko / en / ja) ==================== */
+const LANG_KEY = 'wawa_lang';
+const LANGS = ['ko', 'en', 'ja'];
+let LANG = 'ko';
+try {
+  const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+  const saved = localStorage.getItem(LANG_KEY);
+  if (LANGS.includes(q)) { LANG = q; localStorage.setItem(LANG_KEY, q); }
+  else if (LANGS.includes(saved)) LANG = saved;
+} catch {}
+const I18N = {
+  ko: {
+    docTitle: '와와 벽돌깨기 · 와와게임즈',
+    title: '와와 벽돌깨기',
+    titleLines: ['와와가 좌우로 뛰어다니며', '장난감 공을 받아쳐요!', '뼈다귀 블록을 모두 깨면 다음 스테이지!', '마우스를 따라가거나, 화면 반쪽 누르기, ← → 로 이동'],
+    blocks: ['일반 · 1번', '강한 · 2번', '강철 · 3번', '무지개 · 아이템'],
+    titlePrompt: '클릭 · 터치 · 스페이스로 조작법 보기',
+    controlsTitle: '조작법',
+    left: '왼쪽', right: '오른쪽',
+    controlLines: [
+      '화면 왼쪽 반을 누르고 있으면 계속 왼쪽으로 이동',
+      '화면 오른쪽 반을 누르고 있으면 계속 오른쪽으로 이동',
+      '손을 떼면 멈춰요 (휴대폰 · 터치)',
+      '컴퓨터는 클릭하지 않아도 마우스를 따라가요',
+      '키보드 ← → 또는 A / D 로도 이동할 수 있어요',
+    ],
+    start: '시작',
+    score: s => '점수 ' + s,
+    stageHud: (n, t) => '스테이지 ' + n + ' / ' + t,
+    stage: n => '스테이지 ' + n,
+    launchHint: '클릭하거나 스페이스로 공을 던져요',
+    missed: '앗! 놓쳤다!',
+    stageClear: n => '스테이지 ' + n + ' 클리어!',
+    clearBonus: b => '클리어 보너스 +' + b,
+    gameOver: '게임 오버',
+    gameOverLines: (st, sc, bs) => ['스테이지 ' + st + ' 에서 끝났어요', '점수 ' + sc, '최고 점수 ' + bs, '', '클릭 · 스페이스로 다시 하기'],
+    allClear: '모두 클리어!',
+    allClearLines: (sc, bs) => ['30개 스테이지의 뼈다귀 블록을', '와와가 전부 깼어요!', '점수 ' + sc, '최고 점수 ' + bs, '클릭 · 스페이스로 다시 하기'],
+    paused: '일시정지',
+    resume: '계속하기',
+    soundOn: '소리 켜기',
+    soundOff: '소리 끄기',
+    goTitle: '타이틀로 가기',
+    goList: '게임 목록으로 가기',
+    itemTriple: '공 3개',
+    itemPlus: '공 +1',
+    itemBig: 'Up! 30s',
+    itemSticky: '접착! 30s',
+    stickyMark: '붙',
+    hudBig: s => '커짐 ' + s,
+    hudSticky: s => '접착 ' + s,
+    hudBalls: n => '공 ' + n,
+  },
+  en: {
+    docTitle: 'Wawa Breakout · WAWAGAMES',
+    title: 'Wawa Breakout',
+    titleLines: ['Wawa dashes left and right,', 'bouncing the toy ball!', 'Break all bone blocks for the next stage!', 'Follow mouse, hold screen halves, or use ← →'],
+    blocks: ['Normal · 1 hit', 'Strong · 2 hits', 'Steel · 3 hits', 'Rainbow · Item'],
+    titlePrompt: 'Tap · Click · Space for Controls',
+    controlsTitle: 'How to Play',
+    left: 'LEFT', right: 'RIGHT',
+    controlLines: [
+      'Hold the left half of the screen to move left',
+      'Hold the right half of the screen to move right',
+      'Release to stop (Phone · Touch)',
+      'On PC, Wawa follows your mouse automatically',
+      'You can also move with ← → or A / D keys',
+    ],
+    start: 'START',
+    score: s => 'SCORE ' + s,
+    stageHud: (n, t) => 'STAGE ' + n + ' / ' + t,
+    stage: n => 'STAGE ' + n,
+    launchHint: 'Tap, click, or press Space to launch',
+    missed: 'Oops! Missed!',
+    stageClear: n => 'STAGE ' + n + ' CLEAR!',
+    clearBonus: b => 'Clear Bonus +' + b,
+    gameOver: 'GAME OVER',
+    gameOverLines: (st, sc, bs) => ['Stopped at Stage ' + st, 'Score ' + sc, 'Best ' + bs, '', 'Tap · Click · Space to Retry'],
+    allClear: 'ALL CLEAR!',
+    allClearLines: (sc, bs) => ['Wawa broke every bone block', 'across all 30 stages!', 'Score ' + sc, 'Best ' + bs, 'Tap · Click · Space to Play Again'],
+    paused: 'PAUSED',
+    resume: 'Resume',
+    soundOn: 'Sound On',
+    soundOff: 'Sound Off',
+    goTitle: 'Title Screen',
+    goList: 'Game List',
+    itemTriple: '3 Balls!',
+    itemPlus: 'Ball +1',
+    itemBig: 'Up! 30s',
+    itemSticky: 'Sticky! 30s',
+    stickyMark: 'S',
+    hudBig: s => 'BIG ' + s,
+    hudSticky: s => 'STICKY ' + s,
+    hudBalls: n => 'BALLS ' + n,
+  },
+  ja: {
+    docTitle: 'ワワのブロック崩し · WAWAGAMES',
+    title: 'ワワのブロック崩し',
+    titleLines: ['ワワが左右に走りまわって', 'おもちゃのボールを打ちかえすよ！', 'ホネブロックを全部こわすと次のステージ！', 'マウス・画面の左右タップ・← →キーで移動'],
+    blocks: ['ふつう・1回', 'かたい・2回', 'はがね・3回', 'にじ・アイテム'],
+    titlePrompt: 'タップ・クリック・スペースで操作を見る',
+    controlsTitle: 'あそびかた',
+    left: 'ひだり', right: 'みぎ',
+    controlLines: [
+      '画面の左半分を押しつづけると左に移動',
+      '画面の右半分を押しつづけると右に移動',
+      '指をはなすと止まるよ（スマホ・タッチ）',
+      'PCはクリックなしでマウスについていくよ',
+      'キーボード ← → または A / D でも動かせるよ',
+    ],
+    start: 'スタート',
+    score: s => 'スコア ' + s,
+    stageHud: (n, t) => 'ステージ ' + n + ' / ' + t,
+    stage: n => 'ステージ ' + n,
+    launchHint: 'タップかスペースでボール発射',
+    missed: 'あっ！落としちゃった！',
+    stageClear: n => 'ステージ ' + n + ' クリア！',
+    clearBonus: b => 'クリアボーナス +' + b,
+    gameOver: 'ゲームオーバー',
+    gameOverLines: (st, sc, bs) => ['ステージ ' + st + ' でおしまい', 'スコア ' + sc, 'ベスト ' + bs, '', 'タップ・スペースでもう一度'],
+    allClear: 'ぜんぶクリア！',
+    allClearLines: (sc, bs) => ['30ステージのホネブロックを', 'ワワが全部こわしたよ！', 'スコア ' + sc, 'ベスト ' + bs, 'タップ・スペースでもう一度'],
+    paused: '一時停止',
+    resume: 'つづける',
+    soundOn: '音 ON',
+    soundOff: '音 OFF',
+    goTitle: 'タイトルへ',
+    goList: 'ゲーム一覧へ',
+    itemTriple: 'ボール3個',
+    itemPlus: 'ボール+1',
+    itemBig: 'ビッグ! 30s',
+    itemSticky: 'くっつく! 30s',
+    stickyMark: '粘',
+    hudBig: s => 'ビッグ ' + s,
+    hudSticky: s => 'くっつく ' + s,
+    hudBalls: n => 'ボール ' + n,
+  }
+};
+const T = () => I18N[LANG] || I18N.ko;
+document.documentElement.lang = LANG;
+document.title = T().docTitle;
+
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 const W = 720, H = 1280;          // 세로 화면 (9:16)
@@ -84,10 +226,10 @@ const TYPES = {
 // 무지개 뼈다귀를 깨면 아래 네 가지 중 하나가 떨어진다.
 // 공 3개 / 공 1개 추가는 시간 제한이 없고, 몸 커지기 / 접착은 30초 뒤 풀린다.
 const ITEM_KINDS = {
-  triple: { name: '공 3개', col: '#ff6b8a', mark: '3' },
-  plus:   { name: '공 +1', col: '#6ec8ff', mark: '+1' },
-  big:    { name: '몸 커지기', col: '#ffd24a', mark: 'BIG' },
-  sticky: { name: '접착', col: '#8be08a', mark: '붙' },
+  triple: { name: T().itemTriple, col: '#ff6b8a', mark: '3' },
+  plus:   { name: T().itemPlus, col: '#6ec8ff', mark: '+1' },
+  big:    { name: T().itemBig, col: '#ffd24a', mark: 'BIG' },
+  sticky: { name: T().itemSticky, col: '#8be08a', mark: T().stickyMark },
 };
 const ITEM_ORDER = ['triple', 'plus', 'big', 'sticky'];
 const POWER_TIME = 30;
@@ -503,8 +645,8 @@ function applyItem(kind) {
     S.stickyT = POWER_TIME;
   }
   let msg = ITEM_KINDS[kind].name;
-  if (kind === 'big') msg = 'Up! 30s';
-  else if (kind === 'sticky') msg = '접착! 30s';
+  if (kind === 'big') msg = T().itemBig;
+  else if (kind === 'sticky') msg = T().itemSticky;
   floatText(S.dog.x, FLOOR_Y - 120, msg, ITEM_KINDS[kind].col);
   syncPrimary();
 }
@@ -575,10 +717,10 @@ function newGame() {
 // ---------- 오른쪽 아래: 남은 공(목숨) + 메뉴(일시정지) 버튼 ----------
 const MENU_BTN = { x: W - 54, y: 10, w: 44, h: 44 };
 const PAUSE_ITEMS = [
-  { id: 'resume', label: '계속하기' },
-  { id: 'sound', label: '소리' },
-  { id: 'title', label: '타이틀로 가기' },
-  { id: 'list', label: '게임 목록으로 가기' },
+  { id: 'resume', label: T().resume },
+  { id: 'sound', label: T().soundOff },
+  { id: 'title', label: T().goTitle },
+  { id: 'list', label: T().goList },
 ];
 function pauseBtnRect(i) { const w = 380, h = 70; return { x: (W - w) / 2, y: H / 2 - 150 + i * 88, w, h }; }
 function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
@@ -647,14 +789,14 @@ function drawPauseMenu() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffe08a'; ctx.font = 'bold 60px "Noto Sans CJK KR", "Gothic A1", sans-serif';
   ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(30,16,8,.85)';
-  ctx.strokeText('일시정지', W / 2, H / 2 - 170); ctx.fillText('일시정지', W / 2, H / 2 - 170);
+  ctx.strokeText(T().paused, W / 2, H / 2 - 170); ctx.fillText(T().paused, W / 2, H / 2 - 170);
   PAUSE_ITEMS.forEach((it, i) => {
     const r = pauseBtnRect(i);
     ctx.fillStyle = i === 0 ? '#f2a33a' : '#f6e7c8'; rr(r.x, r.y, r.w, r.h, 18); ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = '#7a4510'; rr(r.x, r.y, r.w, r.h, 18); ctx.stroke();
     ctx.fillStyle = i === 0 ? '#fff8e6' : '#5a3a1e';
     ctx.font = 'bold 34px "Noto Sans CJK KR", "Gothic A1", sans-serif';
-    const label = it.id === 'sound' ? (SND.muted ? '소리 켜기' : '소리 끄기') : it.label;
+    const label = it.id === 'sound' ? (SND.muted ? T().soundOn : T().soundOff) : it.label;
     ctx.fillText(label, W / 2, r.y + r.h / 2 + 2);
   });
   ctx.restore();
@@ -1171,14 +1313,14 @@ function drawHUD() {
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 26px "Noto Sans CJK KR", "Gothic A1", sans-serif';
   ctx.fillStyle = '#ffe9c2'; ctx.textAlign = 'left';
-  ctx.fillText('점수 ' + S.score, 22, HUD_H / 2 - 1);
+  ctx.fillText(T().score(S.score), 22, HUD_H / 2 - 1);
   ctx.textAlign = 'center';
-  ctx.fillText('스테이지 ' + (S.stage + 1) + ' / ' + TOTAL_STAGES, W / 2, HUD_H / 2 - 1);
+  ctx.fillText(T().stageHud(S.stage + 1, TOTAL_STAGES), W / 2, HUD_H / 2 - 1);
   // 오른쪽 위에는 목숨과 일시정지 버튼을 둔다 (drawCornerUI). 최고 점수와 소리 버튼은 HUD에서 뺐다.
   const bits = [];
-  if (S.growT > 0) bits.push('커짐 ' + Math.ceil(S.growT));
-  if (S.stickyT > 0) bits.push('접착 ' + Math.ceil(S.stickyT));
-  if (S.balls.length > 1) bits.push('공 ' + S.balls.length);
+  if (S.growT > 0) bits.push(T().hudBig(Math.ceil(S.growT)));
+  if (S.stickyT > 0) bits.push(T().hudSticky(Math.ceil(S.stickyT)));
+  if (S.balls.length > 1) bits.push(T().hudBalls(S.balls.length));
   if (bits.length && S.mode !== 'title' && S.mode !== 'controls') {
     ctx.textAlign = 'center';
     ctx.font = 'bold 20px "Noto Sans CJK KR", sans-serif';
@@ -1224,7 +1366,7 @@ function drawControls() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#b8531b';
   ctx.font = 'bold 52px "Noto Sans CJK KR", "Gothic A1", sans-serif';
-  ctx.fillText('조작법', W / 2, py + 76);
+  ctx.fillText(T().controlsTitle, W / 2, py + 76);
 
   // 화면을 반으로 나눈 그림 (설명용)
   const bw = 440, bh = 170, bx = (W - bw) / 2, by = py + 120;
@@ -1237,17 +1379,11 @@ function drawControls() {
   ctx.fillText('◀', bx + bw / 4, by + bh / 2 - 14);
   ctx.fillText('▶', bx + bw * 3 / 4, by + bh / 2 - 14);
   ctx.font = 'bold 22px "Noto Sans CJK KR", sans-serif';
-  ctx.fillText('왼쪽', bx + bw / 4, by + bh / 2 + 44);
-  ctx.fillText('오른쪽', bx + bw * 3 / 4, by + bh / 2 + 44);
+  ctx.fillText(T().left, bx + bw / 4, by + bh / 2 + 44);
+  ctx.fillText(T().right, bx + bw * 3 / 4, by + bh / 2 + 44);
 
-  ctx.fillStyle = '#3d2616'; ctx.font = 'bold 25px "Noto Sans CJK KR", sans-serif';
-  const lines = [
-    '화면 왼쪽 반을 누르고 있으면 계속 왼쪽으로 이동',
-    '화면 오른쪽 반을 누르고 있으면 계속 오른쪽으로 이동',
-    '손을 떼면 멈춰요 (휴대폰 · 터치)',
-    '컴퓨터는 클릭하지 않아도 마우스를 따라가요',
-    '키보드 ← → 또는 A / D 로도 이동할 수 있어요',
-  ];
+  ctx.fillStyle = '#3d2616'; ctx.font = (LANG === 'en' ? 'bold 22px' : 'bold 24px') + ' "Noto Sans CJK KR", sans-serif';
+  const lines = T().controlLines;
   lines.forEach((l, i) => ctx.fillText(l, W / 2, by + bh + 48 + i * 40));
 
   // 시작 버튼
@@ -1256,15 +1392,15 @@ function drawControls() {
   ctx.fillStyle = blink ? '#f2a33a' : '#e08a24'; rr(sx, sy, sw, sh, 18); ctx.fill();
   ctx.lineWidth = 5; ctx.strokeStyle = '#7a4510'; rr(sx, sy, sw, sh, 18); ctx.stroke();
   ctx.fillStyle = '#fff8e6'; ctx.font = 'bold 36px "Noto Sans CJK KR", sans-serif';
-  ctx.fillText('시작', W / 2, sy + sh / 2 + 2);
+  ctx.fillText(T().start, W / 2, sy + sh / 2 + 2);
 }
 
 function drawOverlay() {
   const blink = Math.floor(performance.now() / 450) % 2 === 0;
   if (S.mode === 'title') {
-    const p = panel('와와 벽돌깨기', ['와와가 좌우로 뛰어다니며', '장난감 공을 받아쳐요!', '뼈다귀 블록을 모두 깨면 다음 스테이지!', '마우스를 따라가거나, 화면 반쪽 누르기, ← → 로 이동'], '#b8531b');
+    const p = panel(T().title, T().titleLines, '#b8531b');
     ctx.imageSmoothingEnabled = false;
-    const items = [['normal', '일반 · 1번'], ['strong', '강한 · 2번'], ['steel', '강철 · 3번'], ['rainbow', '무지개 · 아이템']];
+    const items = [['normal', T().blocks[0]], ['strong', T().blocks[1]], ['steel', T().blocks[2]], ['rainbow', T().blocks[3]]];
     ctx.font = 'bold 21px "Noto Sans CJK KR", sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a1e';
     items.forEach((it, i) => {
       const col = i % 2, row = Math.floor(i / 2);
@@ -1275,35 +1411,35 @@ function drawOverlay() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px "Noto Sans CJK KR", sans-serif';
     ctx.fillStyle = blink ? '#b8531b' : '#8a5a2e';
-    ctx.fillText('클릭 · 터치 · 스페이스로 조작법 보기', W / 2, p.py + 500);
+    ctx.fillText(T().titlePrompt, W / 2, p.py + 500);
     drawVersion();
   } else if (S.mode === 'controls') {
     drawControls();
   } else if (S.mode === 'ready') {
     ctx.textAlign = 'center'; ctx.font = 'bold 30px "Noto Sans CJK KR", sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(30,16,8,.8)'; ctx.fillStyle = '#fff3d6';
-    const t = '클릭하거나 스페이스로 공을 던져요';
+    const t = T().launchHint;
     ctx.strokeText(t, W / 2, 860); ctx.fillText(t, W / 2, 860);
     ctx.font = 'bold 34px "Noto Sans CJK KR", sans-serif';
-    const s = '스테이지 ' + (S.stage + 1);
+    const s = T().stage(S.stage + 1);
     ctx.strokeText(s, W / 2, 800); ctx.fillText(s, W / 2, 800);
   } else if (S.mode === 'lost') {
     ctx.textAlign = 'center'; ctx.font = 'bold 56px "Noto Sans CJK KR", sans-serif';
     ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(30,16,8,.85)'; ctx.fillStyle = '#ffd2c2';
-    ctx.strokeText('앗! 놓쳤다!', W / 2, 820); ctx.fillText('앗! 놓쳤다!', W / 2, 820);
+    ctx.strokeText(T().missed, W / 2, 820); ctx.fillText(T().missed, W / 2, 820);
   } else if (S.mode === 'stageclear') {
     ctx.textAlign = 'center'; ctx.font = 'bold 64px "Noto Sans CJK KR", sans-serif';
     ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(30,16,8,.85)'; ctx.fillStyle = '#ffe08a';
-    const t = '스테이지 ' + (S.stage + 1) + ' 클리어!';
+    const t = T().stageClear(S.stage + 1);
     ctx.strokeText(t, W / 2, 780); ctx.fillText(t, W / 2, 780);
     ctx.font = 'bold 30px "Noto Sans CJK KR", sans-serif'; ctx.lineWidth = 6;
-    const b = '클리어 보너스 +' + (S.clearBonus || 0);
+    const b = T().clearBonus(S.clearBonus || 0);
     ctx.strokeText(b, W / 2, 846); ctx.fillStyle = '#fff4d0'; ctx.fillText(b, W / 2, 846);
   } else if (S.mode === 'gameover') {
-    const p = panel('게임 오버', ['스테이지 ' + (S.stage + 1) + ' 에서 끝났어요', '점수 ' + S.score, '최고 점수 ' + S.best, '', '클릭 · 스페이스로 다시 하기'], '#8a2a1e');
+    const p = panel(T().gameOver, T().gameOverLines(S.stage + 1, S.score, S.best), '#8a2a1e');
     void p;
   } else if (S.mode === 'allclear') {
-    panel('모두 클리어!', ['30개 스테이지의 뼈다귀 블록을', '와와가 전부 깼어요!', '점수 ' + S.score, '최고 점수 ' + S.best, '클릭 · 스페이스로 다시 하기'], '#b8531b');
+    panel(T().allClear, T().allClearLines(S.score, S.best), '#b8531b');
   }
 }
 

@@ -222,6 +222,49 @@
   };
   try { SFX.muted = localStorage.getItem('wawa_solitaire_muted') === '1'; } catch {}
 
+  /* ==================== BGM (Calm Classy Lounge Piano Loop) ==================== */
+  const BGM = {
+    el: null,
+    started: false,
+    playCalls: 0,
+    init() {
+      if (this.el) return;
+      const a = new Audio('./assets/bgm_solitaire.mp3');
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0.32;
+      this.el = a;
+    },
+    sync() {
+      this.init();
+      if (!this.el) return;
+      if (SFX.muted) {
+        try { this.el.pause(); } catch {}
+      } else if (this.started && !document.hidden) {
+        this.playCalls++;
+        try {
+          const p = this.el.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
+    },
+    onUserGesture() {
+      this.started = true;
+      this.sync();
+    },
+    stop() {
+      if (this.el) {
+        try { this.el.pause(); } catch {}
+      }
+    }
+  };
+  BGM.init();
+  document.addEventListener('visibilitychange', () => {
+    if (!BGM.el) return;
+    if (document.hidden) { try { BGM.el.pause(); } catch {} }
+    else BGM.sync();
+  });
+
   /* ==================== Landscape Layout Constants (1280x720) ==================== */
   const CARD_W = 110;
   const CARD_H = 154;
@@ -530,55 +573,38 @@
       drawPaw(c, x + w / 2, y + h / 2 + 2, 54, isRed ? 'rgba(212,38,56,0.08)' : 'rgba(29,34,44,0.07)');
       drawSuit(c, card.suit, x + w / 2, y + h / 2 + 2, 48, ink);
     } else if (card.rank >= 11) {
-      // Court cards (K, Q, J): Large illustrated Royal Wawa portrait!
-      const bx = x + 7, by = y + 32, bw = w - 14, bh = h - 40;
-      const portrait = card.rank === 13 ? IMG.kingWawa : card.rank === 12 ? IMG.queenWawa : IMG.jackWawa;
-      const trimColor = card.rank === 13 ? '#d89b1c' : card.rank === 12 ? '#d65f8b' : '#2e69b8';
-
-      // Portrait frame with cover-fit crop
+      // Bottom-right inverted corner index (classic traditional playing card)
       c.save();
-      roundRectPath(c, bx, by, bw, bh, 8);
-      c.fillStyle = '#faf3e2';
+      c.translate(x + w, y + h);
+      c.rotate(Math.PI);
+      c.fillStyle = ink;
+      c.font = '900 18px "Gothic A1","Noto Sans CJK KR",sans-serif';
+      c.textAlign = 'left';
+      c.textBaseline = 'top';
+      c.fillText(rankStr, 8, 5);
+      drawSuit(c, card.suit, w - 18, 15, 14, ink);
+      c.restore();
+
+      // Traditional double-headed mirrored Royal Wawa court artwork (full uncropped contain-fit)
+      const bx = x + 6, by = y + 27, bw = w - 12, bh = h - 54;
+      const portrait = card.rank === 13 ? IMG.kingWawa : card.rank === 12 ? IMG.queenWawa : IMG.jackWawa;
+
+      c.save();
+      roundRectPath(c, bx, by, bw, bh, 5);
+      c.fillStyle = '#fcf8ee';
       c.fill();
       c.clip();
       if (portrait && portrait.complete && portrait.naturalWidth > 0) {
         const iw = portrait.naturalWidth;
         const ih = portrait.naturalHeight;
-        const scale = Math.max(bw / iw, bh / ih);
+        const scale = Math.min(bw / iw, bh / ih);
         const dw = iw * scale;
         const dh = ih * scale;
-        // Align slightly toward top so crown/tiara/prince cap is never cropped!
-        const dx = bx + (bw - dw) / 2;
-        const dy = by + Math.min(0, (bh - dh) * 0.15);
-        c.drawImage(portrait, dx, dy, dw, dh);
+        c.imageSmoothingEnabled = false;
+        c.drawImage(portrait, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
+        c.imageSmoothingEnabled = true;
       }
       c.restore();
-
-      // Ornate colored metallic border matching K(gold) / Q(rose-gold) / J(royal-blue)
-      roundRectPath(c, bx, by, bw, bh, 8);
-      c.strokeStyle = trimColor;
-      c.lineWidth = 2.2;
-      c.stroke();
-
-      // Subtle inner highlight
-      roundRectPath(c, bx + 2, by + 2, bw - 4, bh - 4, 6);
-      c.strokeStyle = 'rgba(255, 248, 220, 0.55)';
-      c.lineWidth = 1;
-      c.stroke();
-
-      // Small corner badge on bottom-right inside card for clear K/Q/J cue
-      const badgeW = 24, badgeH = 22;
-      roundRectPath(c, x + w - badgeW - 6, y + h - badgeH - 6, badgeW, badgeH, 6);
-      c.fillStyle = 'rgba(255, 253, 246, 0.92)';
-      c.fill();
-      c.strokeStyle = trimColor;
-      c.lineWidth = 1.4;
-      c.stroke();
-      c.fillStyle = ink;
-      c.font = '900 14px "Gothic A1",sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(rankStr, x + w - badgeW / 2 - 6, y + h - badgeH / 2 - 5);
     } else {
       // Bottom-right corner index for number cards
       c.save();
@@ -1052,6 +1078,7 @@
   }
 
   function exitToHub() {
+    BGM.stop();
     SFX.btn();
     if (window.self !== window.top) {
       try { window.parent.postMessage({ type: 'wawa-exit-game' }, '*'); return; } catch {}
@@ -1153,6 +1180,7 @@
 
   canvas.addEventListener('pointerdown', e => {
     SFX.init();
+    BGM.onUserGesture();
     const { x, y } = toCanvasXY(e);
 
     if (G.mode === 'title') {
@@ -1170,6 +1198,7 @@
     if (inRect(x, y, SOUND_BTN)) {
       SFX.muted = !SFX.muted;
       try { localStorage.setItem('wawa_solitaire_muted', SFX.muted ? '1' : '0'); } catch {}
+      BGM.sync();
       if (!SFX.muted) SFX.btn();
       return;
     }
@@ -1712,8 +1741,11 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fillStyle = '#fcf8ee';
+      ctx.fill();
       ctx.clip();
-      ctx.drawImage(im, cx - 46, cy - 52, 92, 122);
+      // Crop upper upright royal Wawa half cleanly
+      ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * 0.56, cx - 46, cy - 46, 92, 92);
       ctx.restore();
       ctx.beginPath();
       ctx.arc(cx, cy, 46, 0, Math.PI * 2);
@@ -1784,6 +1816,15 @@
       tableau: G.tableau.map(c => c.length),
       history: G.history.length,
       lang: LANG,
+    }),
+    getAudioState: () => ({
+      muted: SFX.muted,
+      bgmSrc: BGM.el ? BGM.el.src : null,
+      bgmLoop: BGM.el ? BGM.el.loop : false,
+      bgmPaused: BGM.el ? BGM.el.paused : true,
+      bgmReadyState: BGM.el ? BGM.el.readyState : 0,
+      bgmDuration: BGM.el ? BGM.el.duration : 0,
+      bgmPlayCalls: BGM.playCalls,
     }),
     start: () => newGame(),
     drawStock: () => drawFromStock(),
