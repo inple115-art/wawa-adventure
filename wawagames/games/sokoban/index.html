@@ -1392,6 +1392,7 @@ function press(id){
 let touch = null;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  try { window.focus(); } catch(_) {}
   BGM.onUserGesture();
   const p = toCanvas(e);
   const id = hitButton(p.x, p.y);
@@ -1421,8 +1422,15 @@ cv.addEventListener('pointercancel', () => { touch = null; S.pressKey = null; })
 
 const KEYMAP = {
   ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R',
-  w:'U', s:'D', a:'L', d:'R', W:'U', S:'D', A:'L', D:'R'
+  w:'U', s:'D', a:'L', d:'R', W:'U', S:'D', A:'L', D:'R',
+  'ㅈ':'U', 'ㄴ':'D', 'ㅁ':'L', 'ㅇ':'R'
 };
+const CODEMAP = {
+  ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R',
+  KeyW:'U', KeyS:'D', KeyA:'L', KeyD:'R',
+  Numpad8:'U', Numpad2:'D', Numpad4:'L', Numpad6:'R'
+};
+function keyDir(e){ return KEYMAP[e.key] || CODEMAP[e.code] || null; }
 window.addEventListener('keydown', e => {
   BGM.onUserGesture();
   const k = e.key;
@@ -1432,9 +1440,10 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (S.paused) return;
-  if (KEYMAP[k]) {
+  const dir = keyDir(e);
+  if (dir) {
     e.preventDefault();
-    if (S.screen === 'play') requestMove(KEYMAP[k]);
+    if (S.screen === 'play') requestMove(dir);
     return;
   }
   if (k === 'z' || k === 'Z' || k === 'Backspace' || ((k === 'u' || k === 'U') && !e.ctrlKey)) {
