@@ -39,6 +39,7 @@ wawagames_deploy/
   icon: "assets/icon_newgame.png",
   intro: "assets/newgame_intro.jpg",
   introShape: "wide",          // 가로 인트로면 "wide", 세로 인트로면 "portrait"
+  orientation: "landscape",    // 실행 시 전체화면 방향: "landscape"(가로) 또는 "portrait"(세로)
   shots: [
     "assets/newgame_shot_1.jpg",
     "assets/newgame_shot_2.jpg"
