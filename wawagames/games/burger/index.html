@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>와와의 햄버거가게</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #1a0f0a; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Jua", "Do Hyeon", "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif;
+    touch-action: manipulation;
+  }
+  canvas { display: block; image-rendering: pixelated; box-shadow: 0 12px 48px rgba(0,0,0,0.65); }
+</style>
+<script src="../../assets/wawa_fullscreen.js" data-orientation="portrait"></script>
+</head>
+<body>
+<canvas id="game" width="720" height="1280"></canvas>
+<script>
+(() => {
+'use strict';
+
+/* ==================== i18n (URL lang + localStorage wawa_lang) ==================== */
+const LANG_KEY = 'wawa_lang';
+const LANGS = ['ko', 'en', 'ja'];
+let LANG = 'ko';
+try {
+  const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+  const saved = localStorage.getItem(LANG_KEY);
+  if (LANGS.includes(q)) { LANG = q; localStorage.setItem(LANG_KEY, q); }
+  else if (LANGS.includes(saved)) LANG = saved;
+} catch {}
+document.documentElement.lang = LANG;
+
+const I18N = {
+  ko: {
+    docTitle: '와와의 햄버거가게',
+    titleLine1: '와와의',
+    titleLine2: '햄버거가게',
+    sub: '푸드트럭 수제버거 스피드 타이쿤!',
+    startNew: '처음부터 시작',
+    continueBtn: '이어하기',
+    stageSelect: '스테이지 고르기',
+    shopBtn: '가게 업그레이드',
+    stageWord: '스테이지',
+    timeWord: '남은 시간',
+    goalWord: '목표',
+    comboWord: '콤보',
+    feverWord: '피버 타임!',
+    orderTitle: '맨 앞 손님 주문표',
+    setBadge: '세트 +15%',
+    vipTag: 'VIP',
+    undoBtn: '하나 빼기',
+    trashBtn: '버리기',
+    serveBtn: '건네주기',
+    sidesTitle: '사이드·음료',
+    fries: '감자튀김',
+    cola: '콜라',
+    fastTxt: '빠름! +',
+    normalTxt: '보통 +',
+    slowTxt: '느림 +',
+    wrongOrder: '주문이 달라요!',
+    noCust: '기다리는 손님이 없어요',
+    custLeft: '손님이 화나서 떠났어요!',
+    goalReached: '목표 달성! 별 3개에 도전!',
+    paused: '일시정지',
+    resume: '계속하기',
+    soundOff: '소리 끄기',
+    soundOn: '소리 켜기',
+    toTitle: '타이틀로 가기',
+    toHub: '게임 목록으로 가기',
+    clearTitle: '스테이지 클리어!',
+    failTitle: '영업 실패...',
+    earned: '번 돈',
+    target: '목표 금액',
+    maxCombo: '최대 콤보',
+    servedCnt: '판매 버거',
+    coinsGot: '획득 코인',
+    nextStage: '다음 스테이지',
+    retry: '다시 도전',
+    back: '뒤로',
+    coins: '보유 코인',
+    buy: '강화',
+    maxLv: '최고 레벨',
+    tip: '빠르게 연속으로 건네주면 콤보와 피버 타임!',
+    won: n => Math.round(n).toLocaleString('ko-KR') + '원',
+    ing: {
+      bot:'아래빵', top:'윗빵', let:'양상추', oni:'양파', pic:'피클',
+      tom:'토마토', che:'치즈', beef:'소고기', chic:'치킨', shr:'새우',
+      cpch:'치즈패티', ket:'케첩', mayo:'마요', mus:'머스타드', bbq:'바비큐'
+    },
+    upNames: ['고급 재료', '편안한 대기석', '피버 앰프', '황금 세트메뉴'],
+    upDescs: ['버거 판매가 +10%', '손님 대기 시간 +12%', '콤보·피버 보너스 +15%', '세트·VIP 보너스 +10%']
+  },
+  en: {
+    docTitle: "Wawa's Burger Shop",
+    titleLine1: "WAWA'S",
+    titleLine2: 'BURGER SHOP',
+    sub: 'Food Truck Speed Burger Tycoon!',
+    startNew: 'New Game',
+    continueBtn: 'Continue',
+    stageSelect: 'Stage Select',
+    shopBtn: 'Shop Upgrades',
+    stageWord: 'STAGE',
+    timeWord: 'TIME',
+    goalWord: 'GOAL',
+    comboWord: 'COMBO',
+    feverWord: 'FEVER TIME!',
+    orderTitle: 'Front Order Ticket',
+    setBadge: 'SET +15%',
+    vipTag: 'VIP',
+    undoBtn: 'Undo',
+    trashBtn: 'Trash',
+    serveBtn: 'Serve!',
+    sidesTitle: 'Sides & Drink',
+    fries: 'Fries',
+    cola: 'Cola',
+    fastTxt: 'FAST! +',
+    normalTxt: 'GOOD +',
+    slowTxt: 'SLOW +',
+    wrongOrder: 'Wrong order!',
+    noCust: 'No customer waiting',
+    custLeft: 'Customer left angry!',
+    goalReached: 'GOAL MET! Aim for 3 stars!',
+    paused: 'PAUSED',
+    resume: 'Resume',
+    soundOff: 'Sound Off',
+    soundOn: 'Sound On',
+    toTitle: 'Title Screen',
+    toHub: 'Game List',
+    clearTitle: 'STAGE CLEAR!',
+    failTitle: 'SHIFT FAILED...',
+    earned: 'Earned',
+    target: 'Target',
+    maxCombo: 'Max Combo',
+    servedCnt: 'Burgers Sold',
+    coinsGot: 'Coins Earned',
+    nextStage: 'Next Stage',
+    retry: 'Try Again',
+    back: 'Back',
+    coins: 'Coins',
+    buy: 'Upgrade',
+    maxLv: 'MAX',
+    tip: 'Serve fast in a row for Combo & Fever Time!',
+    won: n => '₩' + Math.round(n).toLocaleString('en-US'),
+    ing: {
+      bot:'Bot Bun', top:'Top Bun', let:'Lettuce', oni:'Onion', pic:'Pickle',
+      tom:'Tomato', che:'Cheese', beef:'Beef', chic:'Chicken', shr:'Shrimp',
+      cpch:'ChzPatty', ket:'Ketchup', mayo:'Mayo', mus:'Mustard', bbq:'BBQ'
+    },
+    upNames: ['Prime Ingredients', 'Cozy Waiting', 'Fever Amp', 'Golden Combo Set'],
+    upDescs: ['Burger price +10%', 'Customer patience +12%', 'Combo & Fever +15%', 'Set & VIP bonus +10%']
+  },
+  ja: {
+    docTitle: 'ワワのハンバーガー屋さん',
+    titleLine1: 'ワワの',
+    titleLine2: 'ハンバーガー屋さん',
+    sub: 'フードトラック特製バーガータイクーン！',
+    startNew: 'はじめから',
+    continueBtn: 'つづきから',
+    stageSelect: 'ステージ選択',
+    shopBtn: 'お店アップグレード',
+    stageWord: 'ステージ',
+    timeWord: '残り時間',
+    goalWord: '目標',
+    comboWord: 'コンボ',
+    feverWord: 'フィーバー！',
+    orderTitle: '先頭のお客さん注文票',
+    setBadge: 'セット +15%',
+    vipTag: 'VIP',
+    undoBtn: '1つ戻す',
+    trashBtn: '捨てる',
+    serveBtn: '渡す！',
+    sidesTitle: 'サイド・ドリンク',
+    fries: 'ポテト',
+    cola: 'コーラ',
+    fastTxt: 'はやい！ +',
+    normalTxt: 'ふつう +',
+    slowTxt: 'おそい +',
+    wrongOrder: '注文が違うよ！',
+    noCust: 'お客さんがいないよ',
+    custLeft: 'お客さんが怒って帰った！',
+    goalReached: '目標達成！星3を目指そう！',
+    paused: '一時停止',
+    resume: 'つづける',
+    soundOff: '音 OFF',
+    soundOn: '音 ON',
+    toTitle: 'タイトルへ',
+    toHub: 'ゲーム一覧へ',
+    clearTitle: 'ステージクリア！',
+    failTitle: '営業失敗...',
+    earned: '売上',
+    target: '目標金額',
+    maxCombo: '最大コンボ',
+    servedCnt: '販売数',
+    coinsGot: '獲得コイン',
+    nextStage: '次のステージ',
+    retry: 'もう一度',
+    back: 'もどる',
+    coins: '所持コイン',
+    buy: '強化',
+    maxLv: 'MAX',
+    tip: '素早く連続提供でコンボ＆フィーバータイム！',
+    won: n => '¥' + Math.round(n).toLocaleString('ja-JP'),
+    ing: {
+      bot:'下バンズ', top:'上バンズ', let:'レタス', oni:'玉ねぎ', pic:'ピクルス',
+      tom:'トマト', che:'チーズ', beef:'ビーフ', chic:'チキン', shr:'エビ',
+      cpch:'チーズP', ket:'ケチャップ', mayo:'マヨ', mus:'マスタード', bbq:'BBQ'
+    },
+    upNames: ['高級食材', '快適ベンチ', 'フィーバーアンプ', '黄金セットメニュー'],
+    upDescs: ['バーガー価格 +10%', 'お客さん待機 +12%', 'コンボ・フィーバー +15%', 'セット・VIP +10%']
+  }
+};
+const T = () => I18N[LANG] || I18N.ko;
+document.title = T().docTitle;
+
+/* ==================== Canvas & Constants ==================== */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = 720, H = 1280;
+const STAGE_COUNT = 20;
+const STAGE_TIME = 180;
+const MAX_CUST = 4;
+const SAVE_KEY = 'wawa_burger_save_v2';
+const FONT = '"Jua","Do Hyeon","Noto Sans KR","Noto Sans JP",system-ui,sans-serif';
+
+const ING = {
+  bot:  { price: 400,  col: '#d99a4e', rim: '#7a4b19', h: 16, key: '1' },
+  top:  { price: 400,  col: '#e3a554', rim: '#7a4b19', h: 22, key: '2' },
+  let:  { price: 300,  col: '#51cf66', rim: '#2b8a3e', h: 10, key: '3' },
+  oni:  { price: 300,  col: '#e599f7', rim: '#862e9c', h: 9,  key: '4' },
+  pic:  { price: 300,  col: '#74b816', rim: '#3b660a', h: 8,  key: '5' },
+  tom:  { price: 400,  col: '#ff595e', rim: '#a61e22', h: 10, key: '6' },
+  che:  { price: 500,  col: '#ffd43b', rim: '#c98a00', h: 8,  key: '7' },
+  beef: { price: 1400, col: '#6e341b', rim: '#381608', h: 15, key: '8' },
+  chic: { price: 1300, col: '#e8a848', rim: '#8c5812', h: 14, key: '9' },
+  shr:  { price: 1500, col: '#ff8787', rim: '#a63333', h: 14, key: '0' },
+  cpch: { price: 1600, col: '#f59f00', rim: '#8f5200', h: 15, key: 'Q' },
+  ket:  { price: 200,  col: '#e03131', rim: '#7d1111', h: 6,  key: 'W' },
+  mayo: { price: 200,  col: '#fff9db', rim: '#b8a572', h: 6,  key: 'E' },
+  mus:  { price: 200,  col: '#fcc419', rim: '#9c7100', h: 6,  key: 'R' },
+  bbq:  { price: 250,  col: '#4a2318', rim: '#1f0c07', h: 6,  key: 'T' }
+};
+const BTN_ORDER = ['bot','top','let','oni','pic','tom','che','beef','chic','shr','cpch','ket','mayo','mus','bbq'];
+const PATTIES = ['beef','chic','shr','cpch'];
+const SAUCES = ['ket','mayo','mus','bbq'];
+const VEGS = ['let','oni','pic','tom'];
+
+const UNLOCK_MAP = {
+  1: ['bot','top','beef'],
+  2: ['let','che'],
+  3: ['tom','ket'],
+  5: ['oni','mayo'],
+  7: ['pic','chic'],
+  9: ['mus'],
+  11: ['shr'],
+  13: ['bbq'],
+  15: ['cpch']
+};
+function unlockedAt(st) {
+  const out = [];
+  for (let i = 1; i <= st; i++) if (UNLOCK_MAP[i]) out.push(...UNLOCK_MAP[i]);
+  return out;
+}
+function friesUnlocked(st = S.stage) { return st >= 4; }
+function colaUnlocked(st = S.stage)  { return st >= 6; }
+
+const STAGES = Array.from({ length: STAGE_COUNT }, (_, idx) => {
+  const st = idx + 1;
+  const target = Math.round((24000 + idx * 7500 + idx * idx * 260) / 1000) * 1000;
+  return {
+    st,
+    target,
+    spawnInt: Math.max(2.9, 6.0 - idx * 0.16),
+    patience: Math.max(16, 28 - idx * 0.6),
+    maxFill: Math.min(7, 1 + Math.floor(st / 2.6)),
+    vipRate: st < 3 ? 0 : Math.min(0.28, 0.08 + idx * 0.012)
+  };
+});
+
+const UP_COSTS = [1500, 3500, 6500, 11000, 18000];
+
+/* ==================== Save Data ==================== */
+const save = {
+  unlocked: 1,
+  stars: Array(STAGE_COUNT).fill(0),
+  best: Array(STAGE_COUNT).fill(0),
+  coins: 0,
+  up: [0, 0, 0, 0],
+  muted: false
+};
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.unlocked) save.unlocked = Math.max(1, Math.min(STAGE_COUNT, d.unlocked));
+    if (Array.isArray(d.stars)) for (let i = 0; i < STAGE_COUNT; i++) save.stars[i] = d.stars[i] || 0;
+    if (Array.isArray(d.best)) for (let i = 0; i < STAGE_COUNT; i++) save.best[i] = d.best[i] || 0;
+    if (typeof d.coins === 'number') save.coins = Math.max(0, Math.floor(d.coins));
+    if (Array.isArray(d.up)) for (let i = 0; i < 4; i++) save.up[i] = Math.max(0, Math.min(5, d.up[i] || 0));
+    if (typeof d.muted === 'boolean') save.muted = d.muted;
+  } catch {}
+}
+function writeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+}
+loadSave();
+
+/* ==================== Assets ==================== */
+const titleImg = new Image(); titleImg.src = 'assets/title_foodtruck.jpg';
+const cookImg  = new Image(); cookImg.src  = 'assets/wawa_cook_sheet.png';
+const COOK_FW = 330, COOK_FH = 372;
+
+/* ==================== Web Audio BGM + SFX ==================== */
+const SND = { ac: null, muted: save.muted, bgmTimer: null, step: 0, unlocked: false };
+function ensureAudio() {
+  if (!SND.ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) SND.ac = new AC();
+  }
+  if (SND.ac && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {});
+  if (!SND.unlocked && SND.ac) { SND.unlocked = true; startBGM(); }
+}
+function playTone(freq, dur, type = 'triangle', vol = 0.12, delay = 0, slide = 0) {
+  if (SND.muted || !SND.ac) return;
+  try {
+    const t = SND.ac.currentTime + delay;
+    const o = SND.ac.createOscillator();
+    const g = SND.ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(SND.ac.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch {}
+}
+// Upbeat sunny diner chiptune melody
+const BGM_MEL = [
+  587, 740, 880, 740, 988, 880, 740, 659,
+  587, 659, 740, 880, 740, 0,   659, 0,
+  740, 880, 988, 1175, 988, 880, 740, 659,
+  587, 740, 659, 494, 587, 0,   440, 0
+];
+const BGM_BASS = [
+  294, 0, 220, 0, 247, 0, 220, 0,
+  196, 0, 220, 0, 294, 0, 220, 0,
+  294, 0, 247, 0, 196, 0, 220, 0,
+  247, 0, 220, 0, 294, 0, 220, 0
+];
+function startBGM() {
+  if (SND.bgmTimer) return;
+  SND.bgmTimer = setInterval(() => {
+    if (SND.muted || !SND.ac || SND.ac.state !== 'running') return;
+    if (S.screen === 'play' && S.paused) return;
+    const i = SND.step % BGM_MEL.length;
+    const v = S.screen === 'play' ? 0.042 : 0.03;
+    if (BGM_MEL[i]) playTone(BGM_MEL[i], 0.14, 'triangle', v);
+    if (BGM_BASS[i]) playTone(BGM_BASS[i], 0.20, 'sine', v * 0.85);
+    SND.step++;
+  }, 195);
+}
+function toggleMute() {
+  SND.muted = !SND.muted;
+  save.muted = SND.muted;
+  writeSave();
+  if (!SND.muted) { ensureAudio(); playTone(660, 0.09, 'triangle', 0.1); }
+}
+
+const sfx = {
+  stack: () => { playTone(460, 0.06, 'triangle', 0.12, 0, 120); },
+  side:  () => { playTone(620, 0.07, 'sine', 0.12); playTone(820, 0.07, 'triangle', 0.1, 0.04); },
+  undo:  () => { playTone(320, 0.07, 'triangle', 0.1, 0, -90); },
+  trash: () => { playTone(210, 0.12, 'sawtooth', 0.1, 0, -70); },
+  cash:  () => { playTone(784, 0.07, 'triangle', 0.14); playTone(1046, 0.14, 'triangle', 0.15, 0.06); },
+  err:   () => { playTone(240, 0.10, 'square', 0.12, 0); playTone(190, 0.14, 'square', 0.12, 0.11); },
+  fever: () => { [587,740,880,1175,1480].forEach((f,i)=>playTone(f,0.12,'triangle',0.14,i*0.055)); },
+  clear: () => { [587,740,880,1175,988,1175,1480].forEach((f,i)=>playTone(f,0.14,'triangle',0.14,i*0.08)); },
+  fail:  () => { [392,349,330,262].forEach((f,i)=>playTone(f,0.18,'sawtooth',0.11,i*0.13)); },
+  click: () => { playTone(520, 0.05, 'triangle', 0.09); }
+};
+
+/* ==================== Game State ==================== */
+const S = {
+  screen: 'title',
+  paused: false,
+  stage: 1,
+  time: STAGE_TIME,
+  money: 0,
+  target: 24000,
+  goalNotified: false,
+  hearts: 3,
+  streak: 0,
+  maxCombo: 0,
+  feverT: 0,
+  servedCount: 0,
+  stack: [],
+  hasFries: false,
+  hasCola: false,
+  queue: [],
+  spawnT: 0.8,
+  nextId: 1,
+  fx: [],
+  particles: [],
+  t: 0,
+  wawaHappyT: 0,
+  result: null
+};
+
+const CUST_LOOKS = [
+  { name: 'shiba',  fur: '#e5a454', ear: '#c87e32', shirt: '#e05347' },
+  { name: 'cat',    fur: '#f2e8dc', ear: '#d9b59c', shirt: '#4b7bd9' },
+  { name: 'bear',   fur: '#8c5a3c', ear: '#6b4028', shirt: '#40916c' },
+  { name: 'rabbit', fur: '#fff5f5', ear: '#f4b6c2', shirt: '#9b6ad6' },
+  { name: 'boy',    fur: '#ffd6b5', ear: '#3a2b26', shirt: '#2a9d8f' },
+  { name: 'girl',   fur: '#ffe0c8', ear: '#5c3828', shirt: '#e76f51' }
+];
+
+function comboMult() {
+  const step = 0.1 * (1 + 0.15 * save.up[2]);
+  return 1 + step * Math.max(0, S.streak - 1);
+}
+function priceMult() { return 1 + 0.10 * save.up[0]; }
+function patienceMult() { return 1 + 0.12 * save.up[1]; }
+function setVipMult() { return 1 + 0.10 * save.up[3]; }
+
+function makeOrder(st) {
+  const cfg = STAGES[st - 1];
+  const un = unlockedAt(st);
+  const avail = list => un.filter(k => list.includes(k));
+  const patties = avail(PATTIES);
+  const vegs = avail(VEGS);
+  const sauces = avail(SAUCES);
+  const hasCheese = un.includes('che');
+
+  const order = { bot: 1, top: 1 };
+  let fill = 0;
+  const add = (k, n = 1) => { order[k] = (order[k] || 0) + n; fill += n; };
+  // Always at least 1 patty
+  add(patties[Math.floor(Math.random() * patties.length)], 1);
+  if (st >= 8 && Math.random() < 0.35) add(patties[Math.floor(Math.random() * patties.length)], 1);
+
+  const wantFill = Math.max(fill, 1 + Math.floor(Math.random() * cfg.maxFill));
+  const pool = [...vegs];
+  if (hasCheese) pool.push('che');
+  if (sauces.length) pool.push(...sauces);
+
+  let guard = 0;
+  while (fill < wantFill && pool.length && guard++ < 20) {
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    if ((order[k] || 0) < 2) add(k, 1);
+  }
+
+  const wantFries = friesUnlocked(st) && Math.random() < 0.45;
+  const wantCola  = colaUnlocked(st)  && Math.random() < 0.42;
+  let price = 0;
+  for (const k in order) price += ING[k].price * order[k];
+  if (wantFries) price += 1200;
+  if (wantCola)  price += 900;
+  const isSet = wantFries || wantCola;
+  if (isSet) price = Math.round(price * (1.15 * setVipMult()));
+  return { burger: order, fries: wantFries, cola: wantCola, isSet, price };
+}
+
+function stackCounts(arr) {
+  const c = {};
+  for (const k of arr) c[k] = (c[k] || 0) + 1;
+  return c;
+}
+function checkOrder(stack, hasFries, hasCola, ord) {
+  if (hasFries !== ord.fries || hasCola !== ord.cola) return false;
+  if (stack.length < 3) return false;
+  if (stack[0] !== 'bot' || stack[stack.length - 1] !== 'top') return false;
+  const sc = stackCounts(stack);
+  const keys = new Set([...Object.keys(sc), ...Object.keys(ord.burger)]);
+  for (const k of keys) if ((sc[k] || 0) !== (ord.burger[k] || 0)) return false;
+  return true;
+}
+
+function slotX(i) { return 96 + i * 176; }
+
+function spawnCustomer() {
+  if (S.queue.length >= MAX_CUST) return;
+  const cfg = STAGES[S.stage - 1];
+  const ord = makeOrder(S.stage);
+  const vip = Math.random() < cfg.vipRate;
+  const layers = Object.values(ord.burger).reduce((a, b) => a + b, 0);
+  const maxP = (cfg.patience + layers * 2.2) * patienceMult() * (vip ? 0.85 : 1.0);
+  const idx = S.queue.length;
+  S.queue.push({
+    id: S.nextId++,
+    x: slotX(idx),
+    look: CUST_LOOKS[Math.floor(Math.random() * CUST_LOOKS.length)],
+    vip,
+    ord,
+    max: maxP,
+    left: maxP,
+    state: 'wait',
+    stateT: 0
+  });
+}
+
+function startStage(st) {
+  ensureAudio();
+  S.screen = 'play';
+  S.paused = false;
+  S.stage = Math.max(1, Math.min(STAGE_COUNT, st));
+  const cfg = STAGES[S.stage - 1];
+  S.time = STAGE_TIME;
+  S.money = 0;
+  S.target = cfg.target;
+  S.goalNotified = false;
+  S.hearts = 3;
+  S.streak = 0;
+  S.maxCombo = 0;
+  S.feverT = 0;
+  S.servedCount = 0;
+  S.stack = [];
+  S.hasFries = false;
+  S.hasCola = false;
+  S.queue = [];
+  S.spawnT = 0.6;
+  S.fx = [];
+  S.particles = [];
+  S.result = null;
+  spawnCustomer();
+}
+
+function endStage(reason) {
+  const failed = reason === 'hearts' || S.money < S.target;
+  let stars = 0;
+  if (!failed) {
+    stars = 1;
+    if (S.money >= S.target * 1.25) stars = 2;
+    if (S.money >= S.target * 1.55) stars = 3;
+  }
+  const coinsEarned = Math.floor(S.money * (failed ? 0.04 : 0.12));
+  save.coins += coinsEarned;
+  if (!failed) {
+    if (S.stage >= save.unlocked && S.stage < STAGE_COUNT) save.unlocked = S.stage + 1;
+    save.stars[S.stage - 1] = Math.max(save.stars[S.stage - 1], stars);
+  }
+  save.best[S.stage - 1] = Math.max(save.best[S.stage - 1], S.money);
+  writeSave();
+  S.result = {
+    cleared: !failed, stars, money: S.money, target: S.target,
+    maxCombo: S.maxCombo, servedCount: S.servedCount, coinsEarned
+  };
+  S.screen = 'result';
+  if (!failed) sfx.clear(); else sfx.fail();
+}
+
+function floatText(s, x, y, col, sz = 30) { S.fx.push({ s, x, y, col, sz, t: 0, life: 1.35 }); }
+function burst(x, y, col, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 140;
+    S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, col, sz: 6, t: 0, life: 0.65 });
+  }
+}
+
+function addIngredient(k) {
+  if (S.screen !== 'play' || S.paused) return;
+  if (!unlockedAt(S.stage).includes(k)) { sfx.err(); return; }
+  if (S.stack.length >= 12) { sfx.err(); return; }
+  S.stack.push(k);
+  sfx.stack();
+}
+function toggleFries() {
+  if (!friesUnlocked()) { sfx.err(); return; }
+  S.hasFries = !S.hasFries;
+  sfx.side();
+}
+function toggleCola() {
+  if (!colaUnlocked()) { sfx.err(); return; }
+  S.hasCola = !S.hasCola;
+  sfx.side();
+}
+function undoStack() {
+  if (S.stack.length) { S.stack.pop(); sfx.undo(); }
+  else if (S.hasCola) { S.hasCola = false; sfx.undo(); }
+  else if (S.hasFries) { S.hasFries = false; sfx.undo(); }
+}
+function trashStack() {
+  S.stack = []; S.hasFries = false; S.hasCola = false; sfx.trash();
+}
+
+function serveFront() {
+  if (S.screen !== 'play' || S.paused) return;
+  const c = S.queue.find(q => q.state === 'wait');
+  if (!c) { sfx.err(); floatText(T().noCust, W / 2, 620, '#ffd8a8', 26); return; }
+  if (!checkOrder(S.stack, S.hasFries, S.hasCola, c.ord)) {
+    S.streak = 0;
+    sfx.err();
+    floatText(T().wrongOrder, W / 2, 620, '#ff595e', 30);
+    return;
+  }
+  const ratio = c.left / c.max;
+  const tier = ratio >= 0.55 ? 'fast' : ratio >= 0.25 ? 'normal' : 'slow';
+  if (tier === 'fast') {
+    S.streak++;
+    if (S.streak > S.maxCombo) S.maxCombo = S.streak;
+    if (S.streak > 0 && S.streak % 5 === 0) {
+      S.feverT = 10.0 + save.up[2] * 1.2;
+      sfx.fever();
+      floatText(T().feverWord, W / 2, 340, '#ffe066', 40);
+    }
+  } else {
+    S.streak = 0;
+  }
+  const speedMul = tier === 'fast' ? 1.15 : tier === 'normal' ? 1.0 : 0.85;
+  const cMult = tier === 'fast' ? comboMult() : 1.0;
+  const vMult = c.vip ? (1.5 * setVipMult()) : 1.0;
+  const fMult = S.feverT > 0 ? (1.2 + 0.05 * save.up[2]) : 1.0;
+  const pay = Math.round((c.ord.price * speedMul * cMult * priceMult() * vMult * fMult) / 10) * 10;
+
+  S.money += pay;
+  S.servedCount++;
+  S.wawaHappyT = 0.7;
+  S.stack = []; S.hasFries = false; S.hasCola = false;
+  c.state = 'happy'; c.stateT = 0;
+  sfx.cash();
+  burst(c.x, 260, c.vip ? '#ffd43b' : '#80ed99', 14);
+  const lbl = tier === 'fast' ? T().fastTxt : tier === 'normal' ? T().normalTxt : T().slowTxt;
+  floatText(lbl + T().won(pay), c.x, 220, tier === 'fast' ? '#ffe066' : '#8ce99a', 28);
+
+  if (!S.goalNotified && S.money >= S.target) {
+    S.goalNotified = true;
+    sfx.fever();
+    floatText(T().goalReached, W / 2, 410, '#80ed99', 32);
+  }
+}
+
+/* ==================== Update ==================== */
+let lastT = performance.now();
+function update(dt) {
+  S.t += dt;
+  if (S.screen !== 'play' || S.paused) return;
+  S.time -= dt;
+  if (S.feverT > 0) S.feverT = Math.max(0, S.feverT - dt);
+  if (S.wawaHappyT > 0) S.wawaHappyT = Math.max(0, S.wawaHappyT - dt);
+
+  const cfg = STAGES[S.stage - 1];
+  S.spawnT -= dt;
+  if (S.spawnT <= 0) {
+    spawnCustomer();
+    S.spawnT = cfg.spawnInt * (0.85 + Math.random() * 0.3);
+  }
+
+  for (let i = S.queue.length - 1; i >= 0; i--) {
+    const c = S.queue[i];
+    const tx = slotX(i);
+    c.x += (tx - c.x) * Math.min(1, dt * 10);
+    if (c.state === 'wait') {
+      const drain = S.feverT > 0 ? 0.5 : 1.0;
+      c.left -= dt * drain;
+      if (c.left <= 0) {
+        c.state = 'leave'; c.stateT = 0;
+        S.streak = 0;
+        S.hearts--;
+        sfx.err();
+        floatText(T().custLeft, c.x, 220, '#ff6b6b', 25);
+        if (S.hearts <= 0) { endStage('hearts'); return; }
+      }
+    } else {
+      c.stateT += dt;
+      if (c.stateT >= 0.7) S.queue.splice(i, 1);
+    }
+  }
+
+  for (let i = S.fx.length - 1; i >= 0; i--) { S.fx[i].t += dt; if (S.fx[i].t >= S.fx[i].life) S.fx.splice(i, 1); }
+  for (let i = S.particles.length - 1; i >= 0; i--) {
+    const p = S.particles[i];
+    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
+    if (p.t >= p.life) S.particles.splice(i, 1);
+  }
+
+  if (S.time <= 0) { S.time = 0; endStage('time'); }
+}
+
+/* ==================== Drawing Helpers ==================== */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function txt(s, x, y, sz, col, align = 'center', base = 'middle', stroke = null, lw = 5) {
+  ctx.font = '700 ' + sz + 'px ' + FONT;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+
+function drawIngPiece(k, cx, cy, w, h) {
+  const I = ING[k];
+  ctx.save();
+  ctx.fillStyle = I.col;
+  ctx.strokeStyle = I.rim;
+  ctx.lineWidth = 2.5;
+  if (k === 'top') {
+    ctx.beginPath();
+    ctx.arc(cx, cy + h * 0.25, w * 0.46, Math.PI, 0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Sesame seeds
+    ctx.fillStyle = '#fff5d6';
+    for (const dx of [-w * 0.2, 0, w * 0.2]) {
+      ctx.fillRect(cx + dx - 2, cy - h * 0.12, 4, 2.5);
+    }
+  } else if (k === 'let') {
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const lx = cx - w * 0.46 + (w * 0.92) * (i / 6);
+      const ly = cy + (i % 2 === 0 ? -h * 0.4 : h * 0.4);
+      if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+    }
+    ctx.lineWidth = Math.max(4, h * 0.65); ctx.strokeStyle = I.col; ctx.stroke();
+  } else {
+    rr(cx - w * 0.45, cy - h * 0.45, w * 0.9, h * 0.9, Math.min(8, h * 0.45));
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFriesIcon(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#9c6200'; ctx.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) { rr(i * 6 - 2.5, -24, 5, 22, 2); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#e03131'; ctx.strokeStyle = '#7a1111';
+  rr(-18, -8, 36, 26, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd43b';
+  ctx.beginPath(); ctx.arc(0, 5, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawColaIcon(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(8, -28); ctx.stroke();
+  ctx.fillStyle = '#c92a2a'; ctx.strokeStyle = '#5c1010'; ctx.lineWidth = 2;
+  rr(-13, -14, 26, 32, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; rr(-15, -18, 30, 6, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillRect(-10, -2, 20, 6);
+  ctx.restore();
+}
+
+function drawBurgerStack(arr, cx, baseY, bw) {
+  // Plate
+  ctx.fillStyle = '#f8f9fa'; ctx.strokeStyle = '#adb5bd'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(cx, baseY + 8, bw * 0.62, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  let y = baseY;
+  for (const k of arr) {
+    const h = ING[k].h * 1.15;
+    drawIngPiece(k, cx, y - h / 2, bw, h);
+    y -= h * 0.82;
+  }
+}
+
+/* ==================== Layout Rects ==================== */
+const MENU_BTN  = { x: 652, y: 18, w: 52, h: 52 };
+const FRIES_BTN = { x: 472, y: 690, w: 110, h: 72 };
+const COLA_BTN  = { x: 592, y: 690, w: 110, h: 72 };
+const UNDO_BTN  = { x: 18,  y: 1184, w: 196, h: 78 };
+const TRASH_BTN = { x: 226, y: 1184, w: 196, h: 78 };
+const SERVE_BTN = { x: 434, y: 1184, w: 268, h: 78 };
+
+function ingBtnRect(i) {
+  const col = i % 5, row = Math.floor(i / 5);
+  const bw = 132, bh = 86, gx = 8, gy = 8;
+  const x0 = (W - (5 * bw + 4 * gx)) / 2;
+  return { x: x0 + col * (bw + gx), y: 892 + row * (bh + gy), w: bw, h: bh };
+}
+
+/* ==================== Draw Play Screen ==================== */
+function drawCustomer(c, isFront) {
+  const x = c.x;
+  const bob = c.state === 'wait' ? Math.sin(S.t * 4.5 + c.id) * 3 : (c.state === 'happy' ? -Math.abs(Math.sin(S.t * 14)) * 12 : 0);
+  const baseY = 368 + bob;
+  ctx.save();
+  if (c.state === 'leave') ctx.globalAlpha = Math.max(0, 1 - c.stateT * 1.4);
+
+  // Patience bar + slot number
+  const ratio = Math.max(0, Math.min(1, c.left / c.max));
+  rr(x - 58, 134, 116, 14, 7);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
+  rr(x - 56, 136, Math.max(4, 112 * ratio), 10, 5);
+  ctx.fillStyle = ratio > 0.55 ? '#51cf66' : ratio > 0.25 ? '#fcc419' : '#ff595e'; ctx.fill();
+  if (isFront) {
+    rr(x - 36, 110, 72, 20, 8);
+    ctx.fillStyle = '#ff595e'; ctx.fill();
+    txt('NEXT', x, 120, 12, '#fff');
+  }
+
+  // Body
+  ctx.fillStyle = c.look.shirt;
+  rr(x - 42, baseY - 76, 84, 78, 22); ctx.fill();
+  ctx.strokeStyle = '#24150e'; ctx.lineWidth = 3; ctx.stroke();
+
+  const hy = baseY - 116;
+  ctx.fillStyle = c.look.ear;
+  if (c.look.name === 'rabbit') {
+    rr(x - 28, hy - 56, 16, 36, 8); ctx.fill(); ctx.stroke();
+    rr(x + 12, hy - 56, 16, 36, 8); ctx.fill(); ctx.stroke();
+  } else if (c.look.name === 'shiba' || c.look.name === 'cat') {
+    ctx.beginPath(); ctx.moveTo(x - 34, hy - 14); ctx.lineTo(x - 22, hy - 44); ctx.lineTo(x - 6, hy - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 34, hy - 14); ctx.lineTo(x + 22, hy - 44); ctx.lineTo(x + 6, hy - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (c.look.name === 'bear') {
+    ctx.beginPath(); ctx.arc(x - 26, hy - 26, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 26, hy - 26, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // Head
+  ctx.fillStyle = c.look.fur;
+  ctx.beginPath(); ctx.arc(x, hy, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (c.vip) {
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    ctx.moveTo(x - 22, hy - 32); ctx.lineTo(x - 16, hy - 52); ctx.lineTo(x - 6, hy - 40);
+    ctx.lineTo(x, hy - 56); ctx.lineTo(x + 6, hy - 40); ctx.lineTo(x + 16, hy - 52); ctx.lineTo(x + 22, hy - 32);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  // Face
+  ctx.fillStyle = '#221510'; ctx.strokeStyle = '#221510'; ctx.lineWidth = 3;
+  if (c.state === 'happy') {
+    ctx.beginPath(); ctx.arc(x - 13, hy - 2, 6, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 13, hy - 2, 6, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(x, hy + 10, 9, 0, Math.PI); ctx.fill();
+  } else if (ratio < 0.28 || c.state === 'leave') {
+    ctx.beginPath(); ctx.arc(x - 13, hy - 2, 4, 0, Math.PI * 2); ctx.arc(x + 13, hy - 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 20, hy - 12); ctx.lineTo(x - 7, hy - 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 20, hy - 12); ctx.lineTo(x + 7, hy - 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, hy + 16, 7, Math.PI, 0); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(x - 13, hy - 3, 4.5, 0, Math.PI * 2); ctx.arc(x + 13, hy - 3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x - 14.5, hy - 4.5, 1.5, 0, Math.PI * 2); ctx.arc(x + 11.5, hy - 4.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,120,120,0.45)';
+    ctx.beginPath(); ctx.arc(x - 21, hy + 5, 5, 0, Math.PI * 2); ctx.arc(x + 21, hy + 5, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, hy + 8, 7, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPlay() {
+  // Sunny warm food-truck sky
+  const g = ctx.createLinearGradient(0, 100, 0, 380);
+  g.addColorStop(0, '#f4a261'); g.addColorStop(0.65, '#f9c784'); g.addColorStop(1, '#fde4b8');
+  ctx.fillStyle = g; ctx.fillRect(0, 100, W, 275);
+  // Sun & hills
+  ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(620, 165, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#74b85e'; ctx.fillRect(0, 330, W, 45);
+
+  // Customers
+  const frontIdx = S.queue.findIndex(q => q.state === 'wait');
+  S.queue.forEach((c, i) => drawCustomer(c, i === frontIdx));
+
+  // Food truck wooden interior counter
+  ctx.fillStyle = '#c8b094'; ctx.fillRect(0, 368, W, 480);
+  ctx.fillStyle = '#b49a7c';
+  for (let y = 392; y < 840; y += 28) ctx.fillRect(0, y, W, 3);
+  // Striped counter edge
+  for (let i = 0; i < 18; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#c9382b' : '#fff3d6';
+    ctx.fillRect(i * 40, 840, 40, 36);
+  }
+  ctx.fillStyle = '#472b1c'; ctx.fillRect(0, 876, W, H - 876);
+
+  // Fever glow
+  if (S.feverT > 0) {
+    ctx.strokeStyle = 'rgba(255,215,0,' + (0.45 + 0.35 * Math.sin(S.t * 10)) + ')';
+    ctx.lineWidth = 10; ctx.strokeRect(5, 104, W - 10, H - 109);
+  }
+
+  // Front Customer Order Ticket
+  const front = S.queue.find(q => q.state === 'wait');
+  rr(18, 384, 442, 236, 16);
+  ctx.fillStyle = '#fffdf7'; ctx.fill();
+  ctx.strokeStyle = '#c9382b'; ctx.lineWidth = 4; ctx.stroke();
+  rr(18, 384, 442, 42, 14);
+  ctx.fillStyle = '#c9382b'; ctx.fill();
+  txt(T().orderTitle, 34, 405, 20, '#fff', 'left');
+  if (front) {
+    txt(T().won(front.ord.price), 444, 405, 19, '#ffe066', 'right');
+    if (front.ord.isSet) {
+      rr(34, 578, 102, 28, 8); ctx.fillStyle = '#ffd43b'; ctx.fill();
+      txt(T().setBadge, 85, 592, 14, '#5c3400');
+    }
+    // List ingredients cleanly (2 columns)
+    const keys = ['bot', ...Object.keys(front.ord.burger).filter(k => k !== 'bot' && k !== 'top'), 'top'];
+    keys.forEach((k, idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const ix = 34 + col * 206, iy = 448 + row * 34;
+      drawIngPiece(k, ix + 24, iy, 40, Math.min(18, ING[k].h));
+      txt(T().ing[k] + ' ×' + front.ord.burger[k], ix + 52, iy, 18, '#2b1a12', 'left');
+    });
+    // Sides on ticket
+    if (front.ord.fries || front.ord.cola) {
+      let sx = 350;
+      if (front.ord.fries) { drawFriesIcon(sx, 586, 0.72); sx += 56; }
+      if (front.ord.cola)  { drawColaIcon(sx, 586, 0.72); }
+    }
+  } else {
+    txt('...', 239, 515, 32, '#adb5bd');
+  }
+
+  // Wawa Chef on right
+  if (cookImg.complete && cookImg.naturalWidth) {
+    const seq = [0, 0, 1, 1, 2, 2, 3, 3];
+    const f = S.wawaHappyT > 0 ? 3 : seq[Math.floor(S.t * 2.8) % seq.length];
+    const bob = Math.round(Math.sin(S.t * 4.5) * 3);
+    ctx.drawImage(cookImg, f * COOK_FW, 0, COOK_FW, COOK_FH, 476, 404 + bob, 224, 252);
+  }
+
+  // Sides & Drinks toggle buttons (Stage 4+ Fries, Stage 6+ Cola)
+  const drawSideBtn = (b, label, unlocked, active, iconFn) => {
+    rr(b.x, b.y, b.w, b.h, 12);
+    ctx.fillStyle = !unlocked ? '#6e5c4f' : (active ? '#2f9e44' : '#fff5e0'); ctx.fill();
+    ctx.strokeStyle = active ? '#ffe066' : '#6e472b'; ctx.lineWidth = active ? 4 : 3; ctx.stroke();
+    if (!unlocked) {
+      txt('🔒', b.x + b.w / 2, b.y + 26, 20, '#d8c5b4');
+      txt(label, b.x + b.w / 2, b.y + 52, 13, '#d8c5b4');
+    } else {
+      iconFn(b.x + 28, b.y + 36, 0.72);
+      txt(label, b.x + 74, b.y + 36, 15, active ? '#fff' : '#3b2110');
+    }
+  };
+  drawSideBtn(FRIES_BTN, T().fries, friesUnlocked(), S.hasFries, drawFriesIcon);
+  drawSideBtn(COLA_BTN,  T().cola,  colaUnlocked(),  S.hasCola,  drawColaIcon);
+
+  // Live Burger Assembly Plate + Sides
+  drawBurgerStack(S.stack, 220, 804, 190);
+  if (S.hasFries) drawFriesIcon(360, 790, 1.05);
+  if (S.hasCola)  drawColaIcon(420, 790, 1.05);
+
+  // 15 Ingredient Buttons (3 rows x 5 cols)
+  const un = unlockedAt(S.stage);
+  for (let i = 0; i < BTN_ORDER.length; i++) {
+    const k = BTN_ORDER[i];
+    const b = ingBtnRect(i);
+    const ok = un.includes(k);
+    rr(b.x, b.y, b.w, b.h, 12);
+    ctx.fillStyle = ok ? '#fff5e4' : '#5e4c42'; ctx.fill();
+    ctx.strokeStyle = ok ? '#8c5a32' : '#3d3029'; ctx.lineWidth = 3; ctx.stroke();
+    if (ok) {
+      txt(ING[k].key, b.x + b.w - 14, b.y + 15, 12, '#9c7d66');
+      drawIngPiece(k, b.x + b.w / 2, b.y + 34, 78, Math.min(24, ING[k].h * 1.25));
+      txt(T().ing[k], b.x + b.w / 2, b.y + 68, 16, '#2b1a12');
+    } else {
+      txt('🔒', b.x + b.w / 2, b.y + 32, 22, '#9e8c82');
+      txt(T().ing[k], b.x + b.w / 2, b.y + 66, 15, '#9e8c82');
+    }
+  }
+
+  // Action Buttons: Undo, Trash, Serve
+  const drawAct = (b, label, col) => {
+    rr(b.x, b.y, b.w, b.h, 14);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 3; ctx.stroke();
+    txt(label, b.x + b.w / 2, b.y + b.h / 2, 24, '#fff', 'center', 'middle', '#241008', 4);
+  };
+  drawAct(UNDO_BTN,  T().undoBtn,  '#8c6a43');
+  drawAct(TRASH_BTN, T().trashBtn, '#6e5043');
+  drawAct(SERVE_BTN, T().serveBtn, '#e03e2d');
+
+  // HUD
+  ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, W, 100);
+  ctx.fillStyle = '#5c3621'; ctx.fillRect(0, 97, W, 3);
+  txt(T().stageWord + ' ' + S.stage + '/' + STAGE_COUNT, 18, 24, 21, '#ffd8a8', 'left');
+  txt(T().won(S.money) + ' / ' + T().won(S.target), 18, 54, 20, S.money >= S.target ? '#80ed99' : '#fff', 'left');
+  rr(18, 72, 232, 14, 7); ctx.fillStyle = '#140b07'; ctx.fill();
+  rr(20, 74, Math.max(4, 228 * Math.min(1, S.money / S.target)), 10, 5);
+  ctx.fillStyle = S.money >= S.target ? '#51cf66' : '#fcc419'; ctx.fill();
+
+  const tt = Math.ceil(S.time);
+  const mm = Math.floor(tt / 60), ss = String(tt % 60).padStart(2, '0');
+  txt(T().timeWord + ' ' + mm + ':' + ss, 384, 30, 25, S.time <= 20 ? '#ff6b6b' : '#fff');
+  rr(284, 58, 200, 16, 8); ctx.fillStyle = '#140b07'; ctx.fill();
+  rr(286, 60, Math.max(4, 196 * (S.time / STAGE_TIME)), 12, 6);
+  ctx.fillStyle = S.time <= 20 ? '#ff595e' : '#4dabf7'; ctx.fill();
+
+  // Hearts + Combo
+  txt('♥'.repeat(S.hearts) + '♡'.repeat(3 - S.hearts), 566, 30, 24, '#ff595e');
+  txt(S.feverT > 0 ? T().feverWord : T().comboWord + ' x' + comboMult().toFixed(1), 566, 64, 18, S.feverT > 0 ? '#ffe066' : '#ffd8a8');
+
+  // Top-right standard Pause/Menu button
+  rr(MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h, 12);
+  ctx.fillStyle = '#fff3d6'; ctx.fill();
+  ctx.strokeStyle = '#6e3f1d'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#3b2110';
+  ctx.fillRect(MENU_BTN.x + 12, MENU_BTN.y + 14, 28, 5);
+  ctx.fillRect(MENU_BTN.x + 12, MENU_BTN.y + 24, 28, 5);
+  ctx.fillRect(MENU_BTN.x + 12, MENU_BTN.y + 34, 28, 5);
+
+  // Particles & FX
+  for (const p of S.particles) {
+    ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    ctx.fillStyle = p.col; ctx.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz);
+  }
+  ctx.globalAlpha = 1;
+  for (const f of S.fx) {
+    ctx.globalAlpha = Math.max(0, 1 - f.t / f.life);
+    txt(f.s, f.x, f.y - f.t * 48, f.sz, f.col, 'center', 'middle', '#1a0c06', 5);
+  }
+  ctx.globalAlpha = 1;
+
+  if (S.paused) drawPauseMenu();
+}
+
+/* ==================== Standard Pause Menu ==================== */
+const PAUSE_BTNS = [
+  { id: 'resume', y: 470 },
+  { id: 'sound',  y: 562 },
+  { id: 'title',  y: 654 },
+  { id: 'hub',    y: 746 }
+];
+function drawPauseMenu() {
+  ctx.fillStyle = 'rgba(10,6,4,0.72)'; ctx.fillRect(0, 0, W, H);
+  rr(110, 360, 500, 490, 24);
+  ctx.fillStyle = '#2d1b12'; ctx.fill();
+  ctx.strokeStyle = '#f4a261'; ctx.lineWidth = 5; ctx.stroke();
+  txt(T().paused, W / 2, 418, 38, '#ffe082', 'center', 'middle', '#1a0d08', 5);
+
+  const labels = { resume: T().resume, sound: SND.muted ? T().soundOn : T().soundOff, title: T().toTitle, hub: T().toHub };
+  const colors = { resume: '#2fb344', sound: '#3b82f6', title: '#d97706', hub: '#6b4c3b' };
+  for (const b of PAUSE_BTNS) {
+    rr(155, b.y, 410, 72, 16);
+    ctx.fillStyle = colors[b.id]; ctx.fill();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 3; ctx.stroke();
+    txt(labels[b.id], W / 2, b.y + 36, 26, '#fff', 'center', 'middle', '#1a0d08', 4);
+  }
+}
+
+/* ==================== Title, Stages, Shop, Result ==================== */
+const T_BTN_PLAY = { x: 110, y: 840, w: 500, h: 86 };
+const T_BTN_STG  = { x: 110, y: 946, w: 500, h: 78 };
+const T_BTN_SHOP = { x: 110, y: 1042, w: 500, h: 78 };
+const T_BTN_HUB  = { x: 110, y: 1138, w: 500, h: 68 };
+
+function drawTitle() {
+  if (titleImg.complete && titleImg.naturalWidth) ctx.drawImage(titleImg, 0, 0, W, H);
+  else { ctx.fillStyle = '#3b1c0e'; ctx.fillRect(0, 0, W, H); }
+
+  const gTop = ctx.createLinearGradient(0, 0, 0, 310);
+  gTop.addColorStop(0, 'rgba(30,12,6,0.82)'); gTop.addColorStop(1, 'rgba(30,12,6,0)');
+  ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 310);
+  const gBot = ctx.createLinearGradient(0, 760, 0, H);
+  gBot.addColorStop(0, 'rgba(20,10,6,0)'); gBot.addColorStop(0.35, 'rgba(20,10,6,0.78)'); gBot.addColorStop(1, 'rgba(20,10,6,0.95)');
+  ctx.fillStyle = gBot; ctx.fillRect(0, 760, W, H - 760);
+
+  txt(T().titleLine1, W / 2, 114, 58, '#ffe066', 'center', 'middle', '#4a1708', 10);
+  txt(T().titleLine2, W / 2, 184, 58, '#fff8e7', 'center', 'middle', '#a62619', 10);
+  txt(T().sub, W / 2, 244, 22, '#ffd8a8', 'center', 'middle', '#1a0d08', 5);
+  txt(T().tip, W / 2, 804, 19, '#ffe082', 'center', 'middle', '#1a0d08', 4);
+
+  const drawBig = (b, label, col) => {
+    rr(b.x, b.y, b.w, b.h, 18);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 4; ctx.stroke();
+    txt(label, b.x + b.w / 2, b.y + b.h / 2, 28, '#fff', 'center', 'middle', '#241008', 5);
+  };
+  const hasProg = save.unlocked > 1 || save.coins > 0;
+  drawBig(T_BTN_PLAY, hasProg ? (T().continueBtn + ' (ST.' + save.unlocked + ')') : T().startNew, '#d93829');
+  drawBig(T_BTN_STG,  T().stageSelect, '#c97a16');
+  drawBig(T_BTN_SHOP, T().shopBtn + ' (' + save.coins.toLocaleString() + 'C)', '#2b8a3e');
+  drawBig(T_BTN_HUB,  T().toHub, '#5c4033');
+}
+
+function drawStages() {
+  ctx.fillStyle = '#1b110c'; ctx.fillRect(0, 0, W, H);
+  txt(T().stageSelect, W / 2, 70, 42, '#ffe066', 'center', 'middle', '#3b1808', 6);
+  for (let i = 0; i < STAGE_COUNT; i++) {
+    const col = i % 4, row = Math.floor(i / 4);
+    const x = 30 + col * 168, y = 132 + row * 194, w = 154, h = 172;
+    const ok = (i + 1) <= save.unlocked;
+    rr(x, y, w, h, 16);
+    ctx.fillStyle = ok ? '#3b2418' : '#241914'; ctx.fill();
+    ctx.strokeStyle = ok ? '#e08e45' : '#45342c'; ctx.lineWidth = 3; ctx.stroke();
+    txt('ST.' + (i + 1), x + w / 2, y + 36, 26, ok ? '#fff3d6' : '#6e5c54');
+    txt(T().won(STAGES[i].target), x + w / 2, y + 84, 15, ok ? '#ffd8a8' : '#5e4e47');
+    if (ok) {
+      const st = save.stars[i] || 0;
+      txt('★'.repeat(st) + '☆'.repeat(3 - st), x + w / 2, y + 132, 24, st > 0 ? '#ffd43b' : '#6e5c54');
+    } else {
+      txt('🔒', x + w / 2, y + 130, 24, '#6e5c54');
+    }
+  }
+  rr(160, 1136, 400, 78, 18); ctx.fillStyle = '#6b4c3b'; ctx.fill();
+  ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 3; ctx.stroke();
+  txt(T().back, W / 2, 1175, 28, '#fff');
+}
+
+function drawShop() {
+  ctx.fillStyle = '#1b110c'; ctx.fillRect(0, 0, W, H);
+  txt(T().shopBtn, W / 2, 74, 42, '#ffe066', 'center', 'middle', '#3b1808', 6);
+  txt(T().coins + ': ' + save.coins.toLocaleString() + ' C', W / 2, 134, 28, '#8ce99a');
+  for (let i = 0; i < 4; i++) {
+    const y = 190 + i * 215;
+    const lv = save.up[i], isMax = lv >= 5, cost = isMax ? 0 : UP_COSTS[lv];
+    const canBuy = !isMax && save.coins >= cost;
+    rr(42, y, 636, 188, 20); ctx.fillStyle = '#332016'; ctx.fill();
+    ctx.strokeStyle = '#c97b36'; ctx.lineWidth = 3; ctx.stroke();
+    txt(T().upNames[i] + '  Lv.' + lv + '/5', 70, y + 48, 28, '#ffe082', 'left');
+    txt(T().upDescs[i], 70, y + 92, 20, '#f1dfc8', 'left');
+    for (let p = 0; p < 5; p++) {
+      rr(70 + p * 46, y + 128, 36, 20, 6);
+      ctx.fillStyle = p < lv ? '#ffd43b' : '#1f130d'; ctx.fill();
+    }
+    rr(474, y + 52, 180, 86, 16);
+    ctx.fillStyle = isMax ? '#495057' : (canBuy ? '#2f9e44' : '#5c3c2e'); ctx.fill();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 3; ctx.stroke();
+    txt(isMax ? T().maxLv : T().buy, 564, y + (isMax ? 95 : 80), 22, '#fff');
+    if (!isMax) txt(cost.toLocaleString() + ' C', 564, y + 112, 18, '#ffe066');
+  }
+  rr(160, 1100, 400, 82, 18); ctx.fillStyle = '#6b4c3b'; ctx.fill();
+  ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 3; ctx.stroke();
+  txt(T().back, W / 2, 1141, 28, '#fff');
+}
+
+function drawResult() {
+  const R = S.result;
+  ctx.fillStyle = '#19100c'; ctx.fillRect(0, 0, W, H);
+  rr(56, 150, 608, 690, 26); ctx.fillStyle = '#2f1c13'; ctx.fill();
+  ctx.strokeStyle = R.cleared ? '#ffd43b' : '#ff6b6b'; ctx.lineWidth = 6; ctx.stroke();
+  txt(R.cleared ? T().clearTitle : T().failTitle, W / 2, 230, 46, R.cleared ? '#ffe066' : '#ff8787', 'center', 'middle', '#1a0c06', 7);
+  txt('★'.repeat(R.stars) + '☆'.repeat(3 - R.stars), W / 2, 310, 56, '#ffd43b');
+  const rows = [
+    [T().earned, T().won(R.money)],
+    [T().target, T().won(R.target)],
+    [T().maxCombo, 'x' + (1 + 0.1 * Math.max(0, R.maxCombo - 1)).toFixed(1)],
+    [T().servedCnt, String(R.servedCount)],
+    [T().coinsGot, '+' + R.coinsEarned.toLocaleString() + ' C']
+  ];
+  rows.forEach(([k, v], i) => {
+    const ry = 408 + i * 74;
+    txt(k, 116, ry, 25, '#e8d5c0', 'left');
+    txt(v, 604, ry, 27, '#ffe082', 'right');
+  });
+  const drawR = (y, label, col) => {
+    rr(110, y, 500, 82, 18); ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 4; ctx.stroke();
+    txt(label, W / 2, y + 41, 28, '#fff');
+  };
+  if (R.cleared && S.stage < STAGE_COUNT) drawR(900, T().nextStage, '#2f9e44');
+  else drawR(900, T().retry, '#d93829');
+  drawR(1002, T().shopBtn, '#b86b14');
+  drawR(1104, T().toTitle, '#5c4033');
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  update(dt);
+  if (S.screen === 'title') drawTitle();
+  else if (S.screen === 'stages') drawStages();
+  else if (S.screen === 'shop') drawShop();
+  else if (S.screen === 'play') drawPlay();
+  else if (S.screen === 'result') drawResult();
+  requestAnimationFrame(frame);
+}
+
+/* ==================== Input ==================== */
+const hit = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+function goHub() {
+  if (window.self !== window.top) {
+    try { window.parent.postMessage({ type: 'wawa-exit-game' }, '*'); return; } catch {}
+  }
+  location.href = '../../index.html?lang=' + LANG;
+}
+
+function onTap(x, y) {
+  ensureAudio();
+  if (S.screen === 'title') {
+    if (hit(T_BTN_PLAY, x, y)) { sfx.click(); startStage(save.unlocked); return; }
+    if (hit(T_BTN_STG, x, y))  { sfx.click(); S.screen = 'stages'; return; }
+    if (hit(T_BTN_SHOP, x, y)) { sfx.click(); S.screen = 'shop'; return; }
+    if (hit(T_BTN_HUB, x, y))  { sfx.click(); goHub(); return; }
+    return;
+  }
+  if (S.screen === 'stages') {
+    if (hit({ x: 160, y: 1136, w: 400, h: 78 }, x, y)) { sfx.click(); S.screen = 'title'; return; }
+    for (let i = 0; i < STAGE_COUNT; i++) {
+      const col = i % 4, row = Math.floor(i / 4);
+      if (hit({ x: 30 + col * 168, y: 132 + row * 194, w: 154, h: 172 }, x, y)) {
+        if (i + 1 <= save.unlocked) { sfx.click(); startStage(i + 1); } else sfx.err();
+        return;
+      }
+    }
+    return;
+  }
+  if (S.screen === 'shop') {
+    if (hit({ x: 160, y: 1100, w: 400, h: 82 }, x, y)) { sfx.click(); S.screen = 'title'; return; }
+    for (let i = 0; i < 4; i++) {
+      const by = 190 + i * 215 + 52;
+      if (hit({ x: 474, y: by, w: 180, h: 86 }, x, y)) {
+        const lv = save.up[i];
+        if (lv < 5 && save.coins >= UP_COSTS[lv]) { save.coins -= UP_COSTS[lv]; save.up[i]++; writeSave(); sfx.cash(); }
+        else sfx.err();
+        return;
+      }
+    }
+    return;
+  }
+  if (S.screen === 'result') {
+    if (hit({ x: 110, y: 900, w: 500, h: 82 }, x, y)) {
+      sfx.click();
+      if (S.result.cleared && S.stage < STAGE_COUNT) startStage(S.stage + 1); else startStage(S.stage);
+      return;
+    }
+    if (hit({ x: 110, y: 1002, w: 500, h: 82 }, x, y)) { sfx.click(); S.screen = 'shop'; return; }
+    if (hit({ x: 110, y: 1104, w: 500, h: 82 }, x, y)) { sfx.click(); S.screen = 'title'; return; }
+    return;
+  }
+  if (S.screen === 'play') {
+    if (S.paused) {
+      for (const b of PAUSE_BTNS) {
+        if (hit({ x: 155, y: b.y, w: 410, h: 72 }, x, y)) {
+          sfx.click();
+          if (b.id === 'resume') S.paused = false;
+          else if (b.id === 'sound') toggleMute();
+          else if (b.id === 'title') { S.paused = false; S.screen = 'title'; }
+          else if (b.id === 'hub') goHub();
+          return;
+        }
+      }
+      return;
+    }
+    if (hit(MENU_BTN, x, y))  { sfx.click(); S.paused = true; return; }
+    if (hit(FRIES_BTN, x, y)) { toggleFries(); return; }
+    if (hit(COLA_BTN, x, y))  { toggleCola(); return; }
+    if (hit(UNDO_BTN, x, y))  { undoStack(); return; }
+    if (hit(TRASH_BTN, x, y)) { trashStack(); return; }
+    if (hit(SERVE_BTN, x, y)) { serveFront(); return; }
+    for (let i = 0; i < BTN_ORDER.length; i++) {
+      if (hit(ingBtnRect(i), x, y)) { addIngredient(BTN_ORDER[i]); return; }
+    }
+  }
+}
+
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect();
+  onTap((e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height));
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (S.screen === 'play') S.paused = !S.paused; return; }
+  if (S.screen !== 'play' || S.paused) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); serveFront(); return; }
+  if (e.key === 'Backspace' || e.key === 'z' || e.key === 'Z') { undoStack(); return; }
+  if (e.key === 'Delete' || e.key === 'x' || e.key === 'X') { trashStack(); return; }
+  const up = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  if (up === 'F') { toggleFries(); return; }
+  if (up === 'C') { toggleCola(); return; }
+  const id = BTN_ORDER.find(k => ING[k].key === up);
+  if (id) addIngredient(id);
+});
+
+function fit() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  cv.style.width = Math.floor(W * s) + 'px';
+  cv.style.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+
+window.__BURGER__ = { S, save, startStage, addIngredient, toggleFries, toggleCola, serveFront, undoStack, trashStack, toggleMute, update };
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
