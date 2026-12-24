@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+
+<div class="game-stage" id="gameStage" aria-hidden="true">
+  <button type="button" class="stage-back" id="stageBack" aria-label="게임 목록으로 돌아가기">← 목록</button>
+  <iframe id="gameFrame" title="WAWAGAMES Player" allow="fullscreen; autoplay" allowfullscreen></iframe>
+</div>
+
+<script>
+if (window.self !== window.top) {
+  try { window.parent.postMessage({ type: "wawa-exit-game" }, "*"); } catch {}
+  document.documentElement.style.display = "none";
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2416">
@@ -390,6 +402,59 @@
     .lang-switch button{font-size:13px;padding:5px 8px}
     .wrap{padding-top:max(52px, calc(env(safe-area-inset-top) + 46px))}
   }
+
+  /* 전체화면 게임 실행 스테이지 */
+  .game-stage{
+    position:fixed;inset:0;z-index:200;
+    background:#0d0907;
+    display:none;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .game-stage.open{display:flex}
+  .game-stage iframe{
+    border:0;display:block;background:#0d0907;
+  }
+  /* 세로형 게임: 폰 세로에서는 꽉 차고, PC/가로 화면에서는 9:16 비율 유지 가운데 정렬 */
+  .game-stage.orient-portrait iframe{
+    width:min(100vw, calc(100dvh * 9 / 16));
+    height:100dvh;
+    max-width:100vw;
+    max-height:100dvh;
+  }
+  /* 가로형 게임: 가로 화면/PC에서는 16:9 비율 유지 가운데 정렬, 세로 폰에서는 회전 안내를 위해 꽉 채움 */
+  .game-stage.orient-landscape iframe{
+    width:min(100vw, calc(100dvh * 16 / 9));
+    height:min(100dvh, calc(100vw * 9 / 16));
+  }
+  @media (max-aspect-ratio: 1/1){
+    .game-stage.orient-landscape iframe{
+      width:100vw;
+      height:100dvh;
+    }
+  }
+  .stage-back{
+    position:fixed;z-index:210;
+    top:max(10px, env(safe-area-inset-top));
+    left:max(10px, env(safe-area-inset-left));
+    appearance:none;cursor:pointer;
+    display:none;align-items:center;gap:6px;
+    padding:7px 14px;border-radius:999px;
+    background:rgba(43,26,16,.72);
+    border:2px solid rgba(200,146,90,.82);
+    color:#fbe7bf;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:15px;line-height:1;
+    backdrop-filter:blur(4px);
+    box-shadow:0 4px 12px rgba(0,0,0,.45);
+    opacity:.72;
+    transition:opacity .15s ease, transform .12s ease;
+  }
+  .stage-back:hover,.stage-back:focus-visible{opacity:1}
+  .stage-back:active{transform:scale(.95)}
+  .game-stage.open.show-stage-back .stage-back{display:inline-flex}
+  @media (min-aspect-ratio: 1/1){
+    .game-stage.open.orient-portrait .stage-back{display:inline-flex}
+  }
 </style>
 </head>
 <body>
@@ -468,6 +533,8 @@
         "assets/adventure_shot_3.jpg",
         "assets/adventure_shot_4.jpg"
       ],
+      orientation: "landscape",
+      needsHubBack: true,
       href: "games/adventure/index.html"
     },
     {
@@ -489,7 +556,29 @@
         "assets/brick_shot_3.jpg",
         "assets/brick_shot_4.jpg"
       ],
+      orientation: "portrait",
       href: "games/brick/index.html"
+    },
+    {
+      id: "solitaire",
+      name: "와와 솔리테어",
+      version: "v1.1",
+      genre: "카드 퍼즐",
+      desc: "킹·퀸·왕자 와와 일러스트 카드로 즐기는 가로형 클론다이크 솔리테어!",
+      i18n: {
+        en: { name: "Wawa Solitaire", genre: "Card Puzzle", desc: "Landscape Klondike Solitaire with King, Queen & Prince Wawa illustrated cards!" },
+        ja: { name: "ワワ ソリティア", genre: "カードパズル", desc: "キング・クイーン・プリンスのワワイラストカードで楽しむ横画面ソリティア！" }
+      },
+      icon: "assets/icon_solitaire.png",
+      intro: "assets/solitaire_intro.jpg",
+      introShape: "wide",
+      orientation: "landscape",
+      shots: [
+        "assets/solitaire_shot_1.jpg",
+        "assets/solitaire_shot_2.jpg",
+        "assets/solitaire_shot_3.jpg"
+      ],
+      href: "games/solitaire/index.html"
     }
   ];
 
@@ -506,7 +595,7 @@
       shots: "스크린샷", shotsHint: "누르면 크게 보여요", shotsAria: "스크린샷",
       shotAlt: (n, i) => n + " 스크린샷 " + i, shotBig: (n, i) => n + " 스크린샷 " + i + " 크게 보기",
       play: "▶ 실행", cancel: "취소", openPreview: n => n + " 미리보기 열기",
-      lbAria: "스크린샷 크게 보기", close: "닫기", prev: "이전 스크린샷", next: "다음 스크린샷"
+      lbAria: "스크린샷 크게 보기", close: "닫기", prev: "이전 스크린샷", next: "다음 스크린샷", backToList: "← 목록", backToListAria: "게임 목록으로 돌아가기"
     },
     en: {
       docTitle: "WAWAGAMES", brandSub: "WAWA GAMES",
@@ -516,7 +605,7 @@
       shots: "Screenshots", shotsHint: "Tap to enlarge", shotsAria: "Screenshots",
       shotAlt: (n, i) => n + " screenshot " + i, shotBig: (n, i) => "View " + n + " screenshot " + i + " larger",
       play: "▶ Play", cancel: "Cancel", openPreview: n => "Open " + n + " preview",
-      lbAria: "Screenshot viewer", close: "Close", prev: "Previous screenshot", next: "Next screenshot"
+      lbAria: "Screenshot viewer", close: "Close", prev: "Previous screenshot", next: "Next screenshot", backToList: "← Games", backToListAria: "Back to game list"
     },
     ja: {
       docTitle: "WAWAGAMES · ワワゲームズ", brandSub: "ワワゲームズ",
@@ -526,7 +615,7 @@
       shots: "スクリーンショット", shotsHint: "押すと大きく見られるよ", shotsAria: "スクリーンショット",
       shotAlt: (n, i) => n + " スクリーンショット " + i, shotBig: (n, i) => n + " スクリーンショット " + i + " を大きく見る",
       play: "▶ スタート", cancel: "キャンセル", openPreview: n => n + " のプレビューを開く",
-      lbAria: "スクリーンショット拡大表示", close: "閉じる", prev: "前のスクリーンショット", next: "次のスクリーンショット"
+      lbAria: "スクリーンショット拡大表示", close: "閉じる", prev: "前のスクリーンショット", next: "次のスクリーンショット", backToList: "← 一覧", backToListAria: "ゲーム一覧に戻る"
     }
   };
   let hubLang = "ko";
@@ -571,6 +660,8 @@
     document.getElementById("lbClose").setAttribute("aria-label", t.close);
     document.getElementById("lbPrev").setAttribute("aria-label", t.prev);
     document.getElementById("lbNext").setAttribute("aria-label", t.next);
+    const sb = document.getElementById("stageBack");
+    if (sb) { sb.textContent = t.backToList; sb.setAttribute("aria-label", t.backToListAria); }
     list.querySelectorAll(".app").forEach(b => {
       const g = GAMES.find(x => x.id === b.dataset.id);
       if (!g) return;
@@ -715,7 +806,110 @@
     if (lbFrom && lbFrom.focus) lbFrom.focus({preventScroll:true});
   }
 
-  pPlay.addEventListener("click", () => { if (current) pPlay.href = withLang(current.href); });
+  /* ===== 전체화면 + 방향 고정 게임 실행기 ===== */
+  const gameStage = document.getElementById("gameStage");
+  const gameFrame = document.getElementById("gameFrame");
+  const stageBack = document.getElementById("stageBack");
+  let activeGame = null;
+  let pushedHistory = false;
+
+  function lockStageOrientation(orient) {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === "function") {
+        const p = screen.orientation.lock(orient);
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } catch {}
+  }
+
+  function unlockStageOrientation() {
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === "function") {
+        screen.orientation.unlock();
+      }
+    } catch {}
+  }
+
+  function requestStageFullscreen(orient) {
+    try {
+      const el = gameStage;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        const res = req.call(el);
+        if (res && typeof res.then === "function") {
+          res.then(() => lockStageOrientation(orient)).catch(() => lockStageOrientation(orient));
+          return;
+        }
+      }
+      lockStageOrientation(orient);
+    } catch {
+      lockStageOrientation(orient);
+    }
+  }
+
+  function exitStageFullscreen() {
+    unlockStageOrientation();
+    try {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) {
+          const r = ex.call(document);
+          if (r && typeof r.catch === "function") r.catch(() => {});
+        }
+      }
+    } catch {}
+  }
+
+  function launchGame(g) {
+    if (!g) return;
+    const orient = g.orientation === "landscape" ? "landscape" : "portrait";
+    activeGame = g;
+    closePreview();
+    gameStage.classList.remove("orient-portrait", "orient-landscape", "show-stage-back");
+    gameStage.classList.add("open", "orient-" + orient);
+    if (g.needsHubBack) gameStage.classList.add("show-stage-back");
+    gameStage.setAttribute("aria-hidden", "false");
+    document.body.classList.add("locked");
+    gameFrame.title = gInfo(g).name;
+    // 사용자 클릭 동작 안에서 바로 전체화면 + 방향 잠금 요청
+    requestStageFullscreen(orient);
+    gameFrame.src = withLang(g.href);
+    try {
+      history.pushState({ wawaGame: g.id }, "", "#play-" + g.id);
+      pushedHistory = true;
+    } catch {}
+  }
+
+  function closeGameStage(fromPopstate) {
+    if (!activeGame && !gameStage.classList.contains("open")) return;
+    activeGame = null;
+    gameStage.classList.remove("open", "orient-portrait", "orient-landscape", "show-stage-back");
+    gameStage.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("locked");
+    gameFrame.src = "about:blank";
+    exitStageFullscreen();
+    if (!fromPopstate && pushedHistory) {
+      pushedHistory = false;
+      try { history.back(); } catch {}
+    } else {
+      pushedHistory = false;
+    }
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  pPlay.addEventListener("click", e => {
+    if (!current) return;
+    e.preventDefault();
+    launchGame(current);
+  });
+  stageBack.addEventListener("click", () => closeGameStage(false));
+  window.addEventListener("message", e => {
+    if (e.data && e.data.type === "wawa-exit-game") closeGameStage(false);
+  });
+  window.addEventListener("popstate", () => {
+    if (gameStage.classList.contains("open")) closeGameStage(true);
+  });
   document.getElementById("pCancel").addEventListener("click", closePreview);
   overlay.addEventListener("click", e => { if (e.target === overlay) closePreview(); });
   document.getElementById("lbClose").addEventListener("click", closeLightbox);
