@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2416">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<title>WAWAGAMES · 와와 게임즈</title>
+<style>
+  :root{
+    --wood-dark:#2b1a10;
+    --wood:#4a2e1c;
+    --frame:#8a5a32;
+    --frame-light:#c8925a;
+    --cream:#f6e7c8;
+    --cream-2:#efd9b0;
+    --ink:#4a2c18;
+    --gold:#f5c542;
+    --gold-deep:#c98a1c;
+    --orange:#f2a33a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Gothic A1","Noto Sans CJK KR",sans-serif;
+    color:var(--cream);
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(255,196,110,.28), transparent 55%),
+      radial-gradient(ellipse at 50% 110%, rgba(0,0,0,.45), transparent 60%),
+      repeating-linear-gradient(90deg, #3b2416 0 46px, #422a1a 46px 48px, #362013 48px 94px, #402818 94px 96px),
+      #3a2416;
+    min-height:100dvh;
+    overflow-x:hidden;
+  }
+  .room{
+    position:fixed;inset:0;z-index:-2;
+    background:url("brick/assets/bg_stage1.jpg") center 30%/cover no-repeat;
+    filter:blur(3px) saturate(.9) brightness(.55);
+    transform:scale(1.04);
+  }
+  .warm{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255,190,100,.32), transparent 50%),
+      linear-gradient(180deg, rgba(58,34,18,.35), rgba(40,22,12,.7));
+  }
+
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 18px 40px;padding-top:max(28px, env(safe-area-inset-top))}
+
+  /* title board */
+  header{display:flex;justify-content:center;margin-bottom:22px}
+  .sign{
+    position:relative;
+    padding:18px 44px 16px;
+    border-radius:26px;
+    background:linear-gradient(180deg,#6a4327,#4b2d1a 60%,#3d2414);
+    border:4px solid #c8925a;
+    box-shadow:0 0 0 4px #2a180d, 0 10px 24px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,230,180,.35);
+    text-align:center;
+  }
+  .sign::before,.sign::after{
+    content:"";position:absolute;top:50%;width:12px;height:12px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #ffe7a8, #b9832f 70%);
+    box-shadow:0 1px 2px rgba(0,0,0,.5);transform:translateY(-50%);
+  }
+  .sign::before{left:16px}.sign::after{right:16px}
+  .brand{
+    margin:0;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:clamp(46px, 9vw, 84px);
+    line-height:1;
+    letter-spacing:.04em;
+    color:#ffd24a;
+    text-shadow:
+      0 2px 0 #a8681a, 0 4px 0 #7a4510, 0 5px 0 #3a1f0a,
+      3px 3px 0 #3a1f0a, -2px -2px 0 #3a1f0a, 2px -2px 0 #3a1f0a, -2px 2px 0 #3a1f0a,
+      0 8px 14px rgba(0,0,0,.45);
+  }
+  .brand-ko{
+    margin:8px 0 0;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:clamp(18px,3.4vw,26px);
+    letter-spacing:.3em;
+    text-indent:.3em;
+    color:#fbe7bf;
+  }
+
+  .shelf-title{
+    display:flex;align-items:center;gap:12px;justify-content:center;
+    margin:6px 0 18px;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:clamp(20px,3.6vw,28px);
+    color:#fbe7bf;
+    text-shadow:0 2px 3px rgba(0,0,0,.5);
+  }
+  .shelf-title .line{height:3px;flex:1;max-width:160px;border-radius:3px;background:linear-gradient(90deg,transparent,#c8925a)}
+  .shelf-title .line.r{background:linear-gradient(90deg,#c8925a,transparent)}
+  .count{
+    font-family:"Gothic A1",sans-serif;font-weight:800;font-size:14px;
+    background:#f2a33a;color:#3d2414;border-radius:999px;padding:3px 10px;
+    box-shadow:0 2px 0 #9a5a16;
+  }
+
+  /* game cards */
+  .games{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:22px;
+  }
+  .card{
+    appearance:none;border:0;padding:0;cursor:pointer;text-align:left;
+    font:inherit;color:var(--ink);
+    background:linear-gradient(180deg,#f8eccF,#efd7ab);
+    border-radius:22px;
+    border:4px solid #c8925a;
+    box-shadow:0 0 0 3px #3a2414, 0 10px 22px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.5);
+    overflow:hidden;
+    transition:transform .16s ease, box-shadow .16s ease;
+    display:flex;flex-direction:column;
+  }
+  .card:hover,.card:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 3px #3a2414, 0 16px 28px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.5)}
+  .card:active{transform:translateY(-1px) scale(.99)}
+  .card:focus-visible{outline:3px solid #ffd24a;outline-offset:4px}
+  .thumb{
+    position:relative;
+    margin:12px 12px 0;
+    aspect-ratio:16/10;
+    border-radius:14px;
+    overflow:hidden;
+    background:#2a1a10;
+    border:3px solid #8a5a32;
+    box-shadow:inset 0 0 0 2px rgba(255,230,180,.35);
+  }
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .thumb.portrait img{object-fit:contain;background:linear-gradient(180deg,#1d1726,#2a1d1a)}
+  .thumb.portrait{background:
+      linear-gradient(rgba(30,20,16,.55),rgba(30,20,16,.55)),
+      url("assets/brick_preview.jpg") center/cover no-repeat}
+  .card-body{padding:12px 16px 16px;display:flex;align-items:center;gap:12px}
+  .card-text{flex:1;min-width:0}
+  .card-name{
+    margin:0;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:clamp(24px,4vw,32px);
+    line-height:1.15;
+    color:#7a3f12;
+  }
+  .name-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card-desc{word-break:keep-all;margin:4px 0 0;font-size:clamp(13px,2.2vw,15px);font-weight:600;color:#6b4a30;line-height:1.4}
+  .tag{
+    flex:none;
+    font-weight:800;font-size:13px;
+    padding:6px 12px;border-radius:999px;
+    background:#f2a33a;color:#3d2414;
+    box-shadow:0 2px 0 #9a5a16;
+  }
+
+  footer{margin-top:30px;text-align:center;color:#e8cfa6;font-size:13px;opacity:.85}
+
+  /* preview */
+  .overlay{
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    background:rgba(22,12,6,.72);
+    backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;
+    transition:opacity .18s ease, visibility .18s;
+  }
+  .overlay.open{opacity:1;visibility:visible}
+  .preview{
+    width:min(760px,100%);
+    max-height:calc(100dvh - 32px);
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#f9edd2,#f0d9ae);
+    color:var(--ink);
+    border-radius:24px;
+    border:5px solid #c8925a;
+    box-shadow:0 0 0 4px #2a180d, 0 20px 50px rgba(0,0,0,.6);
+    padding:14px;
+    transform:translateY(14px) scale(.97);
+    transition:transform .2s ease;
+  }
+  .overlay.open .preview{transform:none}
+  .preview.tall{width:min(440px,100%)}
+  .shot{
+    border-radius:14px;overflow:hidden;
+    border:3px solid #8a5a32;
+    background:#1d1726;
+    display:flex;align-items:center;justify-content:center;
+    min-height:0;
+  }
+  .shot img{display:block;max-width:100%;max-height:min(58dvh, 520px);width:auto;height:auto;object-fit:contain}
+  .preview.tall .shot img{max-height:min(60dvh, 640px)}
+  .p-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 6px 0}
+  .p-name{margin:0;font-family:"Do Hyeon","Gothic A1",sans-serif;font-size:clamp(28px,5vw,38px);color:#7a3f12;line-height:1.1}
+  .p-genre{font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;background:#6a4327;color:#fbe7bf}
+  .p-desc{word-break:keep-all;margin:6px 6px 0;font-size:clamp(14px,2.6vw,17px);font-weight:600;color:#5c3d26;line-height:1.45}
+  .actions{display:flex;gap:12px;padding:14px 4px 4px}
+  .btn{
+    flex:1;appearance:none;border:0;cursor:pointer;
+    font-family:"Do Hyeon","Gothic A1",sans-serif;
+    font-size:clamp(22px,4vw,28px);
+    padding:12px 10px;border-radius:16px;
+    text-align:center;text-decoration:none;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn:focus-visible{outline:3px solid #7a3f12;outline-offset:3px}
+  .btn.play{
+    flex:1.6;
+    color:#fff8e6;
+    background:linear-gradient(180deg,#ffbf55,#f08a22);
+    border:3px solid #7a4510;
+    text-shadow:0 2px 0 rgba(120,60,0,.45);
+    box-shadow:0 4px 0 #8a4e12, inset 0 2px 0 rgba(255,255,255,.45);
+  }
+  .btn.cancel{
+    color:#5a3a22;
+    background:linear-gradient(180deg,#fbf1dc,#e6cfa6);
+    border:3px solid #9a6a3c;
+    box-shadow:0 4px 0 #8a6038, inset 0 2px 0 rgba(255,255,255,.6);
+  }
+  .btn:hover{filter:brightness(1.05)}
+  body.locked{overflow:hidden}
+
+  @media (max-width:680px){
+    .wrap{padding:18px 14px 30px}
+    .sign{padding:14px 34px 12px}
+    .games{grid-template-columns:1fr;gap:16px}
+    .thumb{aspect-ratio:16/9}
+    .card-body{padding:10px 14px 14px}
+  }
+  @media (max-height:560px) and (orientation:landscape){
+    .shot img, .preview.tall .shot img{max-height:48dvh}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="room" aria-hidden="true"></div>
+<div class="warm" aria-hidden="true"></div>
+
+<main class="wrap">
+  <header>
+    <div class="sign">
+      <h1 class="brand">WAWAGAMES</h1>
+      <p class="brand-ko">와와 게임즈</p>
+    </div>
+  </header>
+
+  <h2 class="shelf-title"><span class="line"></span>수록 게임 <span class="count" id="count"></span><span class="line r"></span></h2>
+
+  <section class="games" id="games" aria-label="수록 게임 목록"></section>
+
+  <footer>게임을 누르면 미리보기가 나와요</footer>
+</main>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="preview" id="preview" role="dialog" aria-modal="true" aria-labelledby="pName" aria-describedby="pDesc">
+    <div class="shot"><img id="pShot" alt=""></div>
+    <div class="p-head">
+      <h2 class="p-name" id="pName"></h2>
+      <span class="p-genre" id="pGenre"></span>
+    </div>
+    <p class="p-desc" id="pDesc"></p>
+    <div class="actions">
+      <a class="btn play" id="pPlay" href="#">▶ 실행</a>
+      <button class="btn cancel" id="pCancel" type="button">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 수록 게임 목록. 새 게임은 여기에 한 줄 추가하면 된다.
+  const GAMES = [
+    {
+      id: "adventure",
+      name: "와와의 모험",
+      genre: "러닝 액션",
+      desc: "와와가 집을 누비며 점프하고 슬라이딩하는 러닝 액션 모험!",
+      thumb: "assets/adventure_preview.jpg",
+      shot: "assets/adventure_preview.jpg",
+      href: "https://inple115-art.github.io/wawa-adventure/",
+      shape: "wide"
+    },
+    {
+      id: "brick",
+      name: "와와 벽돌깨기",
+      genre: "아케이드",
+      desc: "와와가 좌우로 뛰어다니며 장난감 공으로 뼈다귀 블록을 깨요!",
+      thumb: "assets/brick_thumb.jpg",
+      shot: "assets/brick_preview.jpg",
+      href: "brick/index.html",
+      shape: "portrait"
+    }
+  ];
+
+  const list = document.getElementById("games");
+  document.getElementById("count").textContent = GAMES.length + "개";
+
+  GAMES.forEach(g => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "card";
+    b.dataset.id = g.id;
+    b.setAttribute("aria-label", g.name + " 미리보기 열기");
+    b.innerHTML =
+      '<div class="thumb"><img src="' + g.thumb + '" alt="' + g.name + ' 화면" loading="lazy"></div>' +
+      '<div class="card-body"><div class="card-text"><div class="name-row"><h3 class="card-name"></h3><span class="tag"></span></div><p class="card-desc"></p></div></div>';
+    b.querySelector(".card-name").textContent = g.name;
+    b.querySelector(".card-desc").textContent = g.desc;
+    b.querySelector(".tag").textContent = g.genre;
+    b.addEventListener("click", () => openPreview(g, b));
+    list.appendChild(b);
+  });
+
+  const overlay = document.getElementById("overlay");
+  const preview = document.getElementById("preview");
+  const pShot = document.getElementById("pShot");
+  const pPlay = document.getElementById("pPlay");
+  let lastFocus = null;
+
+  function openPreview(g, from){
+    lastFocus = from || document.activeElement;
+    pShot.src = g.shot;
+    pShot.alt = g.name + " 미리보기";
+    document.getElementById("pName").textContent = g.name;
+    document.getElementById("pGenre").textContent = g.genre;
+    document.getElementById("pDesc").textContent = g.desc;
+    pPlay.href = g.href;
+    preview.classList.toggle("tall", g.shape === "portrait");
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("locked");
+    pPlay.focus({preventScroll:true});
+  }
+  function closePreview(){
+    if (!overlay.classList.contains("open")) return;
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("locked");
+    if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true});
+  }
+  document.getElementById("pCancel").addEventListener("click", closePreview);
+  overlay.addEventListener("click", e => { if (e.target === overlay) closePreview(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closePreview(); });
+  // 뒤로가기로 돌아왔을 때 미리보기가 남아 있지 않게
+  window.addEventListener("pageshow", () => closePreview());
+</script>
+</body>
+</html>
