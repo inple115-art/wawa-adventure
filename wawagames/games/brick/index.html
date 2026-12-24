@@ -30,8 +30,11 @@ window.addEventListener('resize', fit); fit();
 // ---------- assets ----------
 const SRC = {
   bg: 'assets/bg_stage1.jpg',
-  run: 'assets/wawa_run_side_sheet.png',
-  idle: 'assets/wawa_idle_sheet.png',
+  // 옆모습 와와: 대기 · 출발(앞발을 뻗으며 출발) · 달리기 · 멈춤(대기로 돌아옴). 모두 오른쪽을 보는 옆모습, 192x128 칸
+  idle: 'assets/wawa_side_idle_sheet.png',
+  start: 'assets/wawa_side_start_sheet.png',
+  run: 'assets/wawa_side_run_sheet.png',
+  stop: 'assets/wawa_side_stop_sheet.png',
   ball: 'assets/toy_ball.png',
   normal: 'assets/bone_normal.png',
   strong: 'assets/bone_strong.png',
@@ -50,7 +53,18 @@ for (const k in SRC) { const im = new Image(); im.onload = () => { loaded++; if 
 const HUD_H = 64;
 const WALL = 12;                 // side wall thickness
 const FLOOR_Y = 1246;            // wawa feet line
-const DOG_SCALE = 1.2;           // 128px cell, uniform scale
+const DOG_SCALE = 1.2;           // 예전 128px 칸 기준 배율 (그림자 크기 등에 사용)
+const SIDE_CELL_W = 192, SIDE_CELL_H = 128;   // 옆모습 시트 한 칸
+const SIDE_AX = 96, SIDE_GROUND = 124;        // 칸 가운데(몸 중심) x, 바닥선 y       // 칸 안에서 머리 기준 x, 바닥선 y
+const SIDE_DRAW = 1.0;                        // 옆모습 시트는 게임 크기로 미리 맞춰 둠
+const GAME_VERSION = 'v1.0';
+// 동작별 프레임 수와 재생 속도(초당 프레임)
+const DOG_ANIM = {
+  idle:  { n: 6,  fps: 6 },
+  start: { n: 6,  fps: 24 },
+  run:   { n: 6, fps: 14 },
+  stop:  { n: 6,  fps: 24 },
+};
 const DOG_HALF = 54;             // half width of hittable body
 const DOG_TOP_OFF = 74;          // hittable top above feet (back height)
 const BALL_R = 15;
@@ -113,10 +127,12 @@ const S = {
   mode: 'title',          // title | ready | play | lost | stageclear | gameover | allclear
   stage: 0, score: 0, best: 0, lives: 3,
   blocks: [], items: [], caught: [],
-  dog: { x: W / 2, vx: 0, face: 1, anim: 0, moving: false, hop: 0 },
+  dog: { x: W / 2, vx: 0, face: 1, anim: 0, moving: false, hop: 0, st: 'idle', stT: 0, runT: 0, stillT: 0 },
   ball: { x: W / 2, y: 0, vx: 0, vy: 0, speed: 470, spin: 0, trail: [] },
   keys: { l: false, r: false },
   pointerX: null, pointerActive: false,
+  holdDir: 0,            // 화면 반쪽 누르기: -1 왼쪽, 1 오른쪽, 0 안 누름
+  holdLock: false,       // 시작 누름이 이동으로 이어지지 않게, 뗄 때까지 반쪽 조작 무시
   parts: [], floats: [],
   timer: 0, shake: 0,
 };
@@ -166,24 +182,50 @@ function canvasX(clientX) {
   const r = cv.getBoundingClientRect();
   return (clientX - r.left) * (W / r.width);
 }
-function pointerDown(x) {
-  S.pointerX = x; S.pointerActive = true;
-  if (S.mode === 'title' || S.mode === 'gameover' || S.mode === 'allclear') { newGame(); return; }
+function canvasY(clientY) {
+  const r = cv.getBoundingClientRect();
+  return (clientY - r.top) * (H / r.height);
+}
+const START_BTN = { x: 230, y: 0, w: 260, h: 70 };   // drawControls 가 위치를 맞춘다
+function halfDir(x) { return x < W / 2 ? -1 : 1; }
+// 화면을 정가운데로 나눠, 누르고 있는 동안 그쪽으로 계속 이동한다. 마우스와 터치 공통.
+function pointerDown(x, y) {
+  if (S.mode === 'title') { S.mode = 'controls'; S.holdDir = 0; S.holdLock = true; return; }
+  if (S.mode === 'controls') {
+    // 조작법 화면에서는 '시작' 버튼을 눌렀을 때만 플레이가 시작된다
+    const b = START_BTN;
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { S.holdLock = true; newGame(); }
+    return;
+  }
+  if (S.mode === 'gameover' || S.mode === 'allclear') { S.holdLock = true; newGame(); return; }
   if (S.mode === 'ready') launch();
   if (S.mode === 'stageclear') nextStage();
+  S.holdDir = S.holdLock ? 0 : halfDir(x);
 }
-cv.addEventListener('mousedown', e => pointerDown(canvasX(e.clientX)));
-cv.addEventListener('mousemove', e => { S.pointerX = canvasX(e.clientX); S.pointerActive = true; });
-cv.addEventListener('mouseleave', () => { S.pointerActive = false; });
-cv.addEventListener('touchstart', e => { e.preventDefault(); pointerDown(canvasX(e.touches[0].clientX)); }, { passive: false });
-cv.addEventListener('touchmove', e => { e.preventDefault(); S.pointerX = canvasX(e.touches[0].clientX); S.pointerActive = true; }, { passive: false });
+function pointerMove(x, held) {
+  if (!held || S.holdLock) return;
+  if (S.mode === 'title' || S.mode === 'controls') return;
+  S.holdDir = halfDir(x);
+}
+function pointerUp() {
+  S.holdDir = 0; S.holdLock = false;
+}
+cv.addEventListener('mousedown', e => pointerDown(canvasX(e.clientX), canvasY(e.clientY)));
+cv.addEventListener('mousemove', e => pointerMove(canvasX(e.clientX), (e.buttons & 1) !== 0));
+window.addEventListener('mouseup', () => pointerUp());
+cv.addEventListener('mouseleave', () => { S.holdDir = 0; });
+cv.addEventListener('touchstart', e => { e.preventDefault(); pointerDown(canvasX(e.touches[0].clientX), canvasY(e.touches[0].clientY)); }, { passive: false });
+cv.addEventListener('touchmove', e => { e.preventDefault(); pointerMove(canvasX(e.touches[0].clientX), e.touches.length > 0); }, { passive: false });
+cv.addEventListener('touchend', e => { e.preventDefault(); if (e.touches.length > 0) S.holdDir = halfDir(canvasX(e.touches[0].clientX)); else pointerUp(); }, { passive: false });
+cv.addEventListener('touchcancel', () => pointerUp());
 window.addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'ArrowLeft' || k === 'a' || k === 'A') { S.keys.l = true; S.pointerActive = false; e.preventDefault(); }
   if (k === 'ArrowRight' || k === 'd' || k === 'D') { S.keys.r = true; S.pointerActive = false; e.preventDefault(); }
   if (k === ' ' || k === 'Enter') {
     e.preventDefault();
-    if (S.mode === 'title' || S.mode === 'gameover' || S.mode === 'allclear') newGame();
+    if (S.mode === 'title') { S.mode = 'controls'; return; }
+    if (S.mode === 'controls' || S.mode === 'gameover' || S.mode === 'allclear') newGame();
     else if (S.mode === 'ready') launch();
     else if (S.mode === 'stageclear') nextStage();
   }
@@ -230,19 +272,21 @@ function updateDog(dt) {
   const keyDir = (S.keys.r ? 1 : 0) - (S.keys.l ? 1 : 0);
   if (keyDir !== 0) {
     d.x += keyDir * 620 * dt;
-  } else if (S.pointerActive && S.pointerX !== null && S.mode !== 'title') {
-    const target = S.pointerX;
-    const diff = target - d.x;
-    const step = 1000 * dt;
-    d.x += Math.abs(diff) < step ? diff : Math.sign(diff) * step;
+  } else if (S.holdDir !== 0 && !S.holdLock && S.mode !== 'title' && S.mode !== 'controls') {
+    d.x += S.holdDir * 620 * dt;
   }
   d.x = Math.max(WALL + DOG_HALF - 6, Math.min(W - WALL - DOG_HALF + 6, d.x));
   d.vx = (d.x - prev) / Math.max(dt, 1e-4);
   d.moving = Math.abs(d.x - prev) > 0.25;
-  if (d.moving) { d.face = d.x > prev ? 1 : -1; d.anim += dt * 12; }
-  else d.anim += dt * 5;
+  if (d.moving) { d.face = d.x > prev ? 1 : -1; d.stillT = 0; }
+  else d.stillT += dt;
+  updateDogAnim(dt);
   if (d.hop > 0) d.hop = Math.max(0, d.hop - dt * 5);
-  if (S.mode === 'ready') { S.ball.x = d.x; S.ball.y = FLOOR_Y - DOG_TOP_OFF - BALL_R - 2 - Math.sin(d.hop * Math.PI) * 10; }
+  // 옆모습 와와는 머리가 앞쪽에 있어서, 준비 중인 공은 얼굴이 아니라 등 위에 얹는다.
+  if (S.mode === 'ready') {
+    S.ball.x = d.x - d.face * READY_BALL_BACK;
+    S.ball.y = FLOOR_Y - readyBackTop(d) - BALL_R + 3 - Math.sin(d.hop * Math.PI) * 10;
+  }
 }
 
 function hitBlock(b) {
@@ -374,8 +418,8 @@ function update(dt) {
   if (S.mode === 'ready' && S.timer > 2.2) launch();
   if (S.mode === 'stageclear' && S.timer > 2.4) nextStage();
 
-  if (S.mode !== 'title' && S.mode !== 'gameover' && S.mode !== 'allclear') updateDog(dt);
-  else { S.dog.anim += dt * 5; S.dog.moving = false; }
+  if (S.mode !== 'title' && S.mode !== 'controls' && S.mode !== 'gameover' && S.mode !== 'allclear') updateDog(dt);
+  else { S.dog.moving = false; S.dog.stillT += dt; updateDogAnim(dt); }
   updateBall(dt);
   updateItems(dt);
 }
@@ -392,20 +436,64 @@ function drawBackground() {
   ctx.drawImage(bg, sx, 0, sw, bg.height, 0, 0, W, H);
 }
 
+// 대기 → 출발 → 달리기 → 멈춤 → 대기. 방향이 바뀌어도 옆모습 그대로 좌우 반전만 한다.
+function updateDogAnim(dt) {
+  const d = S.dog;
+  const was = d.st;
+  if (d.moving) {
+    if (d.st === 'idle' || d.st === 'stop') { d.st = 'start'; d.stT = 0; }
+    else if (d.st === 'start') {
+      d.stT += dt;
+      if (d.stT >= DOG_ANIM.start.n / DOG_ANIM.start.fps) { d.st = 'run'; d.runT = 0; }
+    }
+  } else {
+    if (d.st === 'start' || d.st === 'run') {
+      // 포인터가 목표 지점에 닿아 잠깐 멈칫하는 것은 멈춤으로 치지 않는다
+      if (d.stillT > 0.07) { d.st = 'stop'; d.stT = 0; }
+    } else if (d.st === 'stop') {
+      d.stT += dt;
+      if (d.stT >= DOG_ANIM.stop.n / DOG_ANIM.stop.fps) { d.st = 'idle'; d.stT = 0; }
+    }
+  }
+  if (d.st === 'idle') d.stT += dt;
+  if (d.st === 'run') d.runT += dt;
+  if (was !== d.st && d.st === 'idle') d.stT = 0;
+}
+
+function dogFrame() {
+  const d = S.dog;
+  const A = DOG_ANIM[d.st];
+  if (d.st === 'run') return Math.floor(d.runT * A.fps) % A.n;
+  if (d.st === 'idle') return Math.floor(d.stT * A.fps) % A.n;
+  return Math.min(A.n - 1, Math.floor(d.stT * A.fps));
+}
+
+// 준비 중인 공이 얹히는 등 높이(발 기준). 칸 좌표로 잰 등의 윗선
+const READY_BALL_BACK = 24;   // 옆모습 등의 가운데(몸 중심에서 뒤쪽)
+const BACK_TOP = {
+  idle:  [70, 70, 70, 70, 70, 70],
+  start: [70, 71, 73, 76, 75, 68],
+  run:   [71, 65, 78, 76, 66, 61],
+  stop:  [71, 66, 69, 72, 72, 70],
+};
+function readyBackTop(d) {
+  const arr = BACK_TOP[d.st] || BACK_TOP.idle;
+  return (SIDE_GROUND - arr[Math.min(arr.length - 1, dogFrame())]) * SIDE_DRAW;
+}
+
 function drawDog() {
   const d = S.dog;
-  const sheet = d.moving ? IMG.run : IMG.idle;
-  const frames = d.moving ? 6 : 4;
-  const f = Math.floor(d.anim) % frames;
-  const size = 128 * DOG_SCALE;
+  const sheet = IMG[d.st] || IMG.idle;
+  const f = dogFrame();
   const hopY = Math.sin(d.hop * Math.PI) * 10;
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.ellipse(d.x, FLOOR_Y - 2, 46 * DOG_SCALE, 8 * DOG_SCALE, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(d.x, FLOOR_Y - hopY);
-  if (d.moving && d.face < 0) ctx.scale(-1, 1);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sheet, f * 128, 0, 128, 128, -size / 2, -118 * DOG_SCALE, size, size);
+  if (d.face < 0) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(sheet, f * SIDE_CELL_W, 0, SIDE_CELL_W, SIDE_CELL_H,
+    -SIDE_AX * SIDE_DRAW, -SIDE_GROUND * SIDE_DRAW, SIDE_CELL_W * SIDE_DRAW, SIDE_CELL_H * SIDE_DRAW);
   ctx.restore();
 }
 
@@ -498,10 +586,66 @@ function panel(title, lines, accent) {
   return { px, py, pw, ph };
 }
 
+function drawVersion() {
+  ctx.save();
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.font = 'bold 18px "Noto Sans CJK KR", sans-serif';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,8,.7)';
+  ctx.strokeText(GAME_VERSION, W - 16, H - 12);
+  ctx.fillStyle = 'rgba(255,240,214,.85)';
+  ctx.fillText(GAME_VERSION, W - 16, H - 12);
+  ctx.restore();
+}
+
+function drawControls() {
+  const blink = Math.floor(performance.now() / 450) % 2 === 0;
+  ctx.fillStyle = 'rgba(10,6,8,.55)'; ctx.fillRect(0, 0, W, H);
+  const pw = 660, ph = 640, px = (W - pw) / 2, py = (H - ph) / 2 - 20;
+  ctx.fillStyle = '#f6e7c8'; rr(px, py, pw, ph, 22); ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = '#8a5a2e'; rr(px, py, pw, ph, 22); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#c89a5a'; rr(px + 10, py + 10, pw - 20, ph - 20, 14); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#b8531b';
+  ctx.font = 'bold 52px "Noto Sans CJK KR", "Gothic A1", sans-serif';
+  ctx.fillText('조작법', W / 2, py + 76);
+
+  // 화면을 반으로 나눈 그림 (설명용)
+  const bw = 440, bh = 170, bx = (W - bw) / 2, by = py + 120;
+  ctx.fillStyle = '#e9d3a8'; rr(bx, by, bw, bh, 14); ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#8a5a2e'; rr(bx, by, bw, bh, 14); ctx.stroke();
+  ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = '#a8743e';
+  ctx.beginPath(); ctx.moveTo(W / 2, by + 8); ctx.lineTo(W / 2, by + bh - 8); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#6b3a16'; ctx.font = 'bold 64px "Noto Sans CJK KR", sans-serif';
+  ctx.fillText('◀', bx + bw / 4, by + bh / 2 - 14);
+  ctx.fillText('▶', bx + bw * 3 / 4, by + bh / 2 - 14);
+  ctx.font = 'bold 22px "Noto Sans CJK KR", sans-serif';
+  ctx.fillText('왼쪽', bx + bw / 4, by + bh / 2 + 44);
+  ctx.fillText('오른쪽', bx + bw * 3 / 4, by + bh / 2 + 44);
+
+  ctx.fillStyle = '#3d2616'; ctx.font = 'bold 25px "Noto Sans CJK KR", sans-serif';
+  const lines = [
+    '화면 왼쪽 반을 누르고 있으면 계속 왼쪽으로 이동',
+    '화면 오른쪽 반을 누르고 있으면 계속 오른쪽으로 이동',
+    '손을 떼거나 클릭을 떼면 멈춰요',
+    '키보드 ← → 또는 A / D 로도 이동할 수 있어요',
+    '마우스와 터치 모두 같은 방법이에요',
+  ];
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, by + bh + 48 + i * 40));
+
+  // 시작 버튼
+  const sw = 260, sh = 70, sx = (W - sw) / 2, sy = py + ph - 100;
+  START_BTN.x = sx; START_BTN.y = sy; START_BTN.w = sw; START_BTN.h = sh;
+  ctx.fillStyle = blink ? '#f2a33a' : '#e08a24'; rr(sx, sy, sw, sh, 18); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#7a4510'; rr(sx, sy, sw, sh, 18); ctx.stroke();
+  ctx.fillStyle = '#fff8e6'; ctx.font = 'bold 36px "Noto Sans CJK KR", sans-serif';
+  ctx.fillText('시작', W / 2, sy + sh / 2 + 2);
+}
+
 function drawOverlay() {
   const blink = Math.floor(performance.now() / 450) % 2 === 0;
   if (S.mode === 'title') {
-    const p = panel('와와 벽돌깨기', ['와와가 좌우로 뛰어다니며', '장난감 공을 받아쳐요!', '뼈다귀 블록을 모두 깨면 다음 스테이지!', '마우스·터치 드래그 또는 ← → 로 이동'], '#b8531b');
+    const p = panel('와와 벽돌깨기', ['와와가 좌우로 뛰어다니며', '장난감 공을 받아쳐요!', '뼈다귀 블록을 모두 깨면 다음 스테이지!', '화면 왼쪽·오른쪽 반을 누르거나 ← → 로 이동'], '#b8531b');
     ctx.imageSmoothingEnabled = false;
     const items = [['normal', '일반 · 1번'], ['strong', '강한 · 2번'], ['steel', '강철 · 3번'], ['rainbow', '무지개 · 아이템']];
     ctx.font = 'bold 21px "Noto Sans CJK KR", sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a1e';
@@ -514,7 +658,10 @@ function drawOverlay() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px "Noto Sans CJK KR", sans-serif';
     ctx.fillStyle = blink ? '#b8531b' : '#8a5a2e';
-    ctx.fillText('클릭 · 터치 · 스페이스로 시작', W / 2, p.py + 500);
+    ctx.fillText('클릭 · 터치 · 스페이스로 조작법 보기', W / 2, p.py + 500);
+    drawVersion();
+  } else if (S.mode === 'controls') {
+    drawControls();
   } else if (S.mode === 'ready') {
     ctx.textAlign = 'center'; ctx.font = 'bold 30px "Noto Sans CJK KR", sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(30,16,8,.8)'; ctx.fillStyle = '#fff3d6';
@@ -590,7 +737,7 @@ function loop(now) {
 function start() { last = performance.now(); requestAnimationFrame(loop); }
 
 // test hook (no visible UI)
-window.__wawa = { S, TYPES, ITEM_KINDS, launch, newGame, loadStage, nextStage, stageClear, BW, BH, BALL_R, FLOOR_Y, DOG_TOP_OFF, STAGES, W, H, stageSpeed };
+window.__wawa = { dogFrame, DOG_ANIM, GAME_VERSION, S, TYPES, ITEM_KINDS, launch, newGame, loadStage, nextStage, stageClear, BW, BH, BALL_R, FLOOR_Y, DOG_TOP_OFF, STAGES, W, H, stageSpeed };
 })();
 </script>
 </body>
