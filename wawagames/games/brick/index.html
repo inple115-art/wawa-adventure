@@ -81,10 +81,19 @@ const TYPES = {
   3: { name: '강철 뼈다귀블록', hp: 3, score: 500, spr: ['steel', 'steel1', 'steel2'] },
   4: { name: '무지개 뼈다귀블록', hp: 1, score: 300, spr: ['rainbow'] },
 };
-// 떨어지는 아이템: 종류와 효과는 아직 정해지지 않아서, 지금은 뼈다귀 간식 모양으로 떨어지기만 한다.
+// 무지개 뼈다귀를 깨면 아래 네 가지 중 하나가 떨어진다.
+// 공 3개 / 공 1개 추가는 시간 제한이 없고, 몸 커지기 / 접착은 30초 뒤 풀린다.
 const ITEM_KINDS = {
-  snack: { name: '뼈다귀 간식', spr: 'snack', effect: null },
+  triple: { name: '공 3개', col: '#ff6b8a', mark: '3' },
+  plus:   { name: '공 +1', col: '#6ec8ff', mark: '+1' },
+  big:    { name: '몸 커지기', col: '#ffd24a', mark: 'BIG' },
+  sticky: { name: '접착', col: '#8be08a', mark: '붙' },
 };
+const ITEM_ORDER = ['triple', 'plus', 'big', 'sticky'];
+const POWER_TIME = 30;
+const GROW = 1.45;
+const MAX_BALLS = 9;
+
 
 // stage layouts: 1 normal, 2 strong, 3 steel, 4 rainbow, 0 empty (7 columns)
 const STAGES = [
@@ -124,10 +133,10 @@ const TOTAL_STAGES = STAGES.length;
 // 공 속도: 초반은 예전과 비슷하게, 후반으로 갈수록 예전보다 확실히 빨라진다 (마지막 660 → 860)
 function stageSpeed(i) {
   const t = i / (TOTAL_STAGES - 1);
-  return Math.round(470 + 190 * t + 200 * t * t);
+  return Math.round(500 + 260 * t + 340 * t * t);
 }
-// 한 스테이지 안에서 공이 점점 빨라지는 한계 배율: 초반 1.3배 → 후반 1.5배
-function stageAccelCap(i) { return 1.3 + 0.2 * (i / (TOTAL_STAGES - 1)); }
+// 한 스테이지 안에서 공이 점점 빨라지는 한계 배율: 초반 1.45배 → 후반 1.75배
+function stageAccelCap(i) { return 1.45 + 0.3 * (i / (TOTAL_STAGES - 1)); }
 
 // ---------- state ----------
 const S = {
@@ -135,7 +144,9 @@ const S = {
   stage: 0, score: 0, best: 0, lives: 3,
   blocks: [], items: [], caught: [],
   dog: { x: W / 2, vx: 0, face: 1, anim: 0, moving: false, hop: 0, st: 'idle', stT: 0, runT: 0, stillT: 0 },
-  ball: { x: W / 2, y: 0, vx: 0, vy: 0, speed: 470, spin: 0, trail: [] },
+  ball: { x: W / 2, y: 0, vx: 0, vy: 0, speed: 470, spin: 0, trail: [], stuck: false, stickOff: 0 },
+  balls: [],
+  growT: 0, stickyT: 0,
   keys: { l: false, r: false },
   pointerX: null, pointerActive: false,
   holdDir: 0,            // 화면 반쪽 누르기: -1 왼쪽, 1 오른쪽, 0 안 누름
@@ -329,36 +340,33 @@ function sfxStageClear() {
   [1046, 1318, 1568].forEach((f, i) => sndTone(f, t + 0.34 + i * 0.07, 0.12, 'triangle', 0.12, 0));
 }
 
-// ---- BGM: 3곡 ----
+// ---- BGM: 3곡. 한 스테이지에서는 고른 곡 하나만 반복한다. ----
 const BGM_TRACKS = [
-  // 1) 통통 튀는 C장조, 8분음표 약 136 BPM
+  // 1) 통통 튀는 C장조
   { step: 0.22, leadType: 'square', leadVol: 0.11, bassVol: 0.16,
-    lead: [659,0,784,0, 880,784,659,587, 523,0,659,0, 587,0,0,0,  698,0,880,0, 784,698,659,587, 659,587,523,587, 523,0,0,0,
-           659,0,784,0, 880,784,659,587, 523,659,784,880, 1046,0,880,0,  784,880,784,698, 659,698,659,587, 523,587,659,587, 523,0,0,0],
-    bass: [131,0,196,0, 131,0,196,0, 110,0,165,0, 110,0,165,0,  87,0,131,0, 87,0,131,0, 98,0,147,0, 98,0,147,0,
-           131,0,196,0, 131,0,196,0, 110,0,165,0, 110,0,165,0,  87,0,131,0, 98,0,147,0, 98,0,147,0, 131,0,196,0] },
-  // 2) 산책하듯 가벼운 G장조, 약 125 BPM, 삼각파 멜로디
-  { step: 0.24, leadType: 'triangle', leadVol: 0.20, bassVol: 0.15,
-    lead: [784,880,988,0, 1175,0,988,880, 784,0,659,0, 587,659,784,0,  880,0,784,659, 587,0,659,0, 494,587,659,784, 659,0,0,0,
-           784,880,988,0, 1175,0,1318,1175, 988,0,880,784, 880,0,784,0,  659,784,880,988, 880,784,659,587, 587,659,494,587, 784,0,0,0],
-    bass: [98,0,147,0, 98,0,147,0, 110,0,165,0, 98,0,147,0,  131,0,196,0, 98,0,147,0, 110,0,147,0, 131,0,147,0,
-           98,0,147,0, 98,0,147,0, 82,0,123,0, 110,0,165,0,  131,0,196,0, 110,0,165,0, 98,0,147,0, 98,0,147,0] },
-  // 3) 장난스러운 F장조 스윙 느낌, 약 140 BPM
+    lead: [659,0,784,0,880,784,659,587,  523,0,659,0,587,0,0,0,  698,0,880,0,784,698,659,587,  659,587,523,587,523,0,0,0,  659,0,784,0,880,784,659,587,  523,659,784,880,1046,0,880,0,  784,880,784,698,659,698,659,587,  523,587,659,587,523,0,0,0,  784,0,784,880,784,659,587,659,  523,0,587,659,784,0,659,0,  880,0,784,659,587,659,784,880,  784,0,659,0,587,0,523,0,  659,784,880,1046,880,784,659,784,  880,0,784,0,659,587,659,0,  698,659,587,523,587,659,784,0,  659,587,523,0,523,0,0,0,  1046,0,880,0,784,0,659,0,  784,880,784,659,587,0,659,0,  880,784,880,1046,880,0,784,0,  659,0,587,0,523,587,659,0,  784,0,659,784,880,0,784,659,  587,659,784,880,784,0,587,0,  698,0,659,587,523,587,659,784,  523,0,0,0,523,0,0,0,  659,0,784,0,880,784,659,587,  523,0,659,0,587,0,0,0,  698,0,880,0,784,698,659,587,  659,587,523,587,523,0,0,0,  659,0,784,0,880,784,659,587,  523,659,784,880,1046,0,880,0,  784,880,784,698,659,698,659,587,  523,587,659,587,523,0,0,0],
+    bass: [131,0,196,0,131,0,196,0,  131,0,196,0,196,0,196,0,  175,0,262,0,175,0,262,0,  196,0,294,0,196,0,294,0,  131,0,196,0,131,0,196,0,  220,0,330,0,220,0,330,0,  175,0,262,0,196,0,294,0,  131,0,196,0,131,0,0,0,  131,0,196,0,165,0,196,0,  131,0,196,0,131,0,165,0,  220,0,330,0,147,0,220,0,  196,0,294,0,196,0,294,0,  131,0,196,0,220,0,330,0,  175,0,262,0,196,0,294,0,  175,0,262,0,196,0,294,0,  131,0,196,0,131,0,0,0,  220,0,330,0,131,0,196,0,  196,0,294,0,131,0,196,0,  175,0,262,0,220,0,330,0,  131,0,196,0,196,0,294,0,  131,0,196,0,220,0,330,0,  147,0,220,0,196,0,294,0,  175,0,262,0,196,0,294,0,  131,0,196,0,131,0,0,0,  131,0,196,0,131,0,196,0,  131,0,196,0,196,0,196,0,  175,0,262,0,175,0,262,0,  196,0,294,0,196,0,294,0,  131,0,196,0,131,0,196,0,  220,0,330,0,220,0,330,0,  175,0,262,0,196,0,294,0,  131,0,196,0,131,0,0,0] },
+  // 2) 통통 뛰어가는 D장조. 예전 산책 느낌 삼각파 곡을 바꿈
+  { step: 0.20, leadType: 'square', leadVol: 0.11, bassVol: 0.15,
+    lead: [587,740,880,0,740,880,1175,0,  880,0,740,659,587,659,740,0,  494,587,740,880,740,0,587,0,  659,740,880,740,587,0,0,0,  587,740,880,0,740,880,1175,0,  1175,0,880,740,880,0,740,0,  659,740,659,587,494,587,659,740,  587,0,0,0,587,0,0,0,  880,0,880,988,880,740,659,740,  587,740,880,0,740,0,587,0,  494,587,740,0,880,740,659,587,  659,0,740,0,880,0,0,0,  1175,880,740,880,1175,0,880,0,  988,880,740,659,740,0,587,0,  659,740,880,988,880,740,659,0,  587,659,740,0,587,0,0,0,  740,0,880,0,1175,0,880,0,  988,0,880,740,659,740,880,0,  880,740,659,587,659,0,740,0,  880,0,740,0,587,0,0,0,  587,659,740,880,988,880,740,659,  740,0,587,0,659,740,880,0,  494,587,659,740,880,0,740,659,  587,0,0,0,440,0,587,0,  587,740,880,0,740,880,1175,0,  880,0,740,659,587,659,740,0,  494,587,740,880,740,0,587,0,  659,740,880,740,587,0,0,0,  1175,0,880,740,880,988,880,740,  659,740,880,0,740,659,587,0,  659,587,494,587,659,740,880,0,  587,0,0,0,587,0,0,0],
+    bass: [147,0,220,0,147,0,220,0,  147,0,220,0,185,0,220,0,  247,0,370,0,247,0,370,0,  220,0,330,0,220,0,330,0,  147,0,220,0,147,0,220,0,  247,0,370,0,220,0,330,0,  196,0,294,0,220,0,330,0,  147,0,220,0,147,0,0,0,  147,0,220,0,185,0,220,0,  247,0,370,0,147,0,220,0,  196,0,294,0,220,0,330,0,  220,0,330,0,220,0,330,0,  147,0,220,0,247,0,370,0,  196,0,294,0,220,0,330,0,  220,0,330,0,220,0,330,0,  147,0,220,0,147,0,0,0,  247,0,370,0,147,0,220,0,  196,0,294,0,220,0,330,0,  147,0,220,0,165,0,247,0,  147,0,220,0,147,0,0,0,  147,0,220,0,196,0,294,0,  247,0,370,0,220,0,330,0,  196,0,294,0,220,0,330,0,  147,0,220,0,147,0,0,0,  147,0,220,0,147,0,220,0,  147,0,220,0,185,0,220,0,  247,0,370,0,247,0,370,0,  220,0,330,0,220,0,330,0,  147,0,220,0,247,0,370,0,  220,0,330,0,147,0,220,0,  196,0,294,0,220,0,330,0,  147,0,220,0,147,0,0,0] },
+  // 3) 장난스러운 F장조 스윙
   { step: 0.107, leadType: 'square', leadVol: 0.10, bassVol: 0.15,
-    lead: [698,0,0,880, 0,0,1046,0, 880,0,784,0, 698,0,0,0,  587,0,0,698, 0,0,880,0, 784,0,698,0, 587,0,0,0,
-           698,0,0,880, 0,0,1046,0, 1175,0,1046,0, 880,0,0,0,  784,0,880,0, 698,0,587,0, 523,0,587,0, 698,0,0,0,
-           880,0,0,1046, 0,0,880,0, 784,0,0,698, 0,0,784,0,  698,0,784,0, 880,0,698,0, 587,0,523,0, 587,0,0,0,
-           698,0,880,0, 1046,0,880,0, 784,0,698,0, 587,0,698,0,  523,0,587,0, 698,0,784,0, 698,0,587,0, 698,0,0,0],
-    bass: [87,0,0,131, 0,0,175,0, 87,0,0,131, 0,0,175,0,  117,0,0,175, 0,0,233,0, 117,0,0,175, 0,0,233,0,
-           87,0,0,131, 0,0,175,0, 117,0,0,175, 0,0,233,0,  117,0,0,175, 0,0,233,0, 131,0,0,196, 0,0,131,0,
-           87,0,0,131, 0,0,175,0, 117,0,0,175, 0,0,233,0,  87,0,0,131, 0,0,175,0, 117,0,0,175, 0,0,233,0,
-           117,0,0,175, 0,0,233,0, 131,0,0,196, 0,0,131,0,  87,0,0,131, 0,0,175,0, 131,0,0,196, 87,0,0,0] },
+    lead: [698,0,0,880,0,0,1046,0,  880,0,784,0,698,0,0,0,  587,0,0,698,0,0,880,0,  784,0,698,0,587,0,0,0,  698,0,0,880,0,0,1046,0,  1175,0,1046,0,880,0,0,0,  784,0,880,0,698,0,587,0,  523,0,587,0,698,0,0,0,  880,0,0,1046,0,0,880,0,  784,0,0,698,0,0,784,0,  698,0,784,0,880,0,698,0,  587,0,523,0,587,0,0,0,  698,0,880,0,1046,0,880,0,  784,0,698,0,587,0,698,0,  523,0,587,0,698,0,784,0,  698,0,587,0,698,0,0,0,  1046,0,0,880,0,0,698,0,  784,0,880,0,1046,0,880,0,  880,0,698,0,587,0,698,0,  784,0,0,698,0,0,0,0,  698,880,1046,0,880,0,698,0,  587,0,698,880,784,0,587,0,  523,0,587,0,698,0,880,0,  784,0,698,0,523,0,698,0,  880,0,1046,0,1175,0,1046,0,  880,0,784,0,698,0,880,0,  784,698,587,0,698,0,784,0,  698,0,0,0,698,0,0,0,  698,0,0,880,0,0,1046,0,  880,0,784,0,698,0,0,0,  587,0,0,698,0,0,880,0,  784,0,698,0,587,0,0,0,  698,0,0,880,0,0,1046,0,  1175,0,1046,0,880,0,0,0,  784,0,880,0,698,0,587,0,  523,0,587,0,698,0,0,0,  880,0,0,1046,0,0,880,0,  784,0,0,698,0,0,784,0,  698,0,784,0,880,0,698,0,  587,0,523,0,587,0,0,0,  698,0,880,0,1046,0,880,0,  784,0,698,0,587,0,698,0,  523,0,587,0,698,0,784,0,  698,0,587,0,698,0,0,0,  1046,0,880,0,784,0,698,0,  880,0,784,0,698,0,587,0,  698,0,587,0,523,0,587,0,  698,0,0,0,698,0,0,0,  880,0,0,1046,0,0,880,0,  784,0,698,0,587,0,698,0,  523,587,698,0,784,0,698,0,  698,0,0,0,0,0,0,0],
+    bass: [175,0,0,262,0,0,175,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  175,0,0,262,0,0,175,0,  262,0,0,196,0,0,262,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,0,0,  175,0,0,262,0,0,220,0,  233,0,0,349,0,0,175,0,  233,0,0,349,0,0,262,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  147,0,0,220,0,0,147,0,  233,0,0,349,0,0,262,0,  262,0,0,196,0,0,175,0,  175,0,0,262,0,0,233,0,  175,0,0,262,0,0,175,0,  262,0,0,196,0,0,233,0,  175,0,0,262,0,0,0,0,  175,0,0,262,0,0,175,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  175,0,0,262,0,0,175,0,  262,0,0,196,0,0,262,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,175,0,  233,0,0,349,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,0,0,  175,0,0,262,0,0,220,0,  233,0,0,349,0,0,262,0,  233,0,0,349,0,0,262,0,  175,0,0,262,0,0,175,0,  175,0,0,262,0,0,175,0,  262,0,0,196,0,0,233,0,  262,0,0,196,0,0,262,0,  175,0,0,262,0,0,0,0] },
 ];
 function bgmPickNext() {
   if (BGM_TRACKS.length < 2) return 0;
   let n = SND.track;
   while (n === SND.track) n = Math.floor(Math.random() * BGM_TRACKS.length);
   return n;
+}
+
+function bgmForStage() {
+  // 스테이지가 시작될 때 곡을 하나 고르고, 그 스테이지 동안은 그 곡만 반복한다.
+  SND.track = bgmPickNext();
+  SND.step = 0;
+  if (SND.ctx) SND.nextT = SND.ctx.currentTime + 0.06;
 }
 function bgmStart() {
   if (!SND.ctx || SND.bgmTimer) return;
@@ -386,7 +394,7 @@ function bgmSchedule() {
     if (i % 2 === 0) bgmHat(t, i % 4 === 0 ? 0.025 : 0.015);
     SND.step++;
     SND.nextT += tr.step;
-    if (SND.step >= tr.lead.length) { SND.step = 0; SND.track = bgmPickNext(); SND.nextT += 0.25; }
+    if (SND.step >= tr.lead.length) { SND.step = 0; }
   }
 }
 function bgmNote(f, t, dur, type, vol) {
@@ -438,9 +446,81 @@ function drawMuteBtn() {
   ctx.restore();
 }
 
+
+function growScale() { return S.growT > 0 ? GROW : 1; }
+function dogHalf() { return DOG_HALF * growScale(); }
+function makeBall(src) {
+  return {
+    x: src ? src.x : W / 2, y: src ? src.y : 0,
+    vx: src ? src.vx : 0, vy: src ? src.vy : 0,
+    speed: src ? src.speed : stageSpeed(S.stage),
+    spin: src ? src.spin : 0, trail: [],
+    stuck: false, stickOff: 0,
+  };
+}
+function syncPrimary() { if (S.balls.length) S.ball = S.balls[0]; }
+function clearPowers() { S.growT = 0; S.stickyT = 0; }
+function releaseStuck() {
+  for (const b of S.balls) {
+    if (!b.stuck) continue;
+    b.stuck = false;
+    const sp = Math.hypot(b.vx, b.vy) || b.speed;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const ang = (Math.PI / 180) * (62 + Math.random() * 12);
+    b.vx = Math.cos(ang) * sp * dir;
+    b.vy = -Math.sin(ang) * sp;
+  }
+}
+function addBallFrom(src, angleDeg) {
+  if (S.balls.length >= MAX_BALLS) return;
+  const nb = makeBall(src);
+  const sp = Math.hypot(src.vx, src.vy) || src.speed || stageSpeed(S.stage);
+  const base = Math.atan2(src.vy, src.vx);
+  const a = base + angleDeg * Math.PI / 180;
+  nb.vx = Math.cos(a) * sp;
+  nb.vy = Math.sin(a) * sp;
+  if (nb.vy > -sp * 0.25 && Math.abs(nb.vy) < sp * 0.25) nb.vy = -Math.abs(nb.vy || sp * 0.6);
+  nb.stuck = false;
+  S.balls.push(nb);
+}
+function applyItem(kind) {
+  const live = S.balls.filter(b => b);
+  const src = live.find(b => !b.stuck) || live[0] || S.ball;
+  if (kind === 'triple') {
+    const bases = live.length ? live.slice() : [src];
+    for (const b of bases) {
+      addBallFrom(b, -28);
+      addBallFrom(b, 28);
+    }
+  } else if (kind === 'plus') {
+    addBallFrom(src, 32);
+  } else if (kind === 'big') {
+    S.growT = POWER_TIME;
+  } else if (kind === 'sticky') {
+    S.stickyT = POWER_TIME;
+  }
+  let msg = ITEM_KINDS[kind].name;
+  if (kind === 'big') msg = 'Up! 30s';
+  else if (kind === 'sticky') msg = '접착! 30s';
+  floatText(S.dog.x, FLOOR_Y - 120, msg, ITEM_KINDS[kind].col);
+  syncPrimary();
+}
+function tickPowers(dt) {
+  if (S.mode !== 'play' && S.mode !== 'ready') return;
+  if (S.growT > 0) {
+    S.growT -= dt;
+    if (S.growT <= 0) S.growT = 0;
+  }
+  if (S.stickyT > 0) {
+    S.stickyT -= dt;
+    if (S.stickyT <= 0) { S.stickyT = 0; releaseStuck(); }
+  }
+}
+
 function loadStage(i) {
   S.stage = Math.max(0, Math.min(TOTAL_STAGES - 1, i | 0));
   S.blocks = []; S.items = [];
+  clearPowers();
   const rows = STAGES[S.stage];
   rows.forEach((row, r) => {
     for (let c = 0; c < COLS; c++) {
@@ -452,25 +532,35 @@ function loadStage(i) {
   S.ball.speed = stageSpeed(S.stage);
   resetServe();
   sfxStageStart();   // 스테이지 시작: 작은 강아지 멍
+  bgmForStage();
 }
 
 function resetServe() {
   S.mode = 'ready';
   S.dog.x = W / 2; S.dog.vx = 0;
-  const b = S.ball;
+  clearPowers();
+  const b = makeBall(S.ball);
   b.x = S.dog.x; b.y = FLOOR_Y - DOG_TOP_OFF - BALL_R - 2;
-  b.vx = 0; b.vy = 0; b.trail = [];
+  b.vx = 0; b.vy = 0; b.trail = []; b.stuck = false;
+  b.speed = stageSpeed(S.stage);
+  S.balls = [b];
+  S.ball = b;
   S.timer = 0;
 }
 
 function launch() {
+  if (S.mode === 'play') { releaseStuck(); return; }
   if (S.mode !== 'ready') return;
-  const b = S.ball;
-  const dir = Math.random() < 0.5 ? -1 : 1;
-  const ang = (Math.PI / 180) * (66 + Math.random() * 10); // from horizontal, mostly upward
-  b.vx = Math.cos(ang) * b.speed * dir;
-  b.vy = -Math.sin(ang) * b.speed;
+  if (!S.balls.length) resetServe();
+  for (const b of S.balls) {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const ang = (Math.PI / 180) * (66 + Math.random() * 10); // from horizontal, mostly upward
+    b.vx = Math.cos(ang) * b.speed * dir;
+    b.vy = -Math.sin(ang) * b.speed;
+    b.stuck = false;
+  }
   S.mode = 'play';
+  syncPrimary();
 }
 
 function newGame() {
@@ -480,13 +570,14 @@ function newGame() {
 
 
 // ---------- 오른쪽 아래: 남은 공(목숨) + 메뉴(일시정지) 버튼 ----------
-const MENU_BTN = { x: W - 66, y: H - 66, w: 52, h: 52 };
+const MENU_BTN = { x: W - 54, y: 10, w: 44, h: 44 };
 const PAUSE_ITEMS = [
   { id: 'resume', label: '계속하기' },
+  { id: 'sound', label: '소리' },
   { id: 'title', label: '타이틀로 가기' },
   { id: 'list', label: '게임 목록으로 가기' },
 ];
-function pauseBtnRect(i) { const w = 380, h = 76; return { x: (W - w) / 2, y: H / 2 - 70 + i * 100, w, h }; }
+function pauseBtnRect(i) { const w = 380, h = 70; return { x: (W - w) / 2, y: H / 2 - 150 + i * 88, w, h }; }
 function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
 function canPause() { return ['ready', 'play', 'lost', 'stageclear'].includes(S.mode); }
 function setPaused(v) {
@@ -499,7 +590,9 @@ function goTitle() {
   if (SND.music && SND.ctx) SND.music.gain.setTargetAtTime(0.55, SND.ctx.currentTime, 0.05);
   S.mode = 'title'; S.items = []; S.parts = []; S.floats = [];
   S.dog.x = W / 2; S.dog.st = 'idle'; S.dog.stT = 0;
+  S.balls = [];
   S.ball.trail = [];
+  clearPowers();
 }
 // 버튼 처리. 처리했으면 true (공 발사·이동으로 넘어가지 않음)
 function cornerPointer(x, y) {
@@ -509,6 +602,7 @@ function cornerPointer(x, y) {
       const id = PAUSE_ITEMS[i].id;
       sfxButton();
       if (id === 'resume') setPaused(false);
+      else if (id === 'sound') toggleMute();
       else if (id === 'title') goTitle();
       else if (id === 'list') location.href = '../../index.html';
       return true;
@@ -520,30 +614,26 @@ function cornerPointer(x, y) {
 }
 function drawCornerUI() {
   if (S.mode === 'title' || S.mode === 'controls') return;
-  // 남은 공(목숨): 메뉴 버튼 왼쪽, 오른쪽 아래
+  // 최고 점수 자리(오른쪽 위): 목숨 3개 옆에 일시정지 버튼
   ctx.save();
-  const n = 3, sz = 30, gap = 6;
-  // 오른쪽 아래 메뉴 버튼 바로 위에 둔다. 메뉴 버튼 왼쪽에 두면 와와가 오른쪽 끝까지 갔을 때 겹쳐서, 위로 올렸다.
-  const right = MENU_BTN.x + MENU_BTN.w - 4;
+  const n = 3, sz = 26, gap = 5;
+  const b = MENU_BTN;
+  const right = b.x - 10;
   const x0 = right - (n * sz + (n - 1) * gap);
-  const y0 = MENU_BTN.y - 116;
-  ctx.fillStyle = 'rgba(28,18,14,.55)';
-  rr(x0 - 10, y0 - 7, right - x0 + 16, sz + 14, 14); ctx.fill();
+  const y0 = b.y + (b.h - sz) / 2;
   for (let i = 0; i < n; i++) {
     ctx.globalAlpha = i < S.lives ? 1 : 0.22;
     ctx.drawImage(IMG.ball, x0 + i * (sz + gap), y0, sz, sz);
   }
   ctx.globalAlpha = 1;
-  // 메뉴(일시정지) 버튼
-  const b = MENU_BTN;
-  ctx.fillStyle = 'rgba(28,18,14,.72)'; rr(b.x, b.y, b.w, b.h, 14); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#c89a5a'; rr(b.x, b.y, b.w, b.h, 14); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,233,194,.16)'; rr(b.x, b.y, b.w, b.h, 10); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#c89a5a'; rr(b.x, b.y, b.w, b.h, 10); ctx.stroke();
   ctx.fillStyle = '#ffe9c2';
   if (S.paused) {
-    ctx.beginPath(); ctx.moveTo(b.x + 19, b.y + 14); ctx.lineTo(b.x + 38, b.y + 26); ctx.lineTo(b.x + 19, b.y + 38); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(b.x + 16, b.y + 12); ctx.lineTo(b.x + 32, b.y + 22); ctx.lineTo(b.x + 16, b.y + 32); ctx.closePath(); ctx.fill();
   } else {
-    ctx.fillRect(b.x + 17, b.y + 14, 7, 24);
-    ctx.fillRect(b.x + 29, b.y + 14, 7, 24);
+    ctx.fillRect(b.x + 14, b.y + 12, 6, 20);
+    ctx.fillRect(b.x + 25, b.y + 12, 6, 20);
   }
   ctx.restore();
 }
@@ -561,7 +651,8 @@ function drawPauseMenu() {
     ctx.lineWidth = 5; ctx.strokeStyle = '#7a4510'; rr(r.x, r.y, r.w, r.h, 18); ctx.stroke();
     ctx.fillStyle = i === 0 ? '#fff8e6' : '#5a3a1e';
     ctx.font = 'bold 34px "Noto Sans CJK KR", "Gothic A1", sans-serif';
-    ctx.fillText(it.label, W / 2, r.y + r.h / 2 + 2);
+    const label = it.id === 'sound' ? (SND.muted ? '소리 켜기' : '소리 끄기') : it.label;
+    ctx.fillText(label, W / 2, r.y + r.h / 2 + 2);
   });
   ctx.restore();
 }
@@ -579,7 +670,6 @@ const START_BTN = { x: 230, y: 0, w: 260, h: 70 };   // drawControls 가 위치�
 function halfDir(x) { return x < W / 2 ? -1 : 1; }
 // 화면을 정가운데로 나눠, 누르고 있는 동안 그쪽으로 계속 이동한다. 마우스와 터치 공통.
 function pointerDown(x, y) {
-  if (inMuteBtn(x, y)) { toggleMute(); return; }
   if (cornerPointer(x, y)) { S.holdLock = true; return; }
   sfxButton();
   if (S.mode === 'title') { S.mode = 'controls'; S.holdDir = 0; S.holdLock = true; return; }
@@ -591,6 +681,7 @@ function pointerDown(x, y) {
   }
   if (S.mode === 'gameover' || S.mode === 'allclear') { S.holdLock = true; newGame(); return; }
   if (S.mode === 'ready') launch();
+  else if (S.mode === 'play') releaseStuck();
   if (S.mode === 'stageclear') nextStage();
   S.holdDir = S.holdLock ? 0 : halfDir(x);
 }
@@ -605,7 +696,6 @@ function pointerUp() {
 }
 // 컴퓨터 마우스: 클릭은 화면 넘기기/공 던지기에만 쓰고, 이동은 누르지 않아도 마우스 x 를 따라간다.
 function mouseDown(x, y) {
-  if (inMuteBtn(x, y)) { toggleMute(); return; }
   if (cornerPointer(x, y)) { S.holdLock = true; return; }
   sfxButton();
   if (S.mode === 'title') { S.mode = 'controls'; S.holdDir = 0; S.holdLock = true; return; }
@@ -616,6 +706,7 @@ function mouseDown(x, y) {
   }
   if (S.mode === 'gameover' || S.mode === 'allclear') { S.holdLock = true; newGame(); return; }
   if (S.mode === 'ready') launch();
+  else if (S.mode === 'play') releaseStuck();
   if (S.mode === 'stageclear') nextStage();
 }
 function mouseMove(x) {
@@ -648,6 +739,7 @@ window.addEventListener('keydown', e => {
     if (S.mode === 'title') { S.mode = 'controls'; return; }
     if (S.mode === 'controls' || S.mode === 'gameover' || S.mode === 'allclear') newGame();
     else if (S.mode === 'ready') launch();
+    else if (S.mode === 'play') releaseStuck();
     else if (S.mode === 'stageclear') nextStage();
   }
   if (k === 'r' || k === 'R') { if (S.mode !== 'title' && !S.paused) newGame(); }
@@ -684,7 +776,7 @@ function burst(x, y, t, n) {
 function floatText(x, y, txt, col) { S.floats.push({ x, y, txt, col, t: 0 }); }
 
 function dropItem(x, y, kind) {
-  S.items.push({ x, y, kind: kind || 'snack', vy: ITEM_FALL, t: 0, alive: true });
+  S.items.push({ x, y, kind: kind || 'plus', vy: ITEM_FALL, t: 0, alive: true });
 }
 
 // ---------- update ----------
@@ -700,7 +792,8 @@ function updateDog(dt) {
     // 마우스 포인터의 가로 위치로 바로 옮긴다
     d.x = S.mouseX;
   }
-  d.x = Math.max(WALL + DOG_HALF - 6, Math.min(W - WALL - DOG_HALF + 6, d.x));
+  const half = dogHalf();
+  d.x = Math.max(WALL + half - 6, Math.min(W - WALL - half + 6, d.x));
   d.vx = (d.x - prev) / Math.max(dt, 1e-4);
   d.moving = Math.abs(d.x - prev) > 0.25;
   if (d.moving) { d.face = d.x > prev ? 1 : -1; d.stillT = 0; }
@@ -708,8 +801,17 @@ function updateDog(dt) {
   updateDogAnim(dt);
   // 옆모습 와와는 머리가 앞쪽에 있어서, 준비 중인 공은 얼굴이 아니라 등 위에 얹는다.
   if (S.mode === 'ready') {
-    S.ball.x = d.x - d.face * READY_BALL_BACK;
-    S.ball.y = FLOOR_Y - readyBackTop(d) - BALL_R + 3;
+    const b = S.balls[0] || S.ball;
+    b.x = d.x - d.face * READY_BALL_BACK * growScale();
+    b.y = FLOOR_Y - readyBackTop(d) * growScale() - BALL_R + 3;
+    S.ball = b;
+  }
+  for (const b of S.balls) {
+    if (!b.stuck) continue;
+    b.x = d.x + b.stickOff;
+    const surf = dogSurfaceAt(d, b.x);
+    const top = surf >= 0 ? FLOOR_Y - surf : FLOOR_Y - DOG_TOP_OFF * growScale();
+    b.y = top - BALL_R;
   }
 }
 
@@ -724,7 +826,7 @@ function hitBlock(b) {
     S.score += sc;
     burst(cx, cy, b.t, b.t === 4 ? 22 : 12);
     floatText(cx, cy, '+' + sc, b.t === 4 ? '#ffd6f5' : '#fff4d0');
-    if (b.t === 4) dropItem(cx, cy, 'snack');   // 무지개 뼈다귀 → 아이템 낙하
+    if (b.t === 4) dropItem(cx, cy, ITEM_ORDER[Math.floor(Math.random() * ITEM_ORDER.length)]);
   } else {
     burst(cx, cy, b.t, 4);
   }
@@ -761,12 +863,13 @@ const DOG_TOPS = {"idle":[[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
 function dogSurfaceAt(d, bx) {
   const tops = (DOG_TOPS[d.st] || DOG_TOPS.idle);
   const arr = tops[Math.min(tops.length - 1, dogFrame())];
-  const rel = (bx - d.x) * (d.face < 0 ? -1 : 1);
+  const g = growScale();
+  const rel = ((bx - d.x) / g) * (d.face < 0 ? -1 : 1);
   if (Math.abs(rel) > DOG_HIT_HALF) return -1;
   const cx = Math.round(SIDE_AX + rel);
   // 공 중심이 몸 위에 있으면 그 자리의 몸 윗면(등이면 등, 머리면 머리)을 쓴다.
   // 중심이 몸 밖이면 공 반지름 안에서 가장 가까운 몸 쪽 면으로 판정한다 (옆구리에 스치는 공).
-  const R = BALL_R + 2;
+  const R = (BALL_R + 2) / growScale();
   const cc = SIDE_AX + rel;
   let best = -1;
   const c0 = Math.round(cc);
@@ -782,45 +885,81 @@ function dogSurfaceAt(d, bx) {
     }
   }
   if (best < 0) return -1;
-  return (SIDE_GROUND - best) * SIDE_DRAW;
+  return (SIDE_GROUND - best) * SIDE_DRAW * growScale();
 }
 
 function updateBall(dt) {
-  const b = S.ball;
   if (S.mode !== 'play') return;
-  const steps = Math.max(1, Math.ceil(b.speed * dt / 6));
-  const sdt = dt / steps;
-  for (let i = 0; i < steps; i++) {
-    b.x += b.vx * sdt; b.y += b.vy * sdt;
-    b.spin += (b.vx * sdt) / BALL_R;
-    if (b.x - BALL_R < WALL) { b.x = WALL + BALL_R; b.vx = Math.abs(b.vx); sfxWall(); }
-    if (b.x + BALL_R > W - WALL) { b.x = W - WALL - BALL_R; b.vx = -Math.abs(b.vx); sfxWall(); }
-    if (b.y - BALL_R < HUD_H) { b.y = HUD_H + BALL_R; b.vy = Math.abs(b.vy); sfxWall(); }
-    collideBlocks(b);
-    // wawa
-    const d = S.dog;
-    const surf = dogSurfaceAt(d, b.x);
-    const top = FLOOR_Y - surf;
-    if (surf >= 0 && b.vy > 0 && b.y + BALL_R >= top && b.y - BALL_R < FLOOR_Y - 6) {
-      const rel = Math.max(-1, Math.min(1, (b.x - d.x) / DOG_HALF));
-      const ang = rel * (Math.PI / 180) * 62;       // -62..62 deg from vertical
-      let sp = b.speed;
-      if (Math.sign(d.vx) === Math.sign(rel) && Math.abs(d.vx) > 120) sp *= 1.03;
-      b.vx = Math.sin(ang) * sp + d.vx * 0.12;
-      b.vy = -Math.cos(ang) * sp;
-      const m = Math.hypot(b.vx, b.vy); b.vx *= sp / m; b.vy *= sp / m;
-      if (Math.abs(b.vy) < sp * 0.35) { b.vy = -sp * 0.35; b.vx = Math.sign(b.vx || 1) * Math.sqrt(sp * sp - b.vy * b.vy); }
+  if (!S.balls.length) S.balls = [S.ball];
+  const kept = [];
+  let cleared = false;
+  for (const b of S.balls) {
+    if (b.stuck) {
+      const d = S.dog;
+      b.x = d.x + b.stickOff;
+      const surf = dogSurfaceAt(d, b.x);
+      const top = surf >= 0 ? FLOOR_Y - surf : FLOOR_Y - DOG_TOP_OFF * growScale();
       b.y = top - BALL_R;
-      sfxDog();
-      burst(b.x, b.y + BALL_R, 1, 3);
+      kept.push(b);
+      continue;
     }
-    if (b.y - BALL_R > H) { loseLife(); return; }
-    if (!S.blocks.some(x => x.alive)) { stageClear(); return; }
+    const steps = Math.max(1, Math.ceil(b.speed * dt / 6));
+    const sdt = dt / steps;
+    let lost = false;
+    for (let i = 0; i < steps; i++) {
+      b.x += b.vx * sdt; b.y += b.vy * sdt;
+      b.spin += (b.vx * sdt) / BALL_R;
+      if (b.x - BALL_R < WALL) { b.x = WALL + BALL_R; b.vx = Math.abs(b.vx); sfxWall(); }
+      if (b.x + BALL_R > W - WALL) { b.x = W - WALL - BALL_R; b.vx = -Math.abs(b.vx); sfxWall(); }
+      if (b.y - BALL_R < HUD_H) { b.y = HUD_H + BALL_R; b.vy = Math.abs(b.vy); sfxWall(); }
+      collideBlocks(b);
+      const d = S.dog;
+      const surf = dogSurfaceAt(d, b.x);
+      const top = FLOOR_Y - surf;
+      if (surf >= 0 && b.vy > 0 && b.y + BALL_R >= top && b.y - BALL_R < FLOOR_Y - 6) {
+        const rel = Math.max(-1, Math.min(1, (b.x - d.x) / dogHalf()));
+        if (S.stickyT > 0) {
+          b.stuck = true;
+          b.stickOff = b.x - d.x;
+          b.vx = 0; b.vy = 0;
+          b.y = top - BALL_R;
+          sfxDog();
+          break;
+        }
+        const ang = rel * (Math.PI / 180) * 62;
+        // 받아칠 때 기본 속도로 되돌리지 않고, 지금까지 빨라진 속도를 유지한 채 조금 더 올린다
+        let sp = Math.max(b.speed, Math.hypot(b.vx, b.vy));
+        sp = Math.min(b.speed * stageAccelCap(S.stage), sp * 1.045);
+        if (Math.sign(d.vx) === Math.sign(rel) && Math.abs(d.vx) > 120) sp *= 1.03;
+        sp = Math.min(b.speed * stageAccelCap(S.stage), sp);
+        b.vx = Math.sin(ang) * sp + d.vx * 0.12;
+        b.vy = -Math.cos(ang) * sp;
+        const m = Math.hypot(b.vx, b.vy); b.vx *= sp / m; b.vy *= sp / m;
+        if (Math.abs(b.vy) < sp * 0.35) { b.vy = -sp * 0.35; b.vx = Math.sign(b.vx || 1) * Math.sqrt(sp * sp - b.vy * b.vy); }
+        b.y = top - BALL_R;
+        sfxDog();
+        burst(b.x, b.y + BALL_R, 1, 3);
+      }
+      if (b.y - BALL_R > H) { lost = true; break; }
+      if (!S.blocks.some(x => x.alive)) { cleared = true; break; }
+    }
+    if (cleared) { kept.push(b); break; }
+    if (lost) continue;
+    b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 8) b.trail.shift();
+    const cap = b.speed * stageAccelCap(S.stage);
+    const cur = Math.hypot(b.vx, b.vy);
+    if (!b.stuck && cur > 1 && cur < cap) { const ns = Math.min(cap, cur + 14.0 * dt); b.vx *= ns / cur; b.vy *= ns / cur; }
+    kept.push(b);
   }
-  b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 8) b.trail.shift();
-  const cap = S.ball.speed * stageAccelCap(S.stage);
-  const cur = Math.hypot(b.vx, b.vy);
-  if (cur < cap) { const ns = Math.min(cap, cur + 3.0 * dt); b.vx *= ns / cur; b.vy *= ns / cur; }
+  if (cleared) {
+    S.balls = kept.length ? kept : S.balls;
+    syncPrimary();
+    stageClear();
+    return;
+  }
+  S.balls = kept;
+  syncPrimary();
+  if (!S.balls.length) loseLife();
 }
 
 function updateItems(dt) {
@@ -830,13 +969,14 @@ function updateItems(dt) {
     if (!it.alive) continue;
     it.t += dt;
     it.y += it.vy * dt;
-    const dogTop = FLOOR_Y - DOG_TOP_OFF - 10;
-    if (S.mode !== 'lost' && it.y + ITEM_H / 2 >= dogTop && it.y - ITEM_H / 2 <= FLOOR_Y && Math.abs(it.x - d.x) <= DOG_HALF + ITEM_W / 2) {
-      // 와와가 받음: 기록만 하고, 효과는 아이템 종류가 정해진 뒤에 넣는다
+    const g = growScale();
+    const dogTop = FLOOR_Y - DOG_TOP_OFF * g - 10;
+    if (S.mode !== 'lost' && it.y + ITEM_H / 2 >= dogTop && it.y - ITEM_H / 2 <= FLOOR_Y && Math.abs(it.x - d.x) <= dogHalf() + ITEM_W / 2) {
       it.alive = false;
-      S.caught.push({ kind: it.kind, stage: S.stage, effect: ITEM_KINDS[it.kind].effect });
+      S.caught.push({ kind: it.kind, stage: S.stage });
       sfxItem();
       burst(it.x, it.y, 4, 8);
+      applyItem(it.kind);
       continue;
     }
     if (it.y - ITEM_H / 2 > H) it.alive = false;
@@ -845,6 +985,7 @@ function updateItems(dt) {
 }
 
 function loseLife() {
+  clearPowers();
   S.lives--;
   sfxMiss();
   S.shake = 0.35;
@@ -881,6 +1022,7 @@ function update(dt) {
 
   if (S.mode !== 'title' && S.mode !== 'controls' && S.mode !== 'gameover' && S.mode !== 'allclear') updateDog(dt);
   else { S.dog.moving = false; S.dog.stillT += dt; updateDogAnim(dt); }
+  tickPowers(dt);
   updateBall(dt);
   updateItems(dt);
 }
@@ -948,8 +1090,10 @@ function drawDog() {
   const f = dogFrame();
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.28)';
-  ctx.beginPath(); ctx.ellipse(d.x, FLOOR_Y - 2, 46 * DOG_SCALE, 8 * DOG_SCALE, 0, 0, Math.PI * 2); ctx.fill();
+  const g = growScale();
+  ctx.beginPath(); ctx.ellipse(d.x, FLOOR_Y - 2, 46 * DOG_SCALE * g, 8 * DOG_SCALE * g, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(d.x, FLOOR_Y);
+  ctx.scale(g, g);
   if (d.face < 0) ctx.scale(-1, 1);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(sheet, f * SIDE_CELL_W, 0, SIDE_CELL_W, SIDE_CELL_H,
@@ -958,19 +1102,21 @@ function drawDog() {
 }
 
 function drawBall() {
-  const b = S.ball;
   if (S.mode === 'lost') return;
-  for (let i = 0; i < b.trail.length - 1; i++) {
-    const t = b.trail[i];
-    ctx.globalAlpha = 0.08 + 0.18 * (i / b.trail.length);
-    ctx.drawImage(IMG.ball, t.x - BALL_R, t.y - BALL_R, BALL_R * 2, BALL_R * 2);
+  const list = S.balls.length ? S.balls : [S.ball];
+  for (const b of list) {
+    for (let i = 0; i < b.trail.length - 1; i++) {
+      const tr = b.trail[i];
+      ctx.globalAlpha = 0.08 + 0.18 * (i / b.trail.length);
+      ctx.drawImage(IMG.ball, tr.x - BALL_R, tr.y - BALL_R, BALL_R * 2, BALL_R * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(b.x, b.y); ctx.rotate(b.spin);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(IMG.ball, -BALL_R - 1, -BALL_R - 1, (BALL_R + 1) * 2, (BALL_R + 1) * 2);
+    ctx.restore();
   }
-  ctx.globalAlpha = 1;
-  ctx.save();
-  ctx.translate(b.x, b.y); ctx.rotate(b.spin);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(IMG.ball, -BALL_R - 1, -BALL_R - 1, (BALL_R + 1) * 2, (BALL_R + 1) * 2);
-  ctx.restore();
 }
 
 function drawBlocks() {
@@ -995,16 +1141,22 @@ function drawBlocks() {
 }
 
 function drawItems() {
-  ctx.imageSmoothingEnabled = false;
   for (const it of S.items) {
+    const info = ITEM_KINDS[it.kind] || ITEM_KINDS.plus;
     const sway = Math.sin(it.t * 6) * 6;
     ctx.save();
     ctx.translate(it.x + sway, it.y);
-    ctx.rotate(Math.sin(it.t * 4) * 0.25);
-    ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff4c8';
-    ctx.beginPath(); ctx.arc(0, 0, ITEM_W * 0.62, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.drawImage(IMG[ITEM_KINDS[it.kind].spr], -ITEM_W / 2, -ITEM_H / 2, ITEM_W, ITEM_H);
+    ctx.rotate(Math.sin(it.t * 4) * 0.18);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    rr(-28, -16, 58, 34, 10); ctx.fill();
+    ctx.fillStyle = info.col;
+    rr(-30, -18, 60, 34, 10); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff8e8';
+    rr(-30, -18, 60, 34, 10); ctx.stroke();
+    ctx.fillStyle = '#2a1a10';
+    ctx.font = 'bold 20px "Noto Sans CJK KR", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(info.mark, 0, 1);
     ctx.restore();
   }
 }
@@ -1019,11 +1171,17 @@ function drawHUD() {
   ctx.fillText('점수 ' + S.score, 22, HUD_H / 2 - 1);
   ctx.textAlign = 'center';
   ctx.fillText('스테이지 ' + (S.stage + 1) + ' / ' + TOTAL_STAGES, W / 2, HUD_H / 2 - 1);
-  // 남은 공(목숨)은 오른쪽 아래 하단으로 옮겼다 (drawCornerUI)
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#e8c9a0'; ctx.font = 'bold 16px "Noto Sans CJK KR", sans-serif';
-  ctx.fillText('최고 ' + Math.max(S.best, S.score), W - 22, HUD_H / 2 - 1);
-  drawMuteBtn();
+  // 오른쪽 위에는 목숨과 일시정지 버튼을 둔다 (drawCornerUI). 최고 점수와 소리 버튼은 HUD에서 뺐다.
+  const bits = [];
+  if (S.growT > 0) bits.push('커짐 ' + Math.ceil(S.growT));
+  if (S.stickyT > 0) bits.push('접착 ' + Math.ceil(S.stickyT));
+  if (S.balls.length > 1) bits.push('공 ' + S.balls.length);
+  if (bits.length && S.mode !== 'title' && S.mode !== 'controls') {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px "Noto Sans CJK KR", sans-serif';
+    ctx.fillStyle = '#fff4d0';
+    ctx.fillText(bits.join('   '), W / 2, HUD_H + 22);
+  }
 }
 
 function panel(title, lines, accent) {
