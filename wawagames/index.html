@@ -56,7 +56,7 @@ if (window.self !== window.top) {
   .wrap{max-width:1080px;margin:0 auto;padding:28px 22px 40px;padding-top:max(28px, env(safe-area-inset-top))}
 
   /* title board */
-  header{display:flex;justify-content:center;margin-bottom:22px}
+  header{display:flex;flex-direction:column;align-items:center;margin-bottom:22px}
   .sign{
     position:relative;
     padding:18px 44px 16px;
@@ -373,8 +373,8 @@ if (window.self !== window.top) {
   }
   /* 오른쪽 위 언어 변경 */
   .lang-switch{
-    position:fixed; z-index:40;
-    top:max(14px, env(safe-area-inset-top)); right:max(14px, env(safe-area-inset-right));
+    position:relative; z-index:40;
+    margin-top:14px;
     display:flex; align-items:center; gap:4px;
     padding:4px 5px 4px 9px;
     border-radius:999px;
@@ -398,9 +398,8 @@ if (window.self !== window.top) {
   }
   .lang-switch button:focus-visible{outline:3px solid #ffd24a;outline-offset:1px}
   @media (max-width:600px){
-    .lang-switch{top:max(8px, env(safe-area-inset-top));right:8px;padding:3px 4px 3px 7px}
+    .lang-switch{margin-top:12px;padding:3px 4px 3px 7px}
     .lang-switch button{font-size:13px;padding:5px 8px}
-    .wrap{padding-top:max(52px, calc(env(safe-area-inset-top) + 46px))}
   }
 
   /* 전체화면 게임 실행 스테이지 */
@@ -458,12 +457,6 @@ if (window.self !== window.top) {
 </style>
 </head>
 <body>
-<div class="lang-switch" id="langSwitch" role="group" aria-label="언어 변경 · Language · 言語">
-  <span class="globe" aria-hidden="true">🌐</span>
-  <button type="button" data-lang="ko" lang="ko">한국어</button>
-  <button type="button" data-lang="en" lang="en">English</button>
-  <button type="button" data-lang="ja" lang="ja">日本語</button>
-</div>
 <div class="room" aria-hidden="true"></div>
 <div class="warm" aria-hidden="true"></div>
 
@@ -473,6 +466,12 @@ if (window.self !== window.top) {
       <h1 class="brand">WAWAGAMES</h1>
       <p class="brand-ko">와와 게임즈</p>
     </div>
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="언어 변경 · Language · 言語">
+    <span class="globe" aria-hidden="true">🌐</span>
+    <button type="button" data-lang="ko" lang="ko">한국어</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+    <button type="button" data-lang="ja" lang="ja">日本語</button>
+  </div>
   </header>
 
   <h2 class="shelf-title"><span class="line"></span>수록 게임 <span class="count" id="count"></span><span class="line r"></span></h2>
