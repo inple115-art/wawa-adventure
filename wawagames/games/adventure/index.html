@@ -3465,7 +3465,8 @@ window.__S1_SPRITES = EMBEDDED.sprites;
     } catch {}
     langScreen.classList.remove('on');
     langScreen.classList.add('gone');
-    pickInitialLang(l);
+    // 아래쪽 let 변수(state, lastLang)가 준비된 뒤에 언어를 적용한다. 바로 부르면 초기화 전 접근 오류로 스테이지 연결(WawaFlow)이 만들어지지 않는다.
+    queueMicrotask(() => pickInitialLang(l));
   })();
 
   const TXT = {
