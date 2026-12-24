@@ -69,6 +69,12 @@
       best: n => '최고 ' + n + '점',
       tip: '카드를 드래그하거나 탭해서 옮겨요',
       foundLabel: '완성',
+      paused: '일시정지',
+      resume: '계속하기',
+      soundOn: '소리 켜기',
+      soundOff: '소리 끄기',
+      goTitle: '타이틀로 가기',
+      goList: '게임 목록으로 가기',
     },
     en: {
       title: 'Wawa Solitaire',
@@ -90,6 +96,12 @@
       best: n => 'Best ' + n,
       tip: 'Drag cards or tap to auto-move',
       foundLabel: 'FOUNDATION',
+      paused: 'PAUSED',
+      resume: 'Resume',
+      soundOn: 'Sound On',
+      soundOff: 'Sound Off',
+      goTitle: 'Title Screen',
+      goList: 'Game List',
     },
     ja: {
       title: 'ワワ ソリティア',
@@ -111,6 +123,12 @@
       best: n => '最高 ' + n + '点',
       tip: 'ドラッグまたはタップでカードを動かせるよ',
       foundLabel: '完成',
+      paused: '一時停止',
+      resume: 'つづける',
+      soundOn: '音 ON',
+      soundOff: '音 OFF',
+      goTitle: 'タイトルへ',
+      goList: 'ゲーム一覧へ',
     }
   };
   const T = () => I18N[LANG] || I18N.ko;
@@ -154,6 +172,8 @@
   const SFX = {
     ctx: null,
     muted: false,
+    playCount: 0,
+    lastSfx: '',
     init() {
       if (this.ctx) {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -161,98 +181,170 @@
       }
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) {
+          this.ctx = new AC();
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        }
       } catch {}
     },
-    tone(freq, dur, type = 'sine', vol = 0.12, endFreq = null, delay = 0) {
+    _withCtx(fn) {
       if (this.muted) return;
       this.init();
       if (!this.ctx) return;
-      const t0 = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t0);
-      if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.02);
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().then(() => {
+          if (!this.muted && this.ctx && this.ctx.state === 'running') fn(this.ctx);
+        }).catch(() => {});
+      } else {
+        fn(this.ctx);
+      }
     },
-    noise(dur, vol = 0.06, hi = 2400) {
-      if (this.muted) return;
-      this.init();
-      if (!this.ctx) return;
-      const len = Math.floor(this.ctx.sampleRate * dur);
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.4));
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'bandpass';
-      flt.frequency.value = hi;
-      flt.Q.value = 1.2;
-      const gain = this.ctx.createGain();
-      gain.gain.value = vol;
-      src.connect(flt);
-      flt.connect(gain);
-      gain.connect(this.ctx.destination);
-      src.start();
+    tone(freq, dur, type = 'sine', vol = 0.24, endFreq = null, delay = 0) {
+      this._withCtx(ctx => {
+        const t0 = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+        this.playCount++;
+      });
     },
-    flip() { this.noise(0.06, 0.08, 2200); this.tone(420, 0.05, 'triangle', 0.05, 580); },
-    place() { this.noise(0.04, 0.05, 1400); this.tone(260, 0.06, 'sine', 0.08, 190); },
+    noise(dur, vol = 0.16, hi = 2400) {
+      this._withCtx(ctx => {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.4));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.value = hi;
+        flt.Q.value = 1.2;
+        const gain = ctx.createGain();
+        gain.gain.value = vol;
+        src.connect(flt);
+        flt.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+        this.playCount++;
+      });
+    },
+    flip()  { this.lastSfx = 'flip';  this.noise(0.065, 0.22, 2200); this.tone(440, 0.06, 'triangle', 0.16, 620); },
+    place() { this.lastSfx = 'place'; this.noise(0.045, 0.16, 1400); this.tone(260, 0.07, 'sine', 0.24, 185); },
     foundation(rank) {
+      this.lastSfx = 'foundation';
       const notes = [523, 554, 587, 622, 659, 698, 740, 784, 831, 880, 932, 988, 1046];
       const f = notes[Math.min(12, Math.max(0, rank - 1))];
-      this.tone(f, 0.14, 'triangle', 0.12, f * 1.02);
-      this.tone(f * 1.5, 0.12, 'sine', 0.06, f * 1.5, 0.04);
+      this.tone(f, 0.16, 'triangle', 0.28, f * 1.02);
+      this.tone(f * 1.5, 0.14, 'sine', 0.16, f * 1.5, 0.04);
     },
-    undo() { this.tone(360, 0.08, 'triangle', 0.07, 250); },
-    hint() { this.tone(660, 0.09, 'sine', 0.08); this.tone(880, 0.12, 'sine', 0.08, null, 0.07); },
-    nope() { this.tone(180, 0.09, 'sawtooth', 0.05, 130); },
-    btn() { this.tone(520, 0.05, 'triangle', 0.07, 620); },
-    win() {
+    undo() { this.lastSfx = 'undo'; this.tone(380, 0.09, 'triangle', 0.20, 250); },
+    hint() { this.lastSfx = 'hint'; this.tone(660, 0.10, 'sine', 0.22); this.tone(880, 0.14, 'sine', 0.22, null, 0.07); },
+    nope() { this.lastSfx = 'nope'; this.tone(185, 0.10, 'sawtooth', 0.15, 125); },
+    btn()  { this.lastSfx = 'btn';  this.tone(540, 0.06, 'triangle', 0.20, 680); },
+    win()  {
+      this.lastSfx = 'win';
       const seq = [523, 659, 784, 1046, 784, 1046];
-      seq.forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.13, f * 1.01, i * 0.11));
+      seq.forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.28, f * 1.01, i * 0.11));
     }
   };
   try { SFX.muted = localStorage.getItem('wawa_solitaire_muted') === '1'; } catch {}
 
-  /* ==================== BGM (Calm Classy Lounge Piano Loop) ==================== */
+  /* ==================== BGM (Calm Classy Lounge Piano Loop - Single Track) ==================== */
   const BGM = {
     el: null,
     started: false,
     playCalls: 0,
+    lastError: null,
+    waBuf: null,
+    waSrc: null,
+    waGain: null,
+    waLoading: false,
     init() {
       if (this.el) return;
       const a = new Audio('./assets/bgm_solitaire.mp3');
       a.loop = true;
       a.preload = 'auto';
-      a.volume = 0.32;
+      a.volume = 0.72;
+      a.playsInline = true;
+      try { a.setAttribute('playsinline', ''); } catch {}
+      const retry = () => {
+        if (this.started && !SFX.muted && !(typeof G !== 'undefined' && G.paused) && !document.hidden && a.paused) {
+          this.sync();
+        }
+      };
+      a.addEventListener('canplay', retry);
+      a.addEventListener('canplaythrough', retry);
       this.el = a;
+    },
+    _stopWebAudio() {
+      if (this.waSrc) { try { this.waSrc.stop(); } catch {} this.waSrc = null; }
+    },
+    _tryWebAudioFallback() {
+      if (SFX.muted || (typeof G !== 'undefined' && G.paused) || document.hidden || this.waSrc) return;
+      SFX.init();
+      const ctx = SFX.ctx;
+      if (!ctx) return;
+      const startBuf = buf => {
+        if (SFX.muted || (typeof G !== 'undefined' && G.paused) || document.hidden || this.waSrc) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = ctx.createGain();
+        g.gain.value = 0.72;
+        src.connect(g); g.connect(ctx.destination);
+        src.start(0);
+        this.waSrc = src; this.waGain = g;
+      };
+      if (this.waBuf) { startBuf(this.waBuf); return; }
+      if (this.waLoading) return;
+      this.waLoading = true;
+      fetch('./assets/bgm_solitaire.mp3')
+        .then(r => r.arrayBuffer())
+        .then(ab => ctx.decodeAudioData(ab))
+        .then(buf => { this.waBuf = buf; this.waLoading = false; startBuf(buf); })
+        .catch(() => { this.waLoading = false; });
     },
     sync() {
       this.init();
       if (!this.el) return;
-      if (SFX.muted) {
+      const isPaused = (typeof G !== 'undefined' && G.paused);
+      if (SFX.muted || isPaused || document.hidden) {
         try { this.el.pause(); } catch {}
-      } else if (this.started && !document.hidden) {
+        this._stopWebAudio();
+      } else if (this.started) {
+        if (!this.el.paused) return;
         this.playCalls++;
         try {
           const p = this.el.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        } catch {}
+          if (p && typeof p.catch === 'function') {
+            p.catch(err => {
+              this.lastError = err ? String(err.name || err.message || err) : 'play-rejected';
+              if (err && err.name !== 'NotAllowedError') this._tryWebAudioFallback();
+            });
+          }
+        } catch (err) {
+          this.lastError = String(err);
+          this._tryWebAudioFallback();
+        }
       }
     },
     onUserGesture() {
+      SFX.init();
       this.started = true;
       this.sync();
     },
     stop() {
+      this._stopWebAudio();
       if (this.el) {
         try { this.el.pause(); } catch {}
       }
@@ -261,9 +353,17 @@
   BGM.init();
   document.addEventListener('visibilitychange', () => {
     if (!BGM.el) return;
-    if (document.hidden) { try { BGM.el.pause(); } catch {} }
+    if (document.hidden) { try { BGM.el.pause(); } catch {} BGM._stopWebAudio(); }
     else BGM.sync();
   });
+  for (const evt of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(evt, () => {
+      SFX.init();
+      if (!SFX.muted && !(typeof G !== 'undefined' && G.paused) && (!BGM.el || BGM.el.paused)) {
+        BGM.onUserGesture();
+      }
+    }, { capture: true, passive: true });
+  }
 
   /* ==================== Landscape Layout Constants (1280x720) ==================== */
   const CARD_W = 110;
@@ -309,6 +409,8 @@
   /* ==================== Game State ==================== */
   const G = {
     mode: 'title', // 'title' | 'play' | 'win'
+    paused: false,
+    pauseStartedAt: 0,
     stock: [],
     waste: [],
     foundations: [[], [], [], []],
@@ -715,6 +817,8 @@
     G.sparkles = [];
     G.winBannerAlpha = 0;
     G.mode = 'play';
+    G.paused = false;
+    G.pauseStartedAt = 0;
 
     let idx = 0;
     for (let c = 0; c < 7; c++) {
@@ -1060,7 +1164,37 @@
   }
 
   /* ==================== UI Hitboxes (Landscape 1280x720) ==================== */
-  const SOUND_BTN = { x: W - 56, y: 9, w: 40, h: 40 };
+  const MENU_BTN  = { x: W - 54, y: 7, w: 44, h: 44 };
+  const SOUND_BTN = { x: W - 106, y: 9, w: 40, h: 40 };
+  const PAUSE_ITEMS = [
+    { id: 'resume' },
+    { id: 'sound' },
+    { id: 'title' },
+    { id: 'list' },
+  ];
+  function pauseBtnRect(i) {
+    const bw = 380, bh = 68;
+    return { x: (W - bw) / 2, y: H / 2 - 120 + i * 84, w: bw, h: bh };
+  }
+  function setPaused(v) {
+    if (G.mode !== 'play') { G.paused = false; return; }
+    if (v === G.paused) return;
+    G.paused = v;
+    G.drag = null;
+    if (v) {
+      G.pauseStartedAt = performance.now();
+    } else if (G.timerRunning && G.pauseStartedAt) {
+      G.startedAt += (performance.now() - G.pauseStartedAt);
+      G.pauseStartedAt = 0;
+    }
+    BGM.sync();
+  }
+  function toggleMute() {
+    SFX.muted = !SFX.muted;
+    try { localStorage.setItem('wawa_solitaire_muted', SFX.muted ? '1' : '0'); } catch {}
+    BGM.sync();
+    if (!SFX.muted) { BGM.onUserGesture(); SFX.btn(); }
+  }
   const BOT_BTNS = [
     { id: 'undo', x: 233, y: BOT_BAR_Y + 10, w: 190, h: 46 },
     { id: 'hint', x: 441, y: BOT_BAR_Y + 10, w: 190, h: 46 },
@@ -1195,11 +1329,28 @@
       return;
     }
 
+    if (G.paused) {
+      if (inRect(x, y, MENU_BTN)) { SFX.btn(); setPaused(false); return; }
+      for (let i = 0; i < PAUSE_ITEMS.length; i++) {
+        if (!inRect(x, y, pauseBtnRect(i))) continue;
+        const id = PAUSE_ITEMS[i].id;
+        if (id === 'resume') { SFX.btn(); setPaused(false); }
+        else if (id === 'sound') { toggleMute(); }
+        else if (id === 'title') { SFX.btn(); G.paused = false; G.mode = 'title'; BGM.sync(); }
+        else if (id === 'list') { exitToHub(); }
+        return;
+      }
+      return;
+    }
+
+    if (inRect(x, y, MENU_BTN)) {
+      SFX.btn();
+      setPaused(true);
+      return;
+    }
+
     if (inRect(x, y, SOUND_BTN)) {
-      SFX.muted = !SFX.muted;
-      try { localStorage.setItem('wawa_solitaire_muted', SFX.muted ? '1' : '0'); } catch {}
-      BGM.sync();
-      if (!SFX.muted) SFX.btn();
+      toggleMute();
       return;
     }
 
@@ -1288,11 +1439,18 @@
     }
   }
   canvas.addEventListener('pointerup', finishDrag);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && G.mode === 'play') {
+      SFX.btn();
+      setPaused(!G.paused);
+    }
+  });
   canvas.addEventListener('pointercancel', finishDrag);
 
   /* ==================== Update Loop ==================== */
   let lastT = performance.now();
   function update(dt) {
+    if (G.paused) return;
     if (G.mode === 'play' && G.timerRunning) {
       G.elapsed = (performance.now() - G.startedAt) / 1000;
     }
@@ -1548,6 +1706,26 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(SFX.muted ? '🔇' : '🔊', SOUND_BTN.x + SOUND_BTN.w / 2, SOUND_BTN.y + SOUND_BTN.h / 2 + 1);
 
+    // Top-right Menu / Pause button (consistent with Wawa Brick)
+    roundRectPath(ctx, MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h, 10);
+    ctx.fillStyle = 'rgba(255,233,194,0.16)';
+    ctx.fill();
+    ctx.strokeStyle = '#c89a5a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ffe9c2';
+    if (G.paused) {
+      ctx.beginPath();
+      ctx.moveTo(MENU_BTN.x + 16, MENU_BTN.y + 12);
+      ctx.lineTo(MENU_BTN.x + 32, MENU_BTN.y + 22);
+      ctx.lineTo(MENU_BTN.x + 16, MENU_BTN.y + 32);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillRect(MENU_BTN.x + 14, MENU_BTN.y + 12, 6, 20);
+      ctx.fillRect(MENU_BTN.x + 25, MENU_BTN.y + 12, 6, 20);
+    }
+
     // Left: Stock pile
     drawEmptySlot(STOCK_POS.x, STOCK_POS.y, '↻');
     if (G.stock.length > 0) {
@@ -1792,12 +1970,45 @@
     ctx.restore();
   }
 
+  function drawPauseMenu() {
+    if (!G.paused) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,6,8,0.62)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe08a';
+    ctx.font = 'bold 58px "Noto Sans CJK KR","Gothic A1",sans-serif';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(30,16,8,0.85)';
+    ctx.strokeText(T().paused, W / 2, H / 2 - 186);
+    ctx.fillText(T().paused, W / 2, H / 2 - 186);
+    PAUSE_ITEMS.forEach((it, i) => {
+      const r = pauseBtnRect(i);
+      roundRectPath(ctx, r.x, r.y, r.w, r.h, 18);
+      ctx.fillStyle = i === 0 ? '#f2a33a' : '#f6e7c8';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#7a4510';
+      ctx.stroke();
+      ctx.fillStyle = i === 0 ? '#fff8e6' : '#5a3a1e';
+      ctx.font = 'bold 30px "Noto Sans CJK KR","Gothic A1",sans-serif';
+      let label = '';
+      if (it.id === 'resume') label = T().resume;
+      else if (it.id === 'sound') label = SFX.muted ? T().soundOn : T().soundOff;
+      else if (it.id === 'title') label = T().goTitle;
+      else if (it.id === 'list') label = T().goList;
+      ctx.fillText(label, W / 2, r.y + r.h / 2 + 2);
+    });
+    ctx.restore();
+  }
+
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     update(dt);
     if (G.mode === 'title') drawTitle();
-    else if (G.mode === 'play') drawPlay();
+    else if (G.mode === 'play') { drawPlay(); drawPauseMenu(); }
     else drawWin();
     requestAnimationFrame(frame);
   }
@@ -1824,8 +2035,15 @@
       bgmPaused: BGM.el ? BGM.el.paused : true,
       bgmReadyState: BGM.el ? BGM.el.readyState : 0,
       bgmDuration: BGM.el ? BGM.el.duration : 0,
+      bgmCurrentTime: BGM.el ? BGM.el.currentTime : 0,
+      bgmVolume: BGM.el ? BGM.el.volume : 0,
       bgmPlayCalls: BGM.playCalls,
+      bgmLastError: BGM.lastError,
+      sfxPlayCount: SFX.playCount,
+      sfxLast: SFX.lastSfx,
+      paused: G.paused,
     }),
+    setPaused: v => setPaused(!!v),
     start: () => newGame(),
     drawStock: () => drawFromStock(),
     undo: () => undo(),
