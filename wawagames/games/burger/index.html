@@ -260,7 +260,8 @@ const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 const W = 720, H = 1280;
 const STAGE_COUNT = 20;
-const STAGE_TIME = 90;
+// Stage time: stages 1-4 = 60s, stage 5+ = 90s
+function stageTime(st) { return st < 5 ? 60 : 90; }
 const MAX_CUST = 4;
 const SAVE_KEY = 'wawa_burger_save_v2';
 const TUT_KEY = 'wawa_burger_tut_seen_v1';
@@ -310,10 +311,11 @@ function unlockedAt(st) {
 function friesUnlocked(st = S.stage) { return st >= 4; }
 function colaUnlocked(st = S.stage)  { return st >= 6; }
 
+const STAGE_GOALS = [29000, 33000, 34000, 48000, 92000, 124000, 130000, 136000, 146000, 156000, 205000, 215000, 240000, 250000, 265000, 275000, 295000, 315000, 335000, 350000];
 const STAGES = Array.from({ length: STAGE_COUNT }, (_, idx) => {
   const st = idx + 1;
   return {
-    goal: Math.round((24000 + idx * 8800 + Math.max(0, idx - 6) * 2400) / 2 / 1000) * 1000,
+    goal: STAGE_GOALS[idx],
     spawnInt: Math.max(3.1, 6.2 - idx * 0.16),
     patience: Math.max(18, 36 - idx * 0.85),
     minFill: Math.min(4, 1 + Math.floor(idx / 4)),
@@ -423,7 +425,8 @@ const S = {
   screen: 'title',
   paused: false,
   stage: 1,
-  time: STAGE_TIME,
+  time: stageTime(1),
+  maxTime: stageTime(1),
   money: 0,
   hearts: 3,
   maxHearts: 3,
@@ -566,7 +569,8 @@ function startStage(st, skipTutCheck = false) {
   S.screen = 'play';
   S.paused = false;
   const cfg = STAGES[S.stage - 1];
-  S.time = STAGE_TIME;
+  S.maxTime = stageTime(S.stage);
+  S.time = S.maxTime;
   S.money = 0;
   S.maxHearts = Math.min(5, 3 + save.up[2]);
   S.hearts = S.maxHearts;
