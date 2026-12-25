@@ -53,7 +53,7 @@ const I18N = {
     cusRack: '슈크림 진열대',
     heatNormal: '보통 불',
     heatHigh: '강불 🔥',
-    discardBtn: '앞 1개 폐기 (-2초)',
+    discardBtn: '앞 1개 폐기 (-1초)',
     lockedSt4: 'ST.4 해금',
     batter: '반죽',
     raw: '설익음',
@@ -63,8 +63,8 @@ const I18N = {
     noCollectBatter: '반죽은 못 꺼내요!',
     rackFull: '진열대가 가득 찼어요!',
     shortStock: '재고 부족!',
-    badServe: '설익거나 탄 붕어빵! -10초',
-    custLeft: '손님이 화나서 떠남! -8초',
+    badServe: '설익거나 탄 붕어빵! -6초',
+    custLeft: '손님이 화나서 떠남! -5초',
     goldenHit: '황금 붕어빵! x1.5',
     goalReached: '목표 달성! 끝까지 벌어봐요!',
     paused: '일시정지',
@@ -112,8 +112,8 @@ const I18N = {
       { title: '1. 속 고르고 틀에 굽기', body: '왼쪽에서 팥(또는 슈크림)을 고르고\n빈 주물 틀을 눌러 반죽을 부어요!\n슈크림은 스테이지 4부터 열려요.' },
       { title: '2. 황금 타이밍 1초!', body: '반죽 → 설익음 → 잘 익음 → 탐 4단계!\n노릇하게 반짝일 때 1초 안에 꺼내면\n황금 붕어빵(1.5배 가격) 완성!' },
       { title: '3. 진열대 & 손님 판매', body: '꺼낸 붕어빵은 세로 진열대(최대 10개)에 쌓여요.\n초록빛으로 반짝이는 손님을 누르면 판매!\n재고가 모자라면 X와 함께 띠띠 소리가 나요.' },
-      { title: '4. 실수 주의 & 폐기', body: '설익거나 탄 빵을 주거나 손님이 떠나면\n남은 시간이 줄어들어요!\n진열대 맨 앞의 불량 빵은 [폐기(-2초)]로 버리세요.' },
-      { title: '5. 강불·콤보·피버 타임', body: '강불로 빠르게 굽고 연속 판매로 콤보(+0.1배)!\n콤보가 쌓이면 피버 타임(추가 보너스) 발동!\n3분 안에 목표 금액을 넘기면 클리어!' }
+      { title: '4. 실수 주의 & 폐기', body: '설익거나 탄 빵을 주거나 손님이 떠나면\n남은 시간이 줄어들어요!\n진열대 맨 앞의 불량 빵은 [폐기(-1초)]로 버리세요.' },
+      { title: '5. 강불·콤보·피버 타임', body: '강불로 빠르게 굽고 연속 판매로 콤보(+0.1배)!\n콤보가 쌓이면 피버 타임(추가 보너스) 발동!\n90초 안에 목표 금액을 넘기면 클리어!' }
     ]
   },
   en: {
@@ -137,7 +137,7 @@ const I18N = {
     cusRack: 'Custard Rack',
     heatNormal: 'Normal',
     heatHigh: 'High 🔥',
-    discardBtn: 'Discard 1st (-2s)',
+    discardBtn: 'Discard 1st (-1s)',
     lockedSt4: 'Unlock ST.4',
     batter: 'Batter',
     raw: 'Raw',
@@ -147,8 +147,8 @@ const I18N = {
     noCollectBatter: "Can't take raw batter!",
     rackFull: 'Display rack is full!',
     shortStock: 'Not enough stock!',
-    badServe: 'Raw or burnt pastry! -10s',
-    custLeft: 'Customer left angry! -8s',
+    badServe: 'Raw or burnt pastry! -6s',
+    custLeft: 'Customer left angry! -5s',
     goldenHit: 'GOLDEN PASTRY! x1.5',
     goalReached: 'Goal reached! Keep earning!',
     paused: 'Paused',
@@ -196,8 +196,8 @@ const I18N = {
       { title: '1. Pick Filling & Bake', body: 'Choose Red Bean (or Custard) on the left\nand tap an empty cast-iron mold to pour!\nCustard unlocks at Stage 4.' },
       { title: '2. 1-Second Golden Timing!', body: '4 Stages: Batter → Raw → Done → Burnt!\nTap within 1s while sparkling gold\nto get a Golden Pastry (1.5x price)!' },
       { title: '3. Rack & Serve Customers', body: 'Pulled pastries stack vertically (up to 10).\nTap a glowing customer to serve!\nMissing stock flashes X with a buzz.' },
-      { title: '4. Avoid Mistakes & Discard', body: 'Serving raw/burnt pastries or losing customers\nreduces your time left!\nUse [Discard 1st (-2s)] to clear bad stock.' },
-      { title: '5. Heat, Combo & Fever', body: 'Toggle High Heat to bake faster & chain combos!\nFill the Fever bar for massive bonus cash!\nBeat the goal before 3 minutes end!' }
+      { title: '4. Avoid Mistakes & Discard', body: 'Serving raw/burnt pastries or losing customers\nreduces your time left!\nUse [Discard 1st (-1s)] to clear bad stock.' },
+      { title: '5. Heat, Combo & Fever', body: 'Toggle High Heat to bake faster & chain combos!\nFill the Fever bar for massive bonus cash!\nBeat the goal before 90 seconds end!' }
     ]
   },
   ja: {
@@ -221,7 +221,7 @@ const I18N = {
     cusRack: 'カスタード棚',
     heatNormal: 'ふつう火',
     heatHigh: '強火 🔥',
-    discardBtn: '先頭1個すてる (-2秒)',
+    discardBtn: '先頭1個すてる (-1秒)',
     lockedSt4: 'ST.4 解放',
     batter: '生地',
     raw: '生焼け',
@@ -231,8 +231,8 @@ const I18N = {
     noCollectBatter: '生地は取り出せません！',
     rackFull: '陳列棚がいっぱいです！',
     shortStock: '在庫が足りません！',
-    badServe: '生焼け・焦げ提供！ -10秒',
-    custLeft: 'お客さんが帰った！ -8秒',
+    badServe: '生焼け・焦げ提供！ -6秒',
+    custLeft: 'お客さんが帰った！ -5秒',
     goldenHit: '黄金たい焼き！ x1.5',
     goalReached: '目標達成！時間まで稼ごう！',
     paused: '一時停止',
@@ -280,8 +280,8 @@ const I18N = {
       { title: '1. 味を選んで焼こう', body: '左からあんこ(またはカスタード)を選び\n空いた鉄板の型をタップして生地を流します！\nカスタードはステージ4で解放されます。' },
       { title: '2. 黄金タイミング1秒！', body: '生地 → 生焼け → 焼き上がり → 焦げ の4段階！\nキラキラ光る1秒以内に取り出すと\n黄金たい焼き(1.5倍価格)になります！' },
       { title: '3. 棚に並べて販売', body: '取り出すと縦の棚(最大10個)に並びます。\n緑に光ったお客さんをタップして販売！\n在庫不足だとXが出てブザーが鳴ります。' },
-      { title: '4. ミス注意＆廃棄', body: '生焼け・焦げを渡したり怒って帰ると\n残り時間が減ってしまいます！\n先頭の失敗作は[すてる(-2秒)]で処分しよう。' },
-      { title: '5. 強火・コンボ・フィーバー', body: '強火で高速焼き＆連続販売でコンボ(+0.1倍)！\nコンボが溜まるとフィーバー発動！\n3分以内に目標金額を超えればクリア！' }
+      { title: '4. ミス注意＆廃棄', body: '生焼け・焦げを渡したり怒って帰ると\n残り時間が減ってしまいます！\n先頭の失敗作は[すてる(-1秒)]で処分しよう。' },
+      { title: '5. 強火・コンボ・フィーバー', body: '強火で高速焼き＆連続販売でコンボ(+0.1倍)！\nコンボが溜まるとフィーバー発動！\n90秒以内に目標金額を超えればクリア！' }
     ]
   }
 };
@@ -293,7 +293,7 @@ const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 const W = 720, H = 1280;
 const STAGE_COUNT = 15;
-const STAGE_TIME = 180;
+const STAGE_TIME = 90;
 const MAX_RACK = 10;
 const MAX_CUST = 4;
 const GOLDEN_WINDOW = 1.0;
@@ -304,21 +304,21 @@ const FONT = '"Jua","Do Hyeon","Noto Sans KR","Noto Sans JP",system-ui,sans-seri
 const BASE_PRICE = { red: 800, cus: 1000 };
 
 const STAGES = [
-  { goal: 22000, spawnInt: 6.2, patience: 30, maxQty: 2, vipRate: 0.08 },
-  { goal: 28000, spawnInt: 5.7, patience: 29, maxQty: 2, vipRate: 0.10 },
-  { goal: 34000, spawnInt: 5.3, patience: 28, maxQty: 3, vipRate: 0.12 },
-  { goal: 43000, spawnInt: 5.0, patience: 27, maxQty: 3, vipRate: 0.14 },
-  { goal: 50000, spawnInt: 4.8, patience: 26, maxQty: 3, vipRate: 0.16 },
-  { goal: 58000, spawnInt: 4.5, patience: 25, maxQty: 4, vipRate: 0.18 },
-  { goal: 66000, spawnInt: 4.3, patience: 24, maxQty: 4, vipRate: 0.19 },
-  { goal: 75000, spawnInt: 4.1, patience: 23, maxQty: 4, vipRate: 0.20 },
-  { goal: 84000, spawnInt: 3.9, patience: 22, maxQty: 4, vipRate: 0.22 },
-  { goal: 94000, spawnInt: 3.7, patience: 21, maxQty: 5, vipRate: 0.23 },
-  { goal: 104000, spawnInt: 3.5, patience: 20, maxQty: 5, vipRate: 0.25 },
-  { goal: 115000, spawnInt: 3.4, patience: 19, maxQty: 5, vipRate: 0.26 },
-  { goal: 126000, spawnInt: 3.2, patience: 18, maxQty: 5, vipRate: 0.28 },
-  { goal: 138000, spawnInt: 3.1, patience: 17, maxQty: 6, vipRate: 0.30 },
-  { goal: 152000, spawnInt: 2.9, patience: 16, maxQty: 6, vipRate: 0.32 }
+  { goal: 11000, spawnInt: 6.2, patience: 30, maxQty: 2, vipRate: 0.08 },
+  { goal: 14000, spawnInt: 5.7, patience: 29, maxQty: 2, vipRate: 0.10 },
+  { goal: 17000, spawnInt: 5.3, patience: 28, maxQty: 3, vipRate: 0.12 },
+  { goal: 22000, spawnInt: 5.0, patience: 27, maxQty: 3, vipRate: 0.14 },
+  { goal: 25000, spawnInt: 4.8, patience: 26, maxQty: 3, vipRate: 0.16 },
+  { goal: 29000, spawnInt: 4.5, patience: 25, maxQty: 4, vipRate: 0.18 },
+  { goal: 33000, spawnInt: 4.3, patience: 24, maxQty: 4, vipRate: 0.19 },
+  { goal: 38000, spawnInt: 4.1, patience: 23, maxQty: 4, vipRate: 0.20 },
+  { goal: 42000, spawnInt: 3.9, patience: 22, maxQty: 4, vipRate: 0.22 },
+  { goal: 47000, spawnInt: 3.7, patience: 21, maxQty: 5, vipRate: 0.23 },
+  { goal: 52000, spawnInt: 3.5, patience: 20, maxQty: 5, vipRate: 0.25 },
+  { goal: 58000, spawnInt: 3.4, patience: 19, maxQty: 5, vipRate: 0.26 },
+  { goal: 63000, spawnInt: 3.2, patience: 18, maxQty: 5, vipRate: 0.28 },
+  { goal: 69000, spawnInt: 3.1, patience: 17, maxQty: 6, vipRate: 0.30 },
+  { goal: 76000, spawnInt: 2.9, patience: 16, maxQty: 6, vipRate: 0.32 }
 ];
 
 const UP_COSTS = [1500, 3500, 6500, 11000, 18000];
@@ -693,10 +693,10 @@ function discardFront(type) {
   const rack = S.racks[type];
   if (!rack.length) { sfx.blocked(); return; }
   rack.shift();
-  S.time = Math.max(0, S.time - 2);
+  S.time = Math.max(0, S.time - 1);
   sfx.discard();
   const rx = type === 'red' ? 130 : 366;
-  floatText('-2' + T().sec(''), rx, 660, '#ff8787', 26);
+  floatText('-1' + T().sec(''), rx, 660, '#ff8787', 26);
   burst(rx, 540, '#bbb', 8);
 }
 
@@ -721,7 +721,7 @@ function serveCustomer(slot) {
     c.mood = 'bad';
     c.stateT = 0;
     S.streak = 0;
-    S.time = Math.max(0, S.time - 10);
+    S.time = Math.max(0, S.time - 6);
     sfx.bad();
     burst(c.x, 340, '#ff595e', 14);
     floatText(T().badServe, c.x, 230, '#ff6b6b', 27);
@@ -832,7 +832,7 @@ function update(dt) {
         c.mood = 'bad';
         c.stateT = 0;
         S.streak = 0;
-        S.time = Math.max(0, S.time - 8);
+        S.time = Math.max(0, S.time - 5);
         sfx.bad();
         floatText(T().custLeft, c.x, 230, '#ff6b6b', 25);
       }
@@ -1606,7 +1606,7 @@ function drawTutorialModal() {
     // Step 4: Mistake & Discard
     drawFish(220, 420, 128, 80, 'red', 'burnt', false);
     txt(T().burnt + ' / ' + T().raw, 220, 500, 22, '#ff8787');
-    txt('➜  -10s!', 220, 545, 28, '#ff595e');
+    txt('➜  -6s!', 220, 545, 28, '#ff595e');
     rr(380, 390, 236, 76, 14);
     ctx.fillStyle = '#6e2824'; ctx.fill();
     ctx.strokeStyle = '#ff8787'; ctx.lineWidth = 3; ctx.stroke();
