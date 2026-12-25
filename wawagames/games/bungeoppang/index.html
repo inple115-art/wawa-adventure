@@ -92,7 +92,7 @@ const I18N = {
     vipTag: 'VIP',
     readyTag: '판매 가능!',
     custardUnlockBanner: '🎉 슈크림 붕어빵 해금!',
-    tip: '반짝일 때 1초 안에 누르면 황금 붕어빵(1.5배)!',
+    tip: '반짝일 때 0.5초 안에 누르면 황금 붕어빵(1.5배)!',
     tapServe: '손님 클릭 → 판매',
     won: n => Math.round(n).toLocaleString('ko-KR') + '원',
     sec: n => n + '초',
@@ -110,7 +110,7 @@ const I18N = {
     tutStart: '장사 시작!',
     tutSteps: [
       { title: '1. 속 고르고 틀에 굽기', body: '왼쪽에서 팥(또는 슈크림)을 고르고\n빈 주물 틀을 눌러 반죽을 부어요!\n슈크림은 스테이지 4부터 열려요.' },
-      { title: '2. 황금 타이밍 1초!', body: '반죽 → 설익음 → 잘 익음 → 탐 4단계!\n노릇하게 반짝일 때 1초 안에 꺼내면\n황금 붕어빵(1.5배 가격) 완성!' },
+      { title: '2. 황금 타이밍 0.5초!', body: '반죽 → 설익음 → 잘 익음 → 탐 4단계!\n노릇하게 반짝일 때 0.5초 안에 꺼내면\n황금 붕어빵(1.5배 가격) 완성!' },
       { title: '3. 진열대 & 손님 판매', body: '꺼낸 붕어빵은 세로 진열대(최대 10개)에 쌓여요.\n초록빛으로 반짝이는 손님을 누르면 판매!\n재고가 모자라면 X와 함께 띠띠 소리가 나요.' },
       { title: '4. 실수 주의 & 폐기', body: '설익거나 탄 빵을 주거나 손님이 떠나면\n남은 시간이 줄어들어요!\n진열대 맨 앞의 불량 빵은 [폐기(-1초)]로 버리세요.' },
       { title: '5. 강불·콤보·피버 타임', body: '강불로 빠르게 굽고 연속 판매로 콤보(+0.1배)!\n콤보가 쌓이면 피버 타임(추가 보너스) 발동!\n제한 시간(60~90초) 안에 목표 금액을 넘기면 클리어!' }
@@ -176,7 +176,7 @@ const I18N = {
     vipTag: 'VIP',
     readyTag: 'READY!',
     custardUnlockBanner: '🎉 Custard Flavor Unlocked!',
-    tip: 'Tap within 1s while sparkling for Golden (x1.5)!',
+    tip: 'Tap within 0.5s while sparkling for Golden (x1.5)!',
     tapServe: 'Tap Customer → Serve',
     won: n => '₩' + Math.round(n).toLocaleString('en-US'),
     sec: n => n + 's',
@@ -194,7 +194,7 @@ const I18N = {
     tutStart: 'Start Cooking!',
     tutSteps: [
       { title: '1. Pick Filling & Bake', body: 'Choose Red Bean (or Custard) on the left\nand tap an empty cast-iron mold to pour!\nCustard unlocks at Stage 4.' },
-      { title: '2. 1-Second Golden Timing!', body: '4 Stages: Batter → Raw → Done → Burnt!\nTap within 1s while sparkling gold\nto get a Golden Pastry (1.5x price)!' },
+      { title: '2. 0.5-Second Golden Timing!', body: '4 Stages: Batter → Raw → Done → Burnt!\nTap within 0.5s while sparkling gold\nto get a Golden Pastry (1.5x price)!' },
       { title: '3. Rack & Serve Customers', body: 'Pulled pastries stack vertically (up to 10).\nTap a glowing customer to serve!\nMissing stock flashes X with a buzz.' },
       { title: '4. Avoid Mistakes & Discard', body: 'Serving raw/burnt pastries or losing customers\nreduces your time left!\nUse [Discard 1st (-1s)] to clear bad stock.' },
       { title: '5. Heat, Combo & Fever', body: 'Toggle High Heat to bake faster & chain combos!\nFill the Fever bar for massive bonus cash!\nBeat the goal within the time limit (60–90s)!' }
@@ -260,7 +260,7 @@ const I18N = {
     vipTag: 'VIP',
     readyTag: '提供OK！',
     custardUnlockBanner: '🎉 カスタード味 解放！',
-    tip: 'キラキラ光る1秒以内にタップで黄金たい焼き(1.5倍)！',
+    tip: 'キラキラ光る0.5秒以内にタップで黄金たい焼き(1.5倍)！',
     tapServe: 'お客さんタップ → 販売',
     won: n => '¥' + Math.round(n).toLocaleString('ja-JP'),
     sec: n => n + '秒',
@@ -278,7 +278,7 @@ const I18N = {
     tutStart: '営業スタート！',
     tutSteps: [
       { title: '1. 味を選んで焼こう', body: '左からあんこ(またはカスタード)を選び\n空いた鉄板の型をタップして生地を流します！\nカスタードはステージ4で解放されます。' },
-      { title: '2. 黄金タイミング1秒！', body: '生地 → 生焼け → 焼き上がり → 焦げ の4段階！\nキラキラ光る1秒以内に取り出すと\n黄金たい焼き(1.5倍価格)になります！' },
+      { title: '2. 黄金タイミング0.5秒！', body: '生地 → 生焼け → 焼き上がり → 焦げ の4段階！\nキラキラ光る0.5秒以内に取り出すと\n黄金たい焼き(1.5倍価格)になります！' },
       { title: '3. 棚に並べて販売', body: '取り出すと縦の棚(最大10個)に並びます。\n緑に光ったお客さんをタップして販売！\n在庫不足だとXが出てブザーが鳴ります。' },
       { title: '4. ミス注意＆廃棄', body: '生焼け・焦げを渡したり怒って帰ると\n残り時間が減ってしまいます！\n先頭の失敗作は[すてる(-1秒)]で処分しよう。' },
       { title: '5. 強火・コンボ・フィーバー', body: '強火で高速焼き＆連続販売でコンボ(+0.1倍)！\nコンボが溜まるとフィーバー発動！\n制限時間(60〜90秒)以内に目標金額を超えればクリア！' }
@@ -297,7 +297,7 @@ const STAGE_COUNT = 15;
 function stageTime(st) { return st < 5 ? 60 : 90; }
 const MAX_RACK = 10;
 const MAX_CUST = 4;
-const GOLDEN_WINDOW = 1.0;
+const GOLDEN_WINDOW = 0.5;
 const SAVE_KEY = 'wawa_bungeoppang_save_v1';
 const TUT_KEY = 'wawa_bungeoppang_tut_seen_v1';
 const FONT = '"Jua","Do Hyeon","Noto Sans KR","Noto Sans JP",system-ui,sans-serif';
@@ -1418,7 +1418,7 @@ function drawMoldsAndControls() {
       : (S.highHeat ? '#8c4b2d' : '#63524c');
     ctx.stroke();
 
-    // Pulsing golden outer glow during 1-second Golden Window
+    // Pulsing golden outer glow during 0.5-second Golden Window
     if (m.active && m.sparkle) {
       const pulse = 0.25 + 0.25 * Math.sin(S.t * 24);
       ctx.fillStyle = 'rgba(255,212,59,' + pulse + ')';
@@ -1443,7 +1443,7 @@ function drawMoldsAndControls() {
       drawFish(0, 0, 122, 76, m.type, state, m.sparkle);
       ctx.restore();
 
-      // Golden 1-second countdown pill in top-right corner
+      // Golden 0.5-second countdown pill in top-right corner
       if (m.sparkle && m.goldenLeft > 0) {
         rr(r.x + r.w - 58, r.y + 6, 52, 22, 7);
         ctx.fillStyle = '#f59f00'; ctx.fill();
@@ -1569,7 +1569,7 @@ function drawTutorialModal() {
     drawFish(489, 420, 134, 84, 'red', 'batter', false);
     txt(T().batter, 489, 535, 22, '#fff3bf');
   } else if (S.tut.step === 1) {
-    // Step 2: 4 stages + Golden 1s
+    // Step 2: 4 stages + Golden 0.5s
     const stages = [
       { st: 'batter', lbl: T().batter, col: '#fff3bf' },
       { st: 'raw', lbl: T().raw, col: '#ffd8a8' },
@@ -1582,7 +1582,7 @@ function drawTutorialModal() {
         rr(sx - 66, 330, 132, 200, 16);
         ctx.fillStyle = 'rgba(255,212,59,0.22)'; ctx.fill();
         ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 4; ctx.stroke();
-        txt('1.0s!', sx, 360, 22, '#ffd43b');
+        txt('0.5s!', sx, 360, 22, '#ffd43b');
       }
       drawFish(sx, 435, 98, 62, 'red', it.st, it.st === 'golden');
       txt(it.lbl, sx, 505, 19, it.col);
