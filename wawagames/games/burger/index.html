@@ -292,8 +292,8 @@ const SAUCES  = ['ket','mayo','mus','bbq'];
 const VEGS    = ['let','oni','pic','tom'];
 
 const UNLOCK_MAP = {
-  1: ['bot','top','beef'],
-  2: ['che','let'],
+  1: ['bot','top','beef','let'],
+  2: ['che'],
   3: ['tom','ket'],
   4: ['oni'],
   5: ['mayo'],
@@ -311,7 +311,7 @@ function unlockedAt(st) {
 function friesUnlocked(st = S.stage) { return st >= 4; }
 function colaUnlocked(st = S.stage)  { return st >= 6; }
 
-const STAGE_GOALS = [29000, 33000, 34000, 48000, 92000, 124000, 130000, 136000, 146000, 156000, 205000, 215000, 240000, 250000, 265000, 275000, 295000, 315000, 335000, 350000];
+const STAGE_GOALS = [31000, 33000, 34000, 48000, 92000, 124000, 130000, 136000, 146000, 156000, 205000, 215000, 240000, 250000, 265000, 275000, 295000, 315000, 335000, 350000];
 const STAGES = Array.from({ length: STAGE_COUNT }, (_, idx) => {
   const st = idx + 1;
   return {
