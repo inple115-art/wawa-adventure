@@ -506,6 +506,8 @@ if (window.self !== window.top) {
     .game-stage.open.orient-portrait .stage-back{display:inline-flex}
   }
 </style>
+<script src="common/wawa-account.js?v=2"></script>
+<script src="common/wawa-backguard.js?v=1"></script>
 </head>
 <body>
 <div class="room" aria-hidden="true"></div>
@@ -1040,8 +1042,9 @@ if (window.self !== window.top) {
   });
   stageBack.addEventListener("click", () => closeGameStage(false));
   window.addEventListener("message", e => {
-    if (e.data && e.data.type === "wawa-exit-game") closeGameStage(false);
+    if (e.data && (e.data.type === "wawa-exit-game" || e.data.type === "wawa-back-hub")) closeGameStage(false);
   });
+  window.addEventListener("wawa-backguard-exit", () => closeGameStage(false));
   window.addEventListener("popstate", () => {
     if (gameStage.classList.contains("open")) closeGameStage(true);
   });
