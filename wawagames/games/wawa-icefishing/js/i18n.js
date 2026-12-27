@@ -515,6 +515,11 @@ window.ICE_I18N = (function () {
 
   
   Object.assign(DICT.ko, {
+    hotbarEdit: "단축창 편집",
+    hotbarDelete: "삭제",
+    reelDropLabel: "내리기 (꾹 누르기)",
+    reelRaiseLabel: "올리기 (꾹 누르기)",
+    reelToggleHint: "릴을 눌러 내리기/올리기 전환",
     charInfo: "캐릭터 정보",
     items: "아이템",
     equipTab: "장비",
@@ -563,6 +568,11 @@ window.ICE_I18N = (function () {
     buyStocked: "{name} 구매 완료! (아이템창에서 사용)"
   });
   Object.assign(DICT.en, {
+    hotbarEdit: "Edit Shortcuts",
+    hotbarDelete: "Delete",
+    reelDropLabel: "Lower (hold)",
+    reelRaiseLabel: "Raise (hold)",
+    reelToggleHint: "Tap the reel to switch Lower/Raise",
     charInfo: "Character",
     items: "Items",
     equipTab: "Gear",
@@ -611,6 +621,11 @@ window.ICE_I18N = (function () {
     buyStocked: "Bought {name}! (Use from Items)"
   });
   Object.assign(DICT.ja, {
+    hotbarEdit: "ショートカット編集",
+    hotbarDelete: "削除",
+    reelDropLabel: "下ろす (長押し)",
+    reelRaiseLabel: "上げる (長押し)",
+    reelToggleHint: "リールをタップして下ろす/上げるを切替",
     charInfo: "キャラ情報",
     items: "アイテム",
     equipTab: "装備",

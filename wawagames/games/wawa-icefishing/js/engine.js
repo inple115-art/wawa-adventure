@@ -33,6 +33,10 @@ window.ICE_ENGINE = (function () {
   let activeDexTab = 'all';
   let dexDetailId = null;
   let hotbarPickItem = null;
+  let hbEditing = false;      // 단축창 편집 모드
+  let hbEditIdx = -1;         // 편집 중 선택한 단축칸
+  let reelMode = 'drop';      // 릴 옆 버튼 상태: 'drop'(검정, 내리기) | 'raise'(주황, 올리기)
+  let reelSideActive = false; // 릴 옆 버튼을 꾹 누르는 중
   let activeQuestTab = 'main';
   let selectedMapSpotId = 's1';
   let reelSfxCd = 0;
@@ -1474,7 +1478,10 @@ window.ICE_ENGINE = (function () {
       hookBtn.hidden = !showHook;
       hookBtn.textContent = I().t('hookingBtn');
     }
-    const showFight = (screen === 'underwater' && !!fight && !modalOpen);
+    // 반격 화살표 버튼은 째기(dart) 발동 중에만 보이고, 발동이 꺼지면 사라진다
+    const showFight = (screen === 'underwater' && !!fight && !modalOpen && isPullAway());
+    const rigEl = document.getElementById('reelRig');
+    if (rigEl) rigEl.classList.toggle('dart-on', showFight);
     if (cL && cR) {
       cL.hidden = !showFight;
       cR.hidden = !showFight;
@@ -1482,15 +1489,143 @@ window.ICE_ENGINE = (function () {
         // 반격은 물고기가 가는 방향의 반대! 왼쪽 째기(dart_l) -> 오른쪽 반격(cR), 오른쪽 째기(dart_r) -> 왼쪽 반격(cL)
         const needLeft = fight.state === 'dart_r';
         const needRight = fight.state === 'dart_l';
-        cL.className = 'px-btn side-counter left' + (needLeft ? ' warn pulse' : '');
-        cR.className = 'px-btn side-counter right' + (needRight ? ' warn pulse' : '');
+        cL.className = 'dot-btn counter-btn left' + (needLeft ? ' warn' : '');
+        cR.className = 'dot-btn counter-btn right' + (needRight ? ' warn' : '');
       }
     }
+  }
+
+
+  // ===== 수중 릴 조작 (릴 + 옆 세로 버튼 + 릴 위 좌우 반격) =====
+  function updateReelRig() {
+    const rig = document.getElementById('reelRig');
+    if (!rig) return;
+    const show = screen === 'underwater' && !modalOpen;
+    rig.hidden = !show;
+    const side = document.getElementById('btnReelSide');
+    const tri = document.getElementById('reelSideTri');
+    const body = document.getElementById('btnReelBody');
+    if (!side) return;
+    const D = depthCfg();
+    let raise;
+    let disabled = false;
+    if (fight) {
+      raise = true; // 힘싸움 중 당기기 = 주황(올리기)
+    } else {
+      raise = reelMode === 'raise';
+      const canBite = uw.biting && uw.linePhase === 'waiting';
+      if (canBite) disabled = true;
+      else if (raise && uw.hookY <= D.HOOK_TOP_Y + 0.5) disabled = true;
+      else if (!raise && uw.hookY >= D.HOOK_BOTTOM_Y - 0.5) disabled = true;
+    }
+    side.className = 'dot-btn reel-side-btn ' + (raise ? 'mode-raise' : 'mode-drop') + (reelSideActive ? ' pressed' : '');
+    side.disabled = disabled;
+    side.hidden = !!fight; // 후킹 뒤에는 옆 버튼 숨기고 가로 당기기 버튼
+    const pull = document.getElementById('btnReelPull');
+    if (pull) {
+      pull.hidden = !fight;
+      pull.textContent = I().t('pullBtn');
+      pull.classList.toggle('pressed', !!reelSideActive && !!fight);
+    }
+    rig.classList.toggle('fighting', !!fight);
+    const label = fight ? I().t('pullBtn') : raise ? I().t('reelRaiseLabel') : I().t('reelDropLabel');
+    side.setAttribute('aria-label', label);
+    side.title = label;
+    if (tri) tri.className = 'tri ' + (raise ? 'tri-up' : 'tri-down');
+    if (body) {
+      body.classList.toggle('winding', !!reelSideActive || !!(fight && fight.reeling));
+      const bl = fight ? I().t('pullBtn') : I().t('reelToggleHint');
+      body.setAttribute('aria-label', bl);
+      body.title = bl;
+    }
+  }
+
+  function toggleReelMode() {
+    if (screen !== 'underwater' || fight || modalOpen) return;
+    reelMode = reelMode === 'drop' ? 'raise' : 'drop';
+    A().sfx('click');
+    updateReelRig();
+  }
+
+  function reelSidePress() {
+    if (screen !== 'underwater' || modalOpen) return false;
+    A().ensure();
+    if (fight) {
+      startReelWind();
+    } else if (reelMode === 'raise') {
+      raiseHeld = true; beginRaise();
+    } else {
+      dropHeld = true; beginDrop();
+    }
+    reelSideActive = true;
+    updateReelRig();
+    return true;
+  }
+
+  function reelSideRelease() {
+    if (!reelSideActive) return;
+    reelSideActive = false;
+    if (fight) stopReelWind();
+    if (dropHeld) endDrop();
+    if (raiseHeld) endRaise();
+    updateReelRig();
+  }
+
+  // ===== 단축창 편집 모드 =====
+  function hotbarVisible() {
+    return !!document.querySelector('#actionBar .hotbar-grid');
+  }
+
+  function syncHotbarEditUi() {
+    const row = document.getElementById('hbEditRow');
+    const vis = hotbarVisible() && screen !== 'title';
+    if (row) row.hidden = !vis;
+    if (!vis && hbEditing) setHotbarEdit(false);
+    const cab = document.getElementById('cabinet');
+    if (cab) cab.classList.toggle('hb-editing', hbEditing);
+    const dim = document.getElementById('hbEditDim');
+    if (dim) dim.hidden = !hbEditing;
+    const icon = document.getElementById('btnHotbarEdit');
+    if (icon) {
+      icon.classList.toggle('on', hbEditing);
+      icon.setAttribute('aria-label', I().t('hotbarEdit'));
+      icon.title = I().t('hotbarEdit');
+    }
+    const pop = document.getElementById('hbEditPop');
+    if (pop) pop.hidden = !(hbEditing && hbEditIdx >= 0);
+    const setTxt = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = I().t(key); };
+    setTxt('hbPopSkill', 'skills');
+    setTxt('hbPopItem', 'items');
+    setTxt('hbPopDelete', 'hotbarDelete');
+    document.querySelectorAll('#actionBar .hotbar-slot').forEach(el => {
+      el.classList.toggle('hb-selected', hbEditing && Number(el.dataset.idx) === hbEditIdx);
+    });
+  }
+
+  function setHotbarEdit(on) {
+    hbEditing = !!on;
+    if (!hbEditing) hbEditIdx = -1;
+    if (hbEditing) {
+      dropHeld = false; raiseHeld = false;
+      reelSideRelease();
+    }
+    syncHotbarEditUi();
+  }
+
+  function clearHotbarSlot(idx) {
+    if (!st || !Array.isArray(st.hotbar) || idx < 0 || idx > 5) return;
+    st.hotbar[idx] = null;
+    A().sfx('click');
+    ST().save(st);
+    showToast(I().t('hotbarCleared'));
+    hbEditIdx = -1;
+    updateActionBar();
   }
 
   function updateActionBar() {
     const bar = document.getElementById('actionBar');
     updateStageOverlays();
+    updateReelRig();
     if (!bar || !st) return;
 
     if (screen === 'above') {
@@ -1517,50 +1652,16 @@ window.ICE_ENGINE = (function () {
           <button class="px-btn" data-act="stop_fish">${I().t('stopFishing')}</button>
         </div>
       `;
-    } else if (screen === 'underwater' && !fight) {
-      const D = depthCfg();
-      const phase = uw.linePhase || 'ready';
-      const canBite = uw.biting && phase === 'waiting';
-      const dm = hookDepthM().toFixed(1);
-      let hint;
-      if (canBite) hint = I().t('biteNow');
-      else if (phase === 'ready') hint = I().t('dropReady');
-      else if (phase === 'dropping') hint = I().t('droppingLine');
-      else hint = I().t('waitingBite');
-      const depthTag = ' · ' + I().t('depthLabel') + ' ' + dm + I().t('depthUnit');
-      const atBottom = uw.hookY >= D.HOOK_BOTTOM_Y - 0.5;
-      const atTop = uw.hookY <= D.HOOK_TOP_Y + 0.5;
-      // 가운데 아래에 릴 감기(올리기) + 내리기 버튼 (HIT 시 HOOKING!은 캔버스 중앙에 표시)
-      bar.innerHTML =
-        '<div class="action-hint' + (phase === 'dropping' ? ' dropping' : '') + '">' + hint + '<span class="depth-tag">' + depthTag + '</span></div>' +
-        '<div class="reel-overlay-wrap">' +
-          '<button class="px-btn hold-btn" id="btnRaiseHold" data-hold="raise"' + (atTop || canBite ? ' disabled' : '') + '>⬆ ' + I().t('raiseLineBtn') + '</button>' +
-          '<button class="px-btn ' + (phase === 'dropping' ? 'warn' : 'primary') + ' big hold-btn" id="btnDropHold" data-hold="drop"' + (atBottom || canBite ? ' disabled' : '') + '>⬇ ' + I().t('dropLineBtn') + '</button>' +
-          '<button class="px-btn sm" data-act="stop_fish">' + I().t('stopFishing') + '</button>' +
-        '</div>' +
-        renderHotbarHtml(false);
-    } else if (screen === 'underwater' && fight) {
-      // 힘싸움 시작 시 릴 감기/내리기 버튼은 사라지고, 릴 위에 '당기기' 버튼 오버레이! 좌우 반격은 스테이지 좌우 화살표!
-      bar.innerHTML = `
-        <div class="reel-overlay-wrap">
-          <button class="px-btn primary big pull-overlay-btn" id="btnReelHold">🎣 ${I().t('pullBtn')}</button>
-        </div>
-        ${renderHotbarHtml(false)}
-      `;
-      const reelBtn = document.getElementById('btnReelHold');
-      if (reelBtn) {
-        const down = (e) => { e.preventDefault(); A().ensure(); startReelWind(); };
-        const up = () => { stopReelWind(); };
-        reelBtn.addEventListener('pointerdown', down);
-        reelBtn.addEventListener('pointerup', up);
-        reelBtn.addEventListener('pointerleave', up);
-        reelBtn.addEventListener('pointercancel', up);
-      }
+    } else if (screen === 'underwater') {
+      // 수중: 단축칸 위 버튼 줄(줄 올리기/내리기/낚시 중지, 힘싸움 당기기)은 없애고 릴 조작으로 옮김
+      bar.innerHTML = renderHotbarHtml(false);
     }
+    syncHotbarEditUi();
   }
 
   // ===== 모달 렌더링 =====
   function openModal(type, extra = {}) {
+    if (hbEditing) { hbEditing = false; hbEditIdx = -1; }
     modalOpen = type;
     stopReelLoops();
     if (fight) fight.reeling = false;
@@ -1577,6 +1678,8 @@ window.ICE_ENGINE = (function () {
     if (type !== 'skills') hideSkillTip();
 
     updateStageOverlays();
+    updateReelRig();
+    syncHotbarEditUi();
     if (type === 'char') renderCharModal(box);
     else if (type === 'items') renderItemsModal(box);
     else if (type === 'map') renderMapModal(box);
@@ -2949,6 +3052,46 @@ window.ICE_ENGINE = (function () {
     document.getElementById('btnCounterLeft').addEventListener('click', () => handleCounter('left'));
     document.getElementById('btnCounterRight').addEventListener('click', () => handleCounter('right'));
 
+    // 릴 옆 세로 버튼: 꾹 누르면 현재 상태(검정 내리기 / 주황 올리기·당기기) 동작
+    const reelSideButtons = [document.getElementById('btnReelSide'), document.getElementById('btnReelPull')].filter(Boolean);
+    let reelSidePtr = null;
+    const reelSideUp = (e) => {
+      if (reelSidePtr === null || (e && e.pointerId !== reelSidePtr)) return;
+      reelSidePtr = null;
+      reelSideRelease();
+    };
+    reelSideButtons.forEach(reelSide => {
+      reelSide.addEventListener('pointerdown', (e) => {
+        if (reelSide.disabled || hbEditing) return;
+        e.preventDefault();
+        try { reelSide.setPointerCapture(e.pointerId); } catch {}
+        reelSidePtr = e.pointerId;
+        reelSidePress();
+      });
+      reelSide.addEventListener('lostpointercapture', reelSideUp);
+      reelSide.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+    window.addEventListener('pointerup', reelSideUp);
+    window.addEventListener('pointercancel', reelSideUp);
+    // 릴 몸통 탭: 옆 버튼 상태 전환 (검정 내리기 <-> 주황 올리기)
+    document.getElementById('btnReelBody').addEventListener('click', () => { if (!hbEditing) toggleReelMode(); });
+    window.addEventListener('blur', () => { reelSidePtr = null; reelSideRelease(); });
+
+    // 단축창 편집 아이콘 / 팝업 / 배경
+    document.getElementById('btnHotbarEdit').addEventListener('click', () => {
+      A().sfx('click');
+      setHotbarEdit(!hbEditing);
+    });
+    document.getElementById('hbEditDim').addEventListener('click', () => setHotbarEdit(false));
+    document.getElementById('hbEditPop').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-hbedit]');
+      if (!b || hbEditIdx < 0) return;
+      const k = b.dataset.hbedit;
+      if (k === 'delete') { clearHotbarSlot(hbEditIdx); return; }
+      setHotbarEdit(false);
+      openModal(k === 'skills' ? 'skills' : 'items');
+    });
+
     // 단축바 등록 선택 오버레이
     document.getElementById('btnHotbarPickCancel').addEventListener('click', closeHotbarPicker);
     document.getElementById('hotbarPickSlots').addEventListener('click', (e) => {
@@ -3020,7 +3163,10 @@ window.ICE_ENGINE = (function () {
       else if (act === 'counter_l') handleCounter('left');
       else if (act === 'counter_r') handleCounter('right');
       else if (act === 'skill') useActiveSkill(btn.dataset.id);
-      else if (act === 'hb_use') useHotbarSlot(Number(btn.dataset.idx));
+      else if (act === 'hb_use') {
+        if (hbEditing) { hbEditIdx = Number(btn.dataset.idx); A().sfx('click'); syncHotbarEditUi(); }
+        else useHotbarSlot(Number(btn.dataset.idx));
+      }
       else if (act === 'quick_eat') {
         const fid = Object.keys(st.foods).find(k => st.foods[k] > 0);
         if (!fid) { showToast(I().t('noFoodInBag')); return; }
