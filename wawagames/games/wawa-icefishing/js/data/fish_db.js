@@ -66,7 +66,7 @@ window.ICE_FISH_DB = (function () {
     ["goby", 27, ["s7"], "normal", "day", 36, 480, 245, "mid", "goby", ["#7c6e58","#c8be9e","#4c4234"],
       {ko:"풀망둑", en:"Yellowfin Goby", ja:"ハゼクチ"},
       {ko:"차가운 기수 바닥을 지키는 큼직한 망둑어. (평균 36cm)", en:"Large cold-estuary goby with strong bursts. (Avg 36cm)", ja:"冷たい汽水域の底に潜む大型ハゼ。(平均36cm)"}],
-    ["frozen_bungeo", 28, ["s7","s8"], "jackpot", "all", 22, 1250, 340, "weird", "frozen_bungeoppang", ["#d49844","#f2cc80","#8c5a20"],
+    ["frozen_bungeo", 28, ["s1","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12"], "jackpot", "all", 22, 1250, 340, "weird", "frozen_bungeoppang", ["#d49844","#f2cc80","#8c5a20"],
       {ko:"얼어붙은 붕어빵 (대박)", en:"Frozen Bungeoppang (Jackpot)", ja:"凍ったたい焼き (大当たり)"},
       {ko:"누가 얼음 속에 빠뜨린 걸까? 바삭하게 언 와와표 대박! (평균 22cm)", en:"Who dropped this in the ice? Crispy frozen Wawa jackpot! (Avg 22cm)", ja:"誰が落とした？サクサクに凍ったワワ印の大当たり！(平均22cm)"}],
     ["halfbeak", 29, ["s7"], "normal", "day", 30, 520, 275, "small", "halfbeak", ["#88b8d4","#e8f6ff","#4e7c9c"],
