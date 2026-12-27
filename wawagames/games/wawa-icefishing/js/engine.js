@@ -211,7 +211,73 @@ window.ICE_ENGINE = (function () {
   function curRod()  { return G().RODS.find(r => r.id === st.rodId) || G().RODS[0]; }
   function curLine() { return G().LINES.find(l => l.id === st.lineId) || G().LINES[0]; }
   function curTent() { return G().TENTS[Math.min(G().TENTS.length - 1, Math.max(0, (st.tentTier || 1) - 1))]; }
+  function spotShelterTier(spot) {
+    const req = (spot && spot.reqTent) || 1;
+    if (isDevMode()) return req;
+    return Math.min(st.tentTier || 1, req);
+  }
+  function curSpotTent(spot) {
+    const t = spotShelterTier(spot || curSpot());
+    return G().TENTS[Math.min(G().TENTS.length - 1, Math.max(0, t - 1))];
+  }
+  function getBrazier(tier) {
+    const list = G().SIDE_BRAZIERS || [];
+    return list[Math.min(list.length - 1, Math.max(0, (tier || 1) - 1))] || { tier: 1, warmthCut: 0, visualKey: null, name: { ko: "화로 없음", en: "No Brazier", ja: "火鉢なし" } };
+  }
+  function curSpotBrazier(spot) {
+    return getBrazier(spotShelterTier(spot || curSpot()));
+  }
   function curBox()  { return G().ICEBOXES[Math.min(4, (st.iceboxTier || 1) - 1)]; }
+
+  function performTentUpgrade(tier) {
+    const tn = G().TENTS[tier - 1];
+    const hasTok = !tn || !tn.reqToken || ((st.bossTokens && st.bossTokens[tn.reqToken]) || 0) > 0;
+    if (!tn || tier !== st.tentTier + 1 || st.gold < tn.price || !hasTok) return false;
+    st.gold -= tn.price;
+    if (tn.reqToken) st.bossTokens[tn.reqToken] = Math.max(0, (st.bossTokens[tn.reqToken] || 1) - 1);
+    st.tentTier = tier;
+    // 텐트 업그레이드 시 아이스박스 자동 증가
+    st.iceboxTier = Math.max(st.iceboxTier || 1, Math.min(G().ICEBOXES.length, tier));
+    A().sfx('gold_crown');
+    ST().save(st);
+    showToast(I().t('tentAutoBoxToast', { tier, name: I().nameOf(tn.name), box: st.iceboxTier }), 3000);
+    return true;
+  }
+
+  function openRaccoonTentDialogue(sp, isGateBlock) {
+    const reqTier = Math.max(2, sp.reqTent || 2);
+    const tn = G().TENTS[reqTier - 1];
+    if (!tn) return;
+    const tokSpotId = tn.reqToken || 's2';
+    const prevSp = S().find(x => x.id === tokSpotId);
+    const bossId = F().STAGE_BOSSES ? F().STAGE_BOSSES[tokSpotId] : null;
+    const bossFish = bossId ? F().BY_ID[bossId] : null;
+    const bossName = bossFish ? I().nameOf(bossFish.name) : tokSpotId.toUpperCase();
+    const prevSpotName = prevSp ? I().nameOf(prevSp.name) : tokSpotId.toUpperCase();
+    const tokCnt = (st.bossTokens && st.bossTokens[tokSpotId]) || 0;
+    const canUpNow = reqTier === st.tentTier + 1 && tokCnt > 0 && st.gold >= tn.price;
+    const vars = {
+      tier: reqTier,
+      spot: I().nameOf(sp.name),
+      prevSpot: prevSpotName,
+      boss: bossName,
+      gold: tn.price.toLocaleString()
+    };
+    const speaker = isGateBlock ? I().t('gateBlockTitle', vars) : I().t('s3ColdTitle', vars);
+    const text = isGateBlock
+      ? I().t(canUpNow ? 'gateReadyText' : 'gateBlockText', vars)
+      : I().t(canUpNow ? 's3ReadyText' : 's3ColdText', vars);
+    const actionsHtml = (canUpNow
+      ? `<button type="button" class="px-btn sm primary" data-mact="upgrade_tent_vn" data-tier="${reqTier}" data-spot="${sp.id}">${I().t('upgradeNowBtn', vars)}</button>`
+      : `<button type="button" class="px-btn sm" data-mact="open_tent_shop">${I().t('openTentShopBtn')}</button>`)
+      + `<button type="button" class="px-btn sm" data-mact="close">${I().t('confirm')} ▶</button>`;
+    openModal('dialogue', {
+      npcId: 'raccoon',
+      speaker: '🦝 ' + speaker,
+      text: text.replace(/\n/g, '<br>'),
+      actionsHtml
+    });
+  }
 
   function getClockPhase() {
     const C = B().CLOCK;
@@ -943,13 +1009,16 @@ window.ICE_ENGINE = (function () {
       if (st.skillCds[k] > 0) st.skillCds[k] = Math.max(0, st.skillCds[k] - dt);
     }
 
-    // 3. 체온 감소 & 동상 체크 (1~2스테이지는 T1 충분, 3스테이지부터 텐트 티어 부족 시 혹한 가중)
+    // 3. 체온 감소 & 동상 체크 (텐트 자체 보온 없음 — 야외 보온은 그 지역 옆 화로 단계가 담당)
     const extraCold = Math.max(0, Math.abs(spot.tempC) - 5);
     let drain = B().SURVIVAL.TEMP_DRAIN_BASE + extraCold * B().SURVIVAL.TEMP_DRAIN_PER_DEG;
     if (spot.reqTent && (st.tentTier || 1) < spot.reqTent) {
       drain *= (B().SURVIVAL.COLD_UNDER_TIER_MULT || 1.55);
     }
-    drain *= (1 - curTent().coldResist);
+    const spotBrazier = curSpotBrazier(spot);
+    if (spotBrazier && spotBrazier.warmthCut > 0) {
+      drain *= (1 - spotBrazier.warmthCut);
+    }
     drain *= (1 - skVal('sk_cold', 'cold', 0));
     if (st.warmthBuffSec > 0) drain *= (1 - st.warmthBuffCut);
     st.temp = Math.max(0, st.temp - drain * dt);
@@ -1738,7 +1807,7 @@ window.ICE_ENGINE = (function () {
         <div class="m-actions">
           <button class="px-btn" data-mact="spot_info" data-id="${sel.id}">ℹ ${I().t('spotInfo')}</button>
           <button class="px-btn primary" data-mact="enter_spot" data-id="${sel.id}" ${locked ? 'disabled' : ''}>
-            ${locked ? I().t('lockedSpot', { lv: sel.reqLv }) : '❄ ' + I().t('enterSpot')}
+            ${locked ? I().t('lockedSpot', { lv: sel.reqLv }) : (!isDevMode() && sel.reqTent >= 3 && (st.tentTier || 1) < sel.reqTent ? I().t('gateDeniedBadge', { tier: sel.reqTent }) : '❄ ' + I().t('enterSpot'))}
           </button>
         </div>
       </div>
@@ -1760,8 +1829,9 @@ window.ICE_ENGINE = (function () {
   // --- 캐릭터 정보 + 장비창 (도구 & 내구도 포함) ---
   function renderCharModal(box) {
     const mx = maxStats();
-    const tn = curTent();
     const sp = curSpot();
+    const spotTn = curSpotTent(sp);
+    const spotBrz = curSpotBrazier(sp);
     const bossEntries = Object.entries(F().STAGE_BOSSES || {}).map(([stId, fid]) => {
       const f = F().BY_ID[fid];
       const cnt = (st.bossTokens && st.bossTokens[stId]) || 0;
@@ -1799,7 +1869,8 @@ window.ICE_ENGINE = (function () {
         <div class="char-summary-grid">
           <div class="char-stat-box">${I().t('lv')} / EXP<strong>Lv.${st.lv} · ${st.exp} EXP</strong></div>
           <div class="char-stat-box">GOLD / SP<strong>${st.gold.toLocaleString()}G · SP ${st.sp}</strong></div>
-          <div class="char-stat-box">⛺ ${I().t('tent')}<strong>T${tn.tier} ${I().nameOf(tn.name)} (-${Math.round(tn.coldResist*100)}%)</strong></div>
+          <div class="char-stat-box">⛺ ${I().t('tent')}<strong>T${spotTn.tier} ${I().nameOf(spotTn.name)}</strong></div>
+          <div class="char-stat-box">🔥 ${I().t('sideBrazier')}<strong>${I().nameOf(spotBrz.name)} (-${Math.round(spotBrz.warmthCut*100)}%)</strong></div>
           <div class="char-stat-box">🧊 ${I().t('icebox')}<strong>${I().nameOf(curBox().name)} (${st.icebox.length}/${curBox().cap})</strong></div>
           <div class="char-stat-box">❤ HP / 🍙 FULL<strong>${Math.ceil(st.hp)}/${mx.hp} · ${Math.ceil(st.fullness)}/${mx.full}</strong></div>
           <div class="char-stat-box">🍀 LP<strong>${Math.floor(st.lp)}/100</strong></div>
@@ -1991,14 +2062,16 @@ window.ICE_ENGINE = (function () {
     } else {
       // 텐트/수리 — 너구리 대장장이 관리
       const smithUrl = window.ICE_ASSETS.getNpcUrl('raccoon');
+      const curSpBrz = curSpotBrazier(curSpot());
       body += `<div class="smith-banner">
         ${smithUrl ? `<img src="${smithUrl}" alt="" class="px-img">` : ''}
-        <div><strong>🦝 ${I().t('tentUpgradeTitle')}</strong><small>T${curTent().tier} ${I().nameOf(curTent().name)} (-${Math.round(curTent().coldResist*100)}%)</small></div>
+        <div><strong>🦝 ${I().t('tentUpgradeTitle')}</strong><small>${I().t('tentAutoBox')}</small><small>🔥 ${I().t('brazierWarmth', { cut: Math.round(curSpBrz.warmthCut*100), brazier: I().nameOf(curSpBrz.name) })}</small></div>
       </div>`;
 
-      body += '<h4>⛺ 텐트 업그레이드 (T1 ~ T6)</h4>' + G().TENTS.map(tn => {
+      body += `<h4>${I().t('tentUpgradeHeader')}</h4>` + G().TENTS.map(tn => {
         const done = st.tentTier >= tn.tier;
         const isNext = tn.tier === st.tentTier + 1;
+        const brz = getBrazier(tn.tier);
         const tokFishId = tn.reqToken && F().STAGE_BOSSES ? F().STAGE_BOSSES[tn.reqToken] : null;
         const tokFish = tokFishId ? F().BY_ID[tokFishId] : null;
         const tokCnt = tn.reqToken ? ((st.bossTokens && st.bossTokens[tn.reqToken]) || 0) : 1;
@@ -2007,8 +2080,8 @@ window.ICE_ENGINE = (function () {
         const canUp = isNext && st.gold >= tn.price && hasTok;
         return `<div class="shop-row ${isNext ? 'highlight' : ''}">
           <div>
-            <strong>T${tn.tier} ${I().nameOf(tn.name)}</strong>
-            <small>방한 -${Math.round(tn.coldResist*100)}%${tn.reqToken ? ` · ${I().t('needBossToken').replace('{name}', tokName)} (${tokCnt > 0 ? '✔' : '0/1'})` : ''}</small>
+            <strong>T${tn.tier} ${I().nameOf(tn.name)} <span style="opacity:.75;font-size:.85em">(${I().t('tentRegionTag', { spots: tn.spots || '' })})</span></strong>
+            <small>🔥 ${I().t('brazierWarmth', { cut: Math.round(brz.warmthCut*100), brazier: I().nameOf(brz.name) })}${tn.reqToken ? ` · ${I().t('needBossToken').replace('{name}', tokName)} (${tokCnt > 0 ? '✔' : '0/1'})` : ''}</small>
           </div>
           ${done ? `<span class="eq-tag">${st.tentTier === tn.tier ? I().t('equipped') : '✓'}</span>`
             : isNext ? `<button class="px-btn primary sm" data-mact="buy_tent" data-tier="${tn.tier}" ${canUp ? '' : 'disabled'}>${tn.price.toLocaleString()}G</button>`
@@ -2035,12 +2108,13 @@ window.ICE_ENGINE = (function () {
 
   // --- 텐트 베이스캠프 ---
   function renderTentModal(box) {
-    const tn = curTent();
+    const spotTn = curSpotTent(curSpot());
     box.innerHTML = modalHeader('⛺ ' + I().t('tentTitle')) + `
       <div class="tent-scene">
         <div class="tent-overlay">
-          <div class="tent-title">T${tn.tier} ${I().nameOf(tn.name)}</div>
+          <div class="tent-title">T${spotTn.tier} ${I().nameOf(spotTn.name)}</div>
           <div class="tent-sub">${I().t('tentSleepCost')}</div>
+          <div class="tent-sub">${I().t('tentNoWarmthNote')}</div>
         </div>
       </div>
       <div class="m-actions col">
@@ -2600,13 +2674,13 @@ window.ICE_ENGINE = (function () {
   function renderDialogueModal(box, extra) {
     const npcUrl = extra.npcId ? window.ICE_ASSETS.getNpcUrl(extra.npcId) : null;
     box.innerHTML = `
-      <div class="vn-stage" data-mact="close">
+      <div class="vn-stage" ${extra.actionsHtml ? '' : 'data-mact="close"'}>
         ${npcUrl ? `<img src="${npcUrl}" alt="" class="vn-portrait px-img">` : ''}
         <div class="vn-panel">
           <div class="vn-nameplate">${extra.speaker || 'NPC'}</div>
           <p class="vn-text">${extra.text || ''}</p>
           <div class="vn-foot">
-            <button type="button" class="px-btn sm primary" data-mact="close">${I().t('confirm')} ▶</button>
+            ${extra.actionsHtml || `<button type="button" class="px-btn sm primary" data-mact="close">${I().t('confirm')} ▶</button>`}
           </div>
         </div>
       </div>
@@ -2681,12 +2755,41 @@ window.ICE_ENGINE = (function () {
     if (act === 'enter_spot') {
       const sp = S().find(x => x.id === id);
       if (sp && !spotLocked(sp)) {
+        // 5·7·9·11지역(reqTent >= 3): 너구리가 막고 입장 거부 (해당 텐트 업그레이드 전 입장 불가)
+        if (!isDevMode() && sp.reqTent >= 3 && (st.tentTier || 1) < sp.reqTent) {
+          openRaccoonTentDialogue(sp, true);
+          return;
+        }
         st.spotId = sp.id;
         resetHoleForSpot(sp);
         screen = 'above';
         ST().save(st);
         closeModal();
         showToast(`❄ ${I().nameOf(sp.name)}`);
+        // 3지역은 열려 있음: 도착 후 T2 미보유 시 와와 추위 호소 + 너구리 T2 업그레이드(2지역 보스 증표+골드) 제안
+        if (sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < 2) {
+          openRaccoonTentDialogue(sp, false);
+        }
+      }
+      return;
+    }
+    if (act === 'open_tent_shop') {
+      activeShopTab = 'tent';
+      openModal('shop');
+      return;
+    }
+    if (act === 'upgrade_tent_vn') {
+      const tier = Number(btn.dataset.tier);
+      const targetSpotId = btn.dataset.spot;
+      if (performTentUpgrade(tier)) {
+        const sp = S().find(x => x.id === targetSpotId);
+        if (sp && st.spotId !== sp.id) {
+          st.spotId = sp.id;
+          resetHoleForSpot(sp);
+          screen = 'above';
+          ST().save(st);
+        }
+        closeModal();
       }
       return;
     }
@@ -2730,15 +2833,7 @@ window.ICE_ENGINE = (function () {
     if (act === 'equip_line') { st.lineId = id; ST().save(st); refreshCurModal(); return; }
     if (act === 'buy_tent') {
       const tier = Number(btn.dataset.tier);
-      const tn = G().TENTS[tier - 1];
-      const hasTok = !tn || !tn.reqToken || ((st.bossTokens && st.bossTokens[tn.reqToken]) || 0) > 0;
-      if (tn && tier === st.tentTier + 1 && st.gold >= tn.price && hasTok) {
-        st.gold -= tn.price;
-        if (tn.reqToken) st.bossTokens[tn.reqToken] = Math.max(0, (st.bossTokens[tn.reqToken] || 1) - 1);
-        st.tentTier = tier;
-        A().sfx('gold_crown'); ST().save(st); refreshCurModal();
-        showToast(`⛺ T${tier} ${I().nameOf(tn.name)}!`);
-      }
+      if (performTentUpgrade(tier)) refreshCurModal();
       return;
     }
     if (act === 'buy_box') {
@@ -2912,7 +3007,7 @@ window.ICE_ENGINE = (function () {
       }
       ST().save(st);
       closeModal();
-      // 최종 보스(고대 그린란드 빙하상어) 또는 진 히든(심연의 대왕오징어) 첫 포획 시 기무라 2부 바다낚시 쿠키 엔딩!
+      // 최종 보스(고대 그린란드 빙하상어) 또는 진 희귀(심연의 대왕오징어) 첫 포획 시 기무라 2부 바다낚시 쿠키 엔딩!
       if ((pc.fish.id === 'greenland_shark' || pc.fish.id === 'h_colossal_squid') && !st.stats.seenFinaleCookie) {
         st.stats.seenFinaleCookie = true;
         ST().save(st);
@@ -2978,7 +3073,11 @@ window.ICE_ENGINE = (function () {
           return;
         }
         const nRect = R().NPC_RECT;
-        if (!sp.hasKimura && nRect && lx >= nRect.x && lx <= nRect.x + nRect.w && ly >= nRect.y && ly <= nRect.y + nRect.h) {
+        if (!sp.hasKimura && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
+          if (sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < 2) {
+            openRaccoonTentDialogue(sp, false);
+            return;
+          }
           const q = Q().MAIN.find(item => item.spot === sp.id);
           if (q) {
             const txt = q.dialogueKey ? I().t(q.dialogueKey) : I().nameOf(q.dialogue);
