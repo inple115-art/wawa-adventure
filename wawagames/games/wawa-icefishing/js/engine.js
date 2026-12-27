@@ -1833,6 +1833,22 @@ window.ICE_ENGINE = (function () {
     updateActionBar();
   }
 
+  // v0.3.13 화면 자동맞춤: 360x540 그림이 잘리지 않게 스테이지 안에 통째로 들어가는 최대 크기로 캔버스 상자를 잡는다.
+  function fitStageCanvas() {
+    const stage = document.querySelector('.stage-wrap');
+    if (!stage) return;
+    const sw = stage.clientWidth;
+    const sh = stage.clientHeight;
+    if (!sw || !sh) return;
+    const scale = Math.min(sw / 360, sh / 540);
+    const dw = 360 * scale;
+    const dh = 540 * scale;
+    stage.style.setProperty('--fit-w', dw + 'px');
+    stage.style.setProperty('--fit-h', dh + 'px');
+    stage.style.setProperty('--fit-ox', ((sw - dw) * 0.5) + 'px');
+    stage.style.setProperty('--fit-bottom', ((sh - dh) * 0.5) + 'px');
+  }
+
   function placeIceStageBtn(btn) {
     if (!btn || btn.hidden) return;
     const stage = btn.parentElement;
@@ -1840,10 +1856,10 @@ window.ICE_ENGINE = (function () {
     const sw = stage.clientWidth;
     const sh = stage.clientHeight;
     if (!sw || !sh) return;
-    // 기준 그림(left 58%, top 41%)이 보이던 배치에서 그림 속 얼음 좌표로 고정.
+    // 기준 그림(left 58%, top 41%)이 보이던 배치에서 그림 속 얼음 좌표로 고정. 그림 전체 맞춤(contain) 기준.
     const lx = 208.6;
     const ly = 227.0;
-    const scale = Math.max(sw / 360, sh / 540);
+    const scale = Math.min(sw / 360, sh / 540);
     const dw = 360 * scale;
     const dh = 540 * scale;
     const ox = (sw - dw) * 0.5;
@@ -2934,7 +2950,7 @@ window.ICE_ENGINE = (function () {
       <div class="set-body">
         <label>${I().t('bgmVol')} (<span id="bvLbl">${bv}%</span>)<input type="range" id="rngBgm" min="0" max="100" value="${bv}"></label>
         <label>${I().t('sfxVol')} (<span id="svLbl">${sv}%</span>)<input type="range" id="rngSfx" min="0" max="100" value="${sv}"></label>
-        <div class="set-ver-row"><span>${I().t('versionLabel')}</span><span class="ver-badge">v0.3.12</span></div>
+        <div class="set-ver-row"><span>${I().t('versionLabel')}</span><span class="ver-badge">v0.3.13</span></div>
         <div class="set-credit"><small>${I().t('creditsTitle')}: ${I().t('creditReel')}</small></div>
         <div class="set-lang">
           <span>${I().t('language')}</span>
@@ -3523,7 +3539,14 @@ window.ICE_ENGINE = (function () {
       strikeIceAbove();
     });
 
-    window.addEventListener('resize', () => { syncStartIceBtn(); });
+    fitStageCanvas();
+    window.addEventListener('resize', () => { fitStageCanvas(); syncStartIceBtn(); });
+    window.addEventListener('orientationchange', () => { setTimeout(() => { fitStageCanvas(); syncStartIceBtn(); }, 60); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitStageCanvas(); syncStartIceBtn(); });
+    if (typeof ResizeObserver === 'function') {
+      const stageEl = document.querySelector('.stage-wrap');
+      if (stageEl) new ResizeObserver(() => { fitStageCanvas(); syncStartIceBtn(); }).observe(stageEl);
+    }
 
     document.getElementById('actionBar').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-act]');

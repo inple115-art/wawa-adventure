@@ -54,10 +54,14 @@ html, body {
 }
 
 #gameCanvas {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--fit-w, 100%);
+  height: var(--fit-h, 100%);
   display: block;
-  object-fit: cover; /* v0.3.9 0.3.7 표시로 복귀: 비율이 달라도 그림을 늘리지 않음 */
+  object-fit: fill; /* v0.3.13 캔버스 상자 자체를 360:540으로 맞춰 두므로 늘림 없음. cover는 비율이 다르면 좌우/상하를 잘라 냄 */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -1406,3 +1410,10 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .hud-bars-row { align-items: flex-end; }
 .lp-fever-box { align-items: flex-end; padding-top: 0; padding-bottom: 0; }
 .g-track.lp-track { height: 7px; border-width: 1px; margin-top: 0; }
+
+/* v0.3.13 화면 자동맞춤: 360x540 그림 전체를 스테이지 안에 비율 유지로 넣는다 (JS fitStageCanvas가 --fit-* 설정) */
+.reel-rig, .reel-rig.fighting {
+  left: calc(var(--fit-ox, 0px) + var(--fit-w, 100%) / 2);
+  bottom: calc(var(--fit-bottom, 0px) + 22px);
+  max-width: var(--fit-w, 100%);
+}
