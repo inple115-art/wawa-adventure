@@ -36,7 +36,7 @@ window.ICE_ENGINE = (function () {
   let hbEditing = false;      // 단축창 편집 모드
   let hbEditIdx = -1;         // 편집 중 선택한 단축칸
   let reelMode = 'drop';      // 릴 옆 버튼 상태: 'drop'(검정, 내리기) | 'raise'(주황, 올리기)
-  let reelSideActive = false; // 릴 옆 버튼을 꾹 누르는 중
+  let reelSideActive = null;  // 꾹 누르는 중인 릴 버튼: 'raise' | 'drop' | 'pull' | null
   let activeQuestTab = 'main';
   let selectedMapSpotId = 's1';
   let reelSfxCd = 0;
@@ -1255,7 +1255,7 @@ window.ICE_ENGINE = (function () {
       const hasSave = !!ST().load();
       const btnCont = document.getElementById('btnContinue');
       if (btnCont) btnCont.hidden = !hasSave;
-      document.getElementById('titleMain').textContent = I().t('gameTitle');
+      { const tm = document.getElementById('titleMain'); tm.textContent = I().t('gameTitle'); tm.dataset.text = tm.textContent; }
       document.getElementById('titleSub').textContent = I().t('gameSubtitle');
       document.getElementById('titleZone').textContent = I().t('expeditionTag');
       document.getElementById('btnContinue').textContent = I().t('continueGame');
@@ -1502,70 +1502,59 @@ window.ICE_ENGINE = (function () {
     if (!rig) return;
     const show = screen === 'underwater' && !modalOpen;
     rig.hidden = !show;
-    const side = document.getElementById('btnReelSide');
-    const tri = document.getElementById('reelSideTri');
+    const raiseBtn = document.getElementById('btnReelRaise');
+    const dropBtn = document.getElementById('btnReelDrop');
     const body = document.getElementById('btnReelBody');
-    if (!side) return;
+    if (!raiseBtn || !dropBtn) return;
     const D = depthCfg();
-    let raise;
-    let disabled = false;
-    if (fight) {
-      raise = true; // 힘싸움 중 당기기 = 주황(올리기)
-    } else {
-      raise = reelMode === 'raise';
-      const canBite = uw.biting && uw.linePhase === 'waiting';
-      if (canBite) disabled = true;
-      else if (raise && uw.hookY <= D.HOOK_TOP_Y + 0.5) disabled = true;
-      else if (!raise && uw.hookY >= D.HOOK_BOTTOM_Y - 0.5) disabled = true;
-    }
-    side.className = 'dot-btn reel-side-btn ' + (raise ? 'mode-raise' : 'mode-drop') + (reelSideActive ? ' pressed' : '');
-    side.disabled = disabled;
-    side.hidden = !!fight; // 후킹 뒤에는 옆 버튼 숨기고 가로 당기기 버튼
+    const canBite = !fight && uw.biting && uw.linePhase === 'waiting';
+    raiseBtn.hidden = !!fight;
+    dropBtn.hidden = !!fight;
+    raiseBtn.disabled = !!canBite || (!fight && uw.hookY <= D.HOOK_TOP_Y + 0.5);
+    dropBtn.disabled = !!canBite || (!fight && uw.hookY >= D.HOOK_BOTTOM_Y - 0.5);
+    raiseBtn.classList.toggle('pressed', reelSideActive === 'raise');
+    dropBtn.classList.toggle('pressed', reelSideActive === 'drop');
+    raiseBtn.setAttribute('aria-label', I().t('reelRaiseLabel'));
+    raiseBtn.title = I().t('reelRaiseLabel');
+    dropBtn.setAttribute('aria-label', I().t('reelDropLabel'));
+    dropBtn.title = I().t('reelDropLabel');
     const pull = document.getElementById('btnReelPull');
     if (pull) {
       pull.hidden = !fight;
-      pull.textContent = I().t('pullBtn');
-      pull.classList.toggle('pressed', !!reelSideActive && !!fight);
+      pull.setAttribute('aria-label', I().t('pullBtn'));
+      pull.title = I().t('pullBtn');
+      pull.classList.toggle('pressed', reelSideActive === 'pull');
     }
     rig.classList.toggle('fighting', !!fight);
-    const label = fight ? I().t('pullBtn') : raise ? I().t('reelRaiseLabel') : I().t('reelDropLabel');
-    side.setAttribute('aria-label', label);
-    side.title = label;
-    if (tri) tri.className = 'tri ' + (raise ? 'tri-up' : 'tri-down');
     if (body) {
       body.classList.toggle('winding', !!reelSideActive || !!(fight && fight.reeling));
-      const bl = fight ? I().t('pullBtn') : I().t('reelToggleHint');
-      body.setAttribute('aria-label', bl);
-      body.title = bl;
     }
   }
 
-  function toggleReelMode() {
-    if (screen !== 'underwater' || fight || modalOpen) return;
-    reelMode = reelMode === 'drop' ? 'raise' : 'drop';
-    A().sfx('click');
-    updateReelRig();
-  }
-
-  function reelSidePress() {
+  // kind: 'raise' | 'drop' | 'pull'
+  function reelSidePress(kind) {
     if (screen !== 'underwater' || modalOpen) return false;
     A().ensure();
     if (fight) {
+      if (kind !== 'pull') return false;
       startReelWind();
-    } else if (reelMode === 'raise') {
+      reelSideActive = 'pull';
+    } else if (kind === 'raise') {
       raiseHeld = true; beginRaise();
-    } else {
+      reelSideActive = 'raise';
+    } else if (kind === 'drop') {
       dropHeld = true; beginDrop();
-    }
-    reelSideActive = true;
+      reelSideActive = 'drop';
+    } else return false;
     updateReelRig();
     return true;
   }
 
   function reelSideRelease() {
     if (!reelSideActive) return;
-    reelSideActive = false;
-    if (fight) stopReelWind();
+    const kind = reelSideActive;
+    reelSideActive = null;
+    if (kind === 'pull' || fight) stopReelWind();
     if (dropHeld) endDrop();
     if (raiseHeld) endRaise();
     updateReelRig();
@@ -3052,8 +3041,8 @@ window.ICE_ENGINE = (function () {
     document.getElementById('btnCounterLeft').addEventListener('click', () => handleCounter('left'));
     document.getElementById('btnCounterRight').addEventListener('click', () => handleCounter('right'));
 
-    // 릴 옆 세로 버튼: 꾹 누르면 현재 상태(검정 내리기 / 주황 올리기·당기기) 동작
-    const reelSideButtons = [document.getElementById('btnReelSide'), document.getElementById('btnReelPull')].filter(Boolean);
+    // 릴 옆 세로 버튼: 왼쪽 꾹 = 올리기, 오른쪽 꾹 = 내리기 / 후킹 뒤 당기기 버튼 꾹 = 당기기
+    const reelSideButtons = [document.getElementById('btnReelRaise'), document.getElementById('btnReelDrop'), document.getElementById('btnReelPull')].filter(Boolean);
     let reelSidePtr = null;
     const reelSideUp = (e) => {
       if (reelSidePtr === null || (e && e.pointerId !== reelSidePtr)) return;
@@ -3066,15 +3055,13 @@ window.ICE_ENGINE = (function () {
         e.preventDefault();
         try { reelSide.setPointerCapture(e.pointerId); } catch {}
         reelSidePtr = e.pointerId;
-        reelSidePress();
+        reelSidePress(reelSide.id === 'btnReelPull' ? 'pull' : reelSide.dataset.reel);
       });
       reelSide.addEventListener('lostpointercapture', reelSideUp);
       reelSide.addEventListener('contextmenu', (e) => e.preventDefault());
     });
     window.addEventListener('pointerup', reelSideUp);
     window.addEventListener('pointercancel', reelSideUp);
-    // 릴 몸통 탭: 옆 버튼 상태 전환 (검정 내리기 <-> 주황 올리기)
-    document.getElementById('btnReelBody').addEventListener('click', () => { if (!hbEditing) toggleReelMode(); });
     window.addEventListener('blur', () => { reelSidePtr = null; reelSideRelease(); });
 
     // 단축창 편집 아이콘 / 팝업 / 배경

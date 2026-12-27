@@ -1061,3 +1061,116 @@ html, body {
 .reel-pull-btn { bottom: 112px; width: 180px; height: 48px; font-size: 19px; }
 .counter-btn { bottom: 164px; }
 .dart-glow { bottom: 150px; }
+
+/* 릴 정중앙 + 후킹 전 양옆 주황 세로 버튼 (왼쪽 올리기 / 오른쪽 내리기) */
+.reel-body, .reel-rig.fighting .reel-body { left: 50%; transform: translateX(-50%); }
+.reel-side-btn { width: 46px; height: 124px; bottom: 16px; }
+.reel-raise-btn { left: calc(50% - 108px - 10px - 46px); right: auto; }
+.reel-drop-btn { left: calc(50% + 108px + 10px); right: auto; }
+.reel-side-btn.reel-raise-btn, .reel-side-btn.reel-drop-btn {
+  --db-bg: #f08a1c; --db-hi: #ffc46a; --db-lo: #a8530a; --db-edge: #1b120c; color: #141414;
+}
+.reel-body { cursor: default; }
+
+/* 버튼 세모 -> 화살표 (위/아래) */
+.px-arrow-up {
+  width: 30px; height: 40px;
+  clip-path: polygon(50% 0, 100% 40%, 73% 40%, 73% 100%, 27% 100%, 27% 40%, 0 40%);
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.25));
+}
+.px-arrow-down {
+  width: 30px; height: 40px;
+  clip-path: polygon(27% 0, 73% 0, 73% 60%, 100% 60%, 50% 100%, 0 60%, 27% 60%);
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.25));
+}
+
+/* 후킹 뒤 당기기: 주황 가로 입체 도트 버튼 + 위 화살표 2개 + 도는 흰 테두리 + 후광 */
+.reel-pull-btn {
+  width: 180px; height: 52px;
+  color: #141414;
+  background: transparent;
+  clip-path: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+}
+.reel-pull-btn .pull-spin {
+  position: absolute; inset: -5px; z-index: 0; overflow: hidden;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 3px 6px, 3px 3px, 6px 3px);
+  filter: drop-shadow(0 0 6px rgba(255,255,255,0.95)) drop-shadow(0 0 14px rgba(255,236,170,0.75));
+}
+.reel-pull-btn .pull-spin::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 260px; height: 260px;
+  margin: -130px 0 0 -130px;
+  background: conic-gradient(from 0deg, #ffffff 0deg 50deg, rgba(255,255,255,0.15) 70deg 180deg, #ffffff 200deg 240deg, rgba(255,255,255,0.15) 260deg 360deg);
+  animation: pullSpin 1.4s linear infinite;
+}
+@keyframes pullSpin { to { transform: rotate(360deg); } }
+.reel-pull-btn .pull-face {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  background: #f08a1c;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 3px) calc(100% - 5px), calc(100% - 3px) calc(100% - 3px), calc(100% - 5px) calc(100% - 3px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 3px 5px, 3px 3px, 5px 3px);
+  box-shadow:
+    inset 0 0 0 3px #1b120c,
+    inset 3px 3px 0 3px #ffc46a,
+    inset -3px -3px 0 3px #a8530a;
+}
+.reel-pull-btn .pull-face .px-arrow-up { width: 24px; height: 32px; }
+.reel-pull-btn:active, .reel-pull-btn.pressed { transform: translateX(-50%) translateY(2px); filter: none; box-shadow: none; }
+.reel-pull-btn:active .pull-face, .reel-pull-btn.pressed .pull-face {
+  background: #ffc46a;
+  box-shadow:
+    inset 0 0 0 3px #1b120c,
+    inset -3px -3px 0 3px #ffc46a,
+    inset 3px 3px 0 3px #a8530a;
+}
+
+/* 타이틀 언어 버튼 묶음: 게임 패널 오른쪽 상단 */
+.title-lang {
+  position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px;
+  margin: 0; z-index: 5;
+}
+.title-lang button { padding: 4px 8px; font-size: 11px; }
+
+/* 메인 제목: 카툰풍 애니 타이틀 로고 + 낚시줄에 걸린 작은 물고기 장식 */
+.title-logo-wrap {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  max-width: 100%; padding: 12px 0 6px;
+}
+.title-main {
+  position: relative; z-index: 1;
+  margin: 0; padding: 2px 8px 8px;
+  font-size: 36px; font-weight: 900; line-height: 1.15; letter-spacing: 1px;
+  white-space: nowrap;
+  transform: skewX(-7deg) rotate(-2deg);
+  color: #bfeaff;
+  /* 위는 하얗게, 아래로 갈수록 얼음 파랑 — 계단식 셀 밴드 */
+  background: linear-gradient(180deg,
+    #ffffff 0%, #ffffff 34%,
+    #c8efff 34%, #c8efff 56%,
+    #7fd2f6 56%, #7fd2f6 78%,
+    #3aa8e0 78%, #3aa8e0 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 0 0 #1b120c) drop-shadow(-2px 0 0 #1b120c) drop-shadow(0 2px 0 #1b120c) drop-shadow(0 -2px 0 #1b120c) drop-shadow(2px 2px 0 #1b120c) drop-shadow(-2px 2px 0 #1b120c) drop-shadow(2px -2px 0 #1b120c) drop-shadow(-2px -2px 0 #1b120c) drop-shadow(0 5px 0 #123a5c) drop-shadow(0 7px 0 #1b120c);
+  text-shadow: none;
+}
+.title-main::before, .title-main::after { content: none; }
+.title-catch {
+  position: relative; flex: 0 0 auto;
+  width: 62px; height: 74px; margin-left: 6px;
+  pointer-events: none;
+}
+.title-catch-line {
+  position: absolute; left: 33px; top: -30px; width: 2px; height: 52px;
+  background: #f8fafc; box-shadow: 1px 0 0 #1b120c, -1px 0 0 rgba(27,18,12,0.6);
+}
+.title-catch img {
+  position: absolute; left: 6px; top: 20px; width: 56px; height: 56px;
+  image-rendering: pixelated;
+  transform: rotate(-62deg);
+  filter: drop-shadow(0 2px 0 rgba(27,18,12,0.7));
+  animation: titleCatchBob 1.6s steps(4) infinite alternate;
+}
+@keyframes titleCatchBob { from { translate: 0 0; } to { translate: 0 -4px; } }
