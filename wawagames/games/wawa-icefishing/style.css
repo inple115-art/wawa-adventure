@@ -1948,3 +1948,30 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   opacity: 0.38; filter: grayscale(0.8); cursor: default; pointer-events: none;
   background: #3a2a1e;
 }
+
+/* 게임 내 커스텀 확인/알림 모달 (브라우저 기본 confirm/alert 대체) */
+.game-dialog-overlay { z-index: 95; background: rgba(6, 12, 24, 0.82); }
+.game-dialog-box {
+  width: min(320px, 100%); text-align: center; align-items: center;
+  background: var(--wood-dark); border: 4px solid var(--outline);
+  box-shadow: 0 0 0 3px var(--wood-mid), inset 0 0 0 2px #4a2f1c, 0 10px 28px rgba(0, 0, 0, 0.6);
+  padding: 16px 14px 14px; gap: 10px;
+}
+.game-dialog-box h3 {
+  margin: 0; padding: 0 0 6px; width: 100%; font-size: 16px; color: var(--honey);
+  border-bottom: 2px solid var(--wood-mid);
+}
+.game-dialog-msg { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--cream); word-break: keep-all; overflow-wrap: anywhere; }
+.game-dialog-actions { display: flex; gap: 8px; width: 100%; justify-content: center; margin-top: 4px; }
+.game-dialog-actions .px-btn { flex: 1 1 0; min-height: 38px; }
+
+/* 타이틀 메뉴 버튼: 와와·낚시 구멍을 가리지 않게 아래쪽 빙판으로 이동 (DEV 뱃지 위 여백 확보) */
+.title-overlay .title-btns {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  gap: 7px;
+  z-index: 4;
+}
+.title-overlay .title-btns .px-btn.big { padding-top: 4px; padding-bottom: 4px; }
+.title-overlay .title-sub-btns .px-btn { padding-top: 5px; padding-bottom: 5px; }
+.title-overlay .title-btns { gap: 6px; }

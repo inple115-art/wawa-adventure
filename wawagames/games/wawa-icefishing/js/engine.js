@@ -2222,6 +2222,63 @@ window.ICE_ENGINE = (function () {
   }
 
 
+  // ===== 게임 내 커스텀 확인/알림 모달 (브라우저 기본 confirm/alert/prompt 대체, 전체화면 유지) =====
+  let gameDialogResolve = null;
+  function gameDialogOpen() {
+    const ov = document.getElementById('gameDialogOverlay');
+    return !!(ov && !ov.hidden);
+  }
+  function closeGameDialog(result) {
+    const ov = document.getElementById('gameDialogOverlay');
+    if (ov) ov.hidden = true;
+    const r = gameDialogResolve;
+    gameDialogResolve = null;
+    if (r) r(!!result);
+  }
+  function showGameDialog(opts = {}) {
+    const alertOnly = !!opts.alertOnly;
+    return new Promise((resolve) => {
+      if (gameDialogResolve) closeGameDialog(false); // 이전 대화상자가 남아 있으면 취소로 정리
+      let ov = document.getElementById('gameDialogOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.className = 'modal-overlay game-dialog-overlay';
+        ov.id = 'gameDialogOverlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.innerHTML = '<div class="modal-box game-dialog-box"><h3 id="gameDialogTitle"></h3><p id="gameDialogMsg" class="game-dialog-msg"></p>'
+          + '<div class="m-actions game-dialog-actions"><button type="button" class="px-btn" id="btnGameDialogCancel"></button><button type="button" class="px-btn primary" id="btnGameDialogOk"></button></div></div>';
+        (document.getElementById('cabinet') || document.body).appendChild(ov);
+        ov.addEventListener('click', (e) => { if (e.target === ov) { A().sfx('click'); closeGameDialog(false); } });
+        document.getElementById('btnGameDialogCancel').addEventListener('click', () => { A().sfx('click'); closeGameDialog(false); });
+        document.getElementById('btnGameDialogOk').addEventListener('click', () => { A().sfx('click'); closeGameDialog(true); });
+      }
+      gameDialogResolve = resolve;
+      const titleEl = document.getElementById('gameDialogTitle');
+      const msgEl = document.getElementById('gameDialogMsg');
+      const cancelBtn = document.getElementById('btnGameDialogCancel');
+      const okBtn = document.getElementById('btnGameDialogOk');
+      const title = opts.title || '';
+      titleEl.textContent = title;
+      titleEl.hidden = !title;
+      msgEl.textContent = opts.message || '';
+      cancelBtn.textContent = opts.cancelText || I().t('cancel');
+      cancelBtn.hidden = alertOnly;
+      okBtn.textContent = opts.okText || I().t('confirm');
+      okBtn.className = 'px-btn ' + (opts.danger && !alertOnly ? 'warn' : 'primary');
+      ov.hidden = false;
+      try { (alertOnly ? okBtn : cancelBtn).focus({ preventScroll: true }); } catch (e) {}
+    });
+  }
+  function showGameConfirm(opts) {
+    if (typeof opts === 'string') opts = { message: opts };
+    return showGameDialog({ ...(opts || {}), alertOnly: false });
+  }
+  function showGameAlert(opts) {
+    if (typeof opts === 'string') opts = { message: opts };
+    return showGameDialog({ ...(opts || {}), alertOnly: true });
+  }
+
   // ===== v0.61 핫픽스: 브라우저/폰 뒤로가기 방어 =====
   // 진입 시 히스토리 가드를 심고, 뒤로가기가 오면: 종료 확인창 → 안쪽 팝업(상세·확인 팝업) → 모달 순으로 한 단계씩만 닫고,
   // 열린 게 없으면 종료 확인창을 띄운다. 매번 가드를 다시 올려 두어 페이지가 바로 꺼지지 않게 한다.
@@ -2308,9 +2365,12 @@ window.ICE_ENGINE = (function () {
     if (backGuardBypass) return;
     backGuardArmed = false;
     backGuardPush(); // 가드 복구
-    if (backExitOpen()) { backExitHide(); return; }
-    if (backCloseOneLayer()) return;
-    backExitShow();
+    if (gameDialogOpen()) { closeGameDialog(false); return; } // 확인/알림 모달만 취소로 닫기
+    if (backExitOpen()) { backExitHide(); return; }           // 종료 확인 모달 닫기
+    if (backCloseOneLayer()) return;                          // 안쪽 팝업·드롭업·모달(일시정지 메뉴 포함) 한 단계 닫기
+    // 열린 게 없으면: 플레이 중엔 일시정지 메뉴, 타이틀에선 게임 내 종료 확인 모달을 먼저 띄운다
+    if (screen === 'title') { backExitShow(); return; }
+    openModal('pause');
   }
   function setupBackGuard() {
     backGuardPush();
@@ -4488,8 +4548,12 @@ window.ICE_ENGINE = (function () {
 
     // 타이틀 버튼
     document.getElementById('btnContinue').addEventListener('click', continueGame);
-    document.getElementById('btnNewGame').addEventListener('click', () => {
-      if (ST().load() && !confirm(I().t('resetConfirm'))) return;
+    document.getElementById('btnNewGame').addEventListener('click', async () => {
+      // 브라우저 기본 confirm 대신 게임 내 커스텀 확인 모달 (전체화면 유지)
+      if (ST().load()) {
+        const ok = await showGameConfirm({ title: I().t('newGame'), message: I().t('resetConfirm'), danger: true });
+        if (!ok) return;
+      }
       startNewGame();
     });
     document.getElementById('btnTitleSettings').addEventListener('click', () => openModal('settings'));
@@ -4698,6 +4762,8 @@ window.ICE_ENGINE = (function () {
     // 키보드 조작 (스페이스: 얼음깨기/챔질/릴, 화살표/AD: 좌우 반격, ESC: 모달닫기/일시정지)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (gameDialogOpen()) { closeGameDialog(false); return; }
+        if (backExitOpen()) { backExitHide(); return; }
         if (baitDropOpen) { closeBaitDrop(); return; }
         if (modalOpen && modalOpen !== 'catch' && modalOpen !== 'hospital') { if (modalOpen === 'dex' && dexFrom === 'aqua') { dexDetailId = null; dexFrom = null; openModal('aqua'); } else closeModal(); }
         else if (!modalOpen && screen !== 'title') openModal('pause');
