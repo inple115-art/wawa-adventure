@@ -2131,3 +2131,128 @@ html[lang="en"] .title-overlay .title-sub,
 html[lang="ja"] .title-overlay .title-sub,
 body.lang-en .title-overlay .title-sub,
 body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
+
+/* ===== v2 타이틀 메뉴: 겨울 원목·서리 하이비트 픽셀 UI ===== */
+.title-overlay .title-btns { width: 220px; gap: 8px; }
+.title-overlay .title-btns .px-btn {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 0 rgba(16, 8, 4, 0.55));
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  transition: none;
+}
+.title-overlay .title-btns .px-btn.big {
+  height: 40px;
+  padding: 6px 12px 0;
+  font-size: 15px;
+  color: #fff3d2;
+  text-shadow: 2px 2px 0 #3a1d0a, -1px 0 0 #3a1d0a, 0 -1px 0 #3a1d0a, 1px 0 0 #3a1d0a;
+  background-image: url('assets/ui/title_btn_main.png?v=2.0.2');
+}
+.title-overlay .title-btns #btnContinue {
+  color: #eaf8ff;
+  text-shadow: 2px 2px 0 #1d2c3c, -1px 0 0 #1d2c3c, 0 -1px 0 #1d2c3c, 1px 0 0 #1d2c3c;
+}
+.title-overlay .title-btns .px-btn.big:active {
+  background-image: url('assets/ui/title_btn_main_pressed.png?v=2.0.2');
+  transform: translateY(2px);
+  filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.55));
+  padding-top: 8px;
+}
+.title-overlay .title-sub-btns { gap: 8px; }
+.title-overlay .title-sub-btns .px-btn {
+  height: 34px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: #e8f4fc;
+  text-shadow: 2px 2px 0 #160c06;
+  background-image: url('assets/ui/title_btn_sub.png?v=2.0.2');
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.title-overlay .title-sub-btns .px-btn:active {
+  background-image: url('assets/ui/title_btn_sub_pressed.png?v=2.0.2');
+  transform: translateY(2px);
+  filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.55));
+}
+.title-overlay .title-sub-btns .px-btn::before {
+  content: '';
+  display: inline-block;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+#btnTitleSettings::before { width: 20px; height: 18px; background-image: url('assets/ui/title_ico_gear.png?v=2.0.2'); }
+#btnTitleHub::before { width: 18px; height: 14px; background-image: url('assets/ui/title_ico_arrow.png?v=2.0.2'); }
+
+/* 우측 상단 언어 탭: 작은 겨울 원목·얼음 탭, 선택은 랜턴 골드 */
+.title-overlay .title-lang { gap: 4px; }
+.title-overlay .title-lang button {
+  min-width: 34px;
+  height: 28px;
+  padding: 1px 8px 0;
+  border: 10px solid transparent;
+  border-image: url('assets/ui/title_lang_tab.png?v=2.0.2') 10 fill stretch;
+  background: transparent;
+  border-radius: 0;
+  color: #e8f4fc;
+  font-weight: 900;
+  text-shadow: 1px 1px 0 #160c06;
+  image-rendering: pixelated;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.5));
+}
+.title-overlay .title-lang button.on {
+  border-image-source: url('assets/ui/title_lang_tab_on.png?v=2.0.2');
+  background: transparent;
+  color: #3a1d0a;
+  text-shadow: 1px 1px 0 rgba(255, 236, 180, 0.7);
+}
+.title-overlay .title-lang button:active { transform: translateY(1px); }
+
+/* 서브 타이틀: 노을·설산 위 가독성 */
+.title-overlay .title-sub {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fff1c4;
+  text-shadow: 2px 2px 0 #1b120c, -2px 0 0 #1b120c, 2px 0 0 #1b120c, 0 -2px 0 #1b120c, 0 2px 0 #1b120c, -1px -1px 0 #1b120c, 1px -1px 0 #1b120c, -1px 1px 0 #1b120c;
+}
+.title-overlay .title-sub::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 280px; height: 26px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, rgba(20, 10, 6, 0.55) 0%, rgba(20, 10, 6, 0.32) 55%, rgba(20, 10, 6, 0) 78%);
+  z-index: -1;
+  pointer-events: none;
+}
+.title-overlay .title-sub { z-index: 3; }
+
+/* 좌상단 v2 TEST 버튼도 같은 겨울 원목 탭으로 */
+.v2test-badge {
+  border: 0;
+  border-radius: 0;
+  padding: 6px 8px 5px;
+  color: #e8f4fc;
+  background: #4a2c18;
+  font-family: inherit;
+  text-shadow: 1px 1px 0 #160c06;
+  box-shadow:
+    inset 0 0 0 2px #1b120c,
+    inset 0 2px 0 2px #a9dcf2,
+    inset 0 -2px 0 2px #3f7fa6,
+    inset 2px 0 0 2px #6fb2d6,
+    inset -2px 0 0 2px #3f7fa6,
+    0 2px 0 rgba(16, 8, 4, 0.55);
+  opacity: 1;
+}

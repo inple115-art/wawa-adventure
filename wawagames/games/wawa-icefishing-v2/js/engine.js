@@ -1641,11 +1641,10 @@ window.ICE_ENGINE = (function () {
         }
       }
       document.getElementById('titleSub').textContent = I().t('gameSubtitle');
-      document.getElementById('titleZone').textContent = I().t('expeditionTag');
       document.getElementById('btnContinue').textContent = I().t('continueGame');
       document.getElementById('btnNewGame').textContent = I().t('newGame');
-      document.getElementById('btnTitleSettings').textContent = '⚙ ' + I().t('settings');
-      document.getElementById('btnTitleHub').textContent = I().t('backToHub');
+      document.getElementById('btnTitleSettings').textContent = I().t('settings');
+      document.getElementById('btnTitleHub').textContent = I().t('backToHub').replace(/^\s*←\s*/, '');
       document.querySelectorAll('#titleLang button').forEach(b => b.classList.toggle('on', b.dataset.lang === I().getLang()));
       return;
     }
