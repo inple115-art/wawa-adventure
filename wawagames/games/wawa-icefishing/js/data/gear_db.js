@@ -10,8 +10,8 @@ window.ICE_GEAR_DB = {
     { id:"t4", tier:4, atk:22, dur:44, price:2600,  repairCost:350, name:{ko:"곡괭이", en:"Pickaxe", ja:"つるはし"}, desc:{ko:"수초지대~서쪽 칼바람 빙벽 주력 곡괭이.", en:"Sturdy pickaxe for weed beds and the west gale icewall.", ja:"水草帯〜西の氷壁の主力つるはし。"} },
     { id:"t5", tier:5, atk:29, dur:56, price:5500,  repairCost:700, name:{ko:"수동 얼음오거", en:"Hand Ice Auger", ja:"手動アイスオーガー"}, desc:{ko:"갈대밭~거대 빙산을 안정적으로 뚫는 나선형 오거.", en:"Spiral hand auger for blizzard reeds and icebergs.", ja:"吹雪の葦原〜巨大氷山を安定貫通。"} },
     { id:"t6", tier:6, atk:37, dur:70, price:12000, repairCost:1400,name:{ko:"전동 얼음 오거", en:"Electric Ice Auger", ja:"電動アイスオーガー"}, desc:{ko:"빙하 협곡·신비의 옹달샘을 쾌속 관통!", en:"Motorized drill tearing through canyon & spring ice.", ja:"氷河峡谷・神秘の泉を高速貫通！"} },
-    { id:"t7", tier:7, atk:46, dur:85, price:25000, repairCost:2800,name:{ko:"레이저 커터", en:"Laser Ice Cutter", ja:"レーザーカッター"}, desc:{ko:"100mm 얼음 동굴 입문용 고출력 열선 커터.", en:"High-output thermal cutter for entering the 100mm Abyss Cave.", ja:"100mm氷洞窟に挑む高出力カッター。"} },
-    { id:"t8", tier:8, atk:58, dur:100,price:55000, repairCost:5000,name:{ko:"빙하 브레이커", en:"Glacier Breaker", ja:"氷河ブレイカー"}, desc:{ko:"최종 공구! 100mm 얼음 동굴도 호쾌하게 쪼개 버린다.", en:"Ultimate tool! Shatters 100mm abyssal ice with ease.", ja:"最終工具！100mm氷洞窟も豪快に粉砕。"} }
+    { id:"t7", tier:7, atk:46, dur:85, price:25000, repairCost:2800,name:{ko:"레이저 커터", en:"Laser Ice Cutter", ja:"レーザーカッター"}, desc:{ko:"200mm 얼음 동굴 입문용 고출력 열선 커터.", en:"High-output thermal cutter for entering the 200mm Abyss Cave.", ja:"200mm氷洞窟に挑む高出力カッター。"} },
+    { id:"t8", tier:8, atk:58, dur:100,price:55000, repairCost:5000,name:{ko:"빙하 브레이커", en:"Glacier Breaker", ja:"氷河ブレイカー"}, desc:{ko:"최종 공구! 200mm 얼음 동굴도 호쾌하게 쪼개 버린다.", en:"Ultimate tool! Shatters 200mm abyssal ice with ease.", ja:"最終工具！200mm氷洞窟も豪快に粉砕。"} }
   ],
 
   // 8단계 낚싯대 (v0.3.7 개편) — 역할: 내구도(버티는 힘) / 레벨. 부하(텐션) 100이면 낚싯대가 버티지 못하고 내구도 감소, 0이면 부러짐
@@ -42,11 +42,11 @@ window.ICE_GEAR_DB = {
   // 6단계 텐트 베이스캠프 (너구리 대장장이 업그레이드: 골드 + 2/4/6/8/10 스테이지 보스 증표)
   TENTS: [
     { id:"tn1", tier:1, spots:"1~2",   price:0,     reqToken:null,  name:{ko:"낡은 천막", en:"Worn Tarp Tent", ja:"ボロ天幕"} },
-    { id:"tn2", tier:2, spots:"3~4",   price:1200,  reqToken:"s2",  name:{ko:"방풍 텐트", en:"Windproof Tent", ja:"防風テント"} },
-    { id:"tn3", tier:3, spots:"5~6",   price:4200,  reqToken:"s4",  name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} },
-    { id:"tn4", tier:4, spots:"7~8",   price:11000, reqToken:"s6",  name:{ko:"단단한 이글루", en:"Sturdy Igloo", ja:"頑丈イグルー"} },
-    { id:"tn5", tier:5, spots:"9~10",  price:26000, reqToken:"s8",  name:{ko:"호화 극지 쉼터", en:"Luxury Polar Lodge", ja:"豪華極地ロッジ"} },
-    { id:"tn6", tier:6, spots:"11~12", price:58000, reqToken:"s10", name:{ko:"빙하 요새 베이스캠프", en:"Glacier Fortress Basecamp", ja:"氷河要塞ベースキャンプ"} }
+    { id:"tn2", tier:2, spots:"3~4",   price:240,   reqToken:"s2",  name:{ko:"방풍 텐트", en:"Windproof Tent", ja:"防風テント"} },
+    { id:"tn3", tier:3, spots:"5~6",   price:840,   reqToken:"s4",  name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} },
+    { id:"tn4", tier:4, spots:"7~8",   price:2200,  reqToken:"s6",  name:{ko:"단단한 이글루", en:"Sturdy Igloo", ja:"頑丈イグルー"} },
+    { id:"tn5", tier:5, spots:"9~10",  price:5200,  reqToken:"s8",  name:{ko:"호화 극지 쉼터", en:"Luxury Polar Lodge", ja:"豪華極地ロッジ"} },
+    { id:"tn6", tier:6, spots:"11~12", price:11600, reqToken:"s10", name:{ko:"빙하 요새 베이스캠프", en:"Glacier Fortress Basecamp", ja:"氷河要塞ベースキャンプ"} }
   ],
 
   // 6단계 지역별 옆 화로 (야외 보온은 텐트가 아니라 그 지역 옆 화로가 담당 · T5~T6 외형은 미확정이라 T4 난로 유지)
@@ -70,11 +70,12 @@ window.ICE_GEAR_DB = {
 
   // 미끼 (입질 보너스 + 대물/희귀 확률)
   BAITS: [
-    { id:"b1", price:20,  pack:10, biteBonus:0.05, rareBonus:0.00, name:{ko:"지렁이 (10개)", en:"Earthworms (x10)", ja:"ミミズ (10個)"} },
-    { id:"b2", price:65,  pack:10, biteBonus:0.15, rareBonus:0.04, name:{ko:"구더기 떡밥 (10개)", en:"Maggot Paste (x10)", ja:"サシ練り餌 (10個)"} },
-    { id:"b3", price:180, pack:10, biteBonus:0.25, rareBonus:0.10, name:{ko:"민물 새우 (10개)", en:"Freshwater Shrimp (x10)", ja:"川エビ (10個)"} },
-    { id:"b4", price:450, pack:10, biteBonus:0.35, rareBonus:0.18, name:{ko:"특제 빙어 루어 (10개)", en:"Special Smelt Lure (x10)", ja:"特製ワカサギルアー (10個)"} },
-    { id:"b5", price:1100,pack:10, biteBonus:0.45, rareBonus:0.30, name:{ko:"황금 크릴 미끼 (10개)", en:"Golden Krill Bait (x10)", ja:"黄金オキアミ (10個)"} }
+    { id:"b1", price:20,  pack:1, biteBonus:0.05, rareBonus:0.00, name:{ko:"구더기", en:"Maggots", ja:"ウジ"} },
+    { id:"b2", price:65,  pack:1, biteBonus:0.15, rareBonus:0.04, name:{ko:"지렁이", en:"Earthworms", ja:"ミミズ"} },
+    { id:"b3", price:180, pack:1, biteBonus:0.25, rareBonus:0.10, name:{ko:"민물새우", en:"Freshwater Shrimp", ja:"川エビ"} },
+    { id:"b4", price:450, pack:1, biteBonus:0.35, rareBonus:0.18, name:{ko:"특제빙어", en:"Special Smelt", ja:"特製ワカサギ"} },
+    { id:"b5", price:1100,pack:1, biteBonus:0.45, rareBonus:0.30, name:{ko:"특제 크릴 미끼", en:"Special Krill Bait", ja:"特製オキアミ"} },
+    { id:"b6", price:2200,pack:1, biteBonus:0.55, rareBonus:0.40, name:{ko:"극지 발광미끼", en:"Polar Glow Bait", ja:"極地発光エサ"} }
   ],
 
   // 시간제 집어제 (밑밥 2~4분: 출현/입질 빈도 UP)
@@ -94,9 +95,10 @@ window.ICE_GEAR_DB = {
 
   // 시간제 보온품 (즉시 체온 + 추위 감소 버프)
   WARMTH: [
-    { id:"w1", price:50,  temp:35, durSec:120, coldCut:0.35, name:{ko:"손난로 핫팩 (2분)", en:"Hand Warmer (2m)", ja:"使い捨てカイロ (2分)"} },
-    { id:"w2", price:160, temp:55, durSec:180, coldCut:0.55, name:{ko:"모닥불 장작 (3분)", en:"Campfire Logs (3m)", ja:"焚き火の薪 (3分)"} },
-    { id:"w3", price:420, temp:75, durSec:240, coldCut:0.72, name:{ko:"숯불 화로 (4분)", en:"Charcoal Brazier (4m)", ja:"炭火コンロ (4分)"} },
-    { id:"w4", price:1050,temp:100,durSec:300, coldCut:0.88, name:{ko:"등유 난로 (5분)", en:"Kerosene Heater (5m)", ja:"石油ストーブ (5分)"} }
+    { id:"w1", price:50,   temp:35,  durSec:120, coldCut:0.35, rareBonus:0,    name:{ko:"잔가지 장작", en:"Twig Firewood", ja:"小枝の薪"} },
+    { id:"w2", price:160,  temp:55,  durSec:180, coldCut:0.55, rareBonus:0,    name:{ko:"마른 장작", en:"Dry Firewood", ja:"乾いた薪"} },
+    { id:"w3", price:420,  temp:75,  durSec:240, coldCut:0.72, rareBonus:0,    name:{ko:"참나무 장작", en:"Oak Firewood", ja:"ナラの薪"} },
+    { id:"w4", price:1050, temp:100, durSec:300, coldCut:0.88, rareBonus:0.20, name:{ko:"행운의 장작", en:"Lucky Firewood", ja:"幸運の薪"} },
+    { id:"w5", price:2200, temp:120, durSec:360, coldCut:0.95, rareBonus:0.40, name:{ko:"황금 행운 장작", en:"Golden Lucky Firewood", ja:"黄金の幸運の薪"} }
   ]
 };

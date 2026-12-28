@@ -1630,3 +1630,88 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 
 .shop-gear-ico { width: 36px; height: 36px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; }
 .shop-detail-ico .shop-gear-ico { width: 56px; height: 56px; }
+
+.dex-medal {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  font-size: 11px; font-weight: 900; line-height: 1;
+  box-sizing: border-box;
+}
+.dex-medal.gold {
+  color: #5a3200;
+  background: #f6c945;
+  border: 2px solid #ffe9a0;
+  box-shadow: inset 0 -2px 0 #c49212, 0 0 0 1px #8a5a10;
+}
+
+.inv-slot { min-height: 78px; }
+.inv-ico { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
+.inv-qty {
+  position: absolute; right: 3px; top: 2px;
+  font-size: 10px; font-weight: 900; color: #fde047;
+  text-shadow: 1px 1px 0 #1b120c;
+}
+.inv-slot.empty { opacity: 0.55; }
+.shop-detail-ico .inv-ico { width: 48px; height: 48px; }
+
+.shop-qty { margin-top: 6px; }
+.shop-qty-note, .shop-qty-total { font-size: 12px; color: #fde047; margin: 4px 0; font-weight: 800; }
+.shop-qty-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; }
+.shop-qty-num { min-width: 36px; font-size: 18px; color: #fff7e6; }
+
+.icebox-pick { width: 100%; text-align: left; cursor: pointer; }
+.icebox-pick-main { display: flex; align-items: center; gap: 8px; }
+.icebox-fish-ico { width: 36px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.icebox-four { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.aqua-layout { display: grid; grid-template-columns: 1fr 72px; gap: 8px; min-height: 320px; position: relative; }
+.aqua-canvas { width: 100%; height: 340px; border: 3px solid #1b120c; background: #0b3a58; image-rendering: pixelated; }
+.aqua-side { display: flex; flex-direction: column; gap: 8px; }
+.aqua-side .px-btn { width: 100%; padding: 8px 4px; }
+.aqua-list { position: absolute; left: 8px; right: 80px; top: 8px; bottom: 8px; background: rgba(43, 29, 20, 0.94); border: 3px solid #1b120c; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+
+.shop-detail-ico img { width: 72px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+
+
+/* 승인된 인트로 그림에 제목과 송어가 들어 있으므로 HTML 제목은 숨긴다 */
+.title-logo-wrap { display: none; }
+.title-overlay {
+  background: linear-gradient(180deg, rgba(10, 24, 46, 0.08) 0%, rgba(10, 24, 46, 0.18) 55%, rgba(10, 24, 46, 0.42) 100%);
+}
+
+/* v0.5.3 수중 릴: 장착 릴 이미지 + 업/다운 버튼, 전체 바운딩 박스 기준 좌우 대칭 */
+.reel-body img, #imgReelBody {
+  width: 168px; height: 123px; object-fit: contain; image-rendering: pixelated;
+}
+.reel-body, .reel-rig.fighting .reel-body {
+  left: 50%; transform: translateX(-50%); width: 168px; height: 123px;
+}
+.reel-side-btn {
+  width: 42px; height: 112px; bottom: 8px; padding: 0; border: 0; background: transparent;
+  box-shadow: none;
+}
+.reel-side-img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; pointer-events: none; }
+.reel-raise-btn { left: calc(50% - 84px - 8px - 42px); right: auto; }
+.reel-drop-btn { left: calc(50% + 84px + 8px); right: auto; }
+.reel-side-btn.pressed { transform: translateY(2px); filter: brightness(0.92); }
+
+/* v0.5.3 상점 구입 하위 탭 + 2열 큰 카드 */
+.shop-subtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 8px; }
+.shop-subtab {
+  font: inherit; font-size: 12px; font-weight: 700; color: #f4e6c8;
+  background: #3a2a1c; border: 2px solid #1b120c; border-radius: 6px;
+  padding: 6px 2px; cursor: pointer;
+}
+.shop-subtab.on { background: #e8b15a; color: #1b120c; }
+.shop-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shop-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #2a2118; border: 2px solid #1b120c; border-radius: 8px;
+  padding: 8px 6px 7px; color: #f6ead2; cursor: pointer; min-height: 168px;
+}
+.shop-card.owned { border-color: #7dba6a; }
+.shop-card.locked { opacity: 0.62; }
+.shop-card-ico { width: 100%; height: 112px; display: flex; align-items: center; justify-content: center; font-size: 52px; }
+.shop-card-img { max-width: 100%; max-height: 112px; object-fit: contain; image-rendering: pixelated; }
+.shop-card-name { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.2; }
+.shop-card-price { font-size: 12px; color: #ffd27a; }
+.shop-card.owned .shop-card-price { color: #b6e39a; }
