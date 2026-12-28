@@ -2026,6 +2026,32 @@ window.ICE_ENGINE = (function () {
   }
 
 
+
+  const REEL_HANDLE_PIVOT = {
+    1: [74, 145, 420, 291],
+    2: [82, 168, 420, 330],
+    3: [82, 165, 420, 330],
+    4: [80, 155, 420, 311],
+    5: [82, 145, 420, 289],
+    6: [82, 150, 420, 297],
+    7: [84, 145, 420, 286],
+    8: [66, 140, 420, 277]
+  };
+  function syncReelHandleOrigin(handleImg, reelN) {
+    const piv = REEL_HANDLE_PIVOT[reelN] || REEL_HANDLE_PIVOT[1];
+    const bw = handleImg.clientWidth;
+    const bh = handleImg.clientHeight;
+    if (!bw || !bh) return;
+    const nw = handleImg.naturalWidth || piv[2];
+    const nh = handleImg.naturalHeight || piv[3];
+    const scale = Math.min(bw / nw, bh / nh);
+    const dw = nw * scale;
+    const dh = nh * scale;
+    const ox = (bw - dw) / 2 + piv[0] * scale;
+    const oy = (bh - dh) / 2 + piv[1] * scale;
+    handleImg.style.transformOrigin = ox + 'px ' + oy + 'px';
+  }
+
   // ===== 수중 릴 조작 (릴 + 옆 세로 버튼 + 릴 위 좌우 반격) =====
   function updateReelRig() {
     const rig = document.getElementById('reelRig');
@@ -2057,16 +2083,24 @@ window.ICE_ENGINE = (function () {
     }
     rig.classList.toggle('fighting', !!fight);
     if (body) {
+      const crankFwd = reelSideActive === 'raise' || reelSideActive === 'pull' || !!(fight && fight.reeling && reelSideActive !== 'drop');
+      const crankRev = reelSideActive === 'drop';
       body.classList.toggle('winding', !!reelSideActive || !!(fight && fight.reeling));
+      body.classList.toggle('crank-fwd', crankFwd && !crankRev);
+      body.classList.toggle('crank-rev', crankRev);
     }
     const reelN = Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1));
     const bodyImg = document.getElementById('imgReelBody');
+    const handleImg = document.getElementById('imgReelHandle');
     const upImg = document.getElementById('imgReelRaise');
     const downImg = document.getElementById('imgReelDrop');
-    const bodySrc = 'assets/v07/reel_body_rl' + reelN + '.webp?v=2.0.0';
+    const bodySrc = 'assets/v07/reel_body_rl' + reelN + '_nohandle.webp?v=2.0.1';
+    const handleSrc = 'assets/v07/reel_handle_rl' + reelN + '.webp?v=2.0.1';
     const upSrc = 'assets/v07/reel_up_rl' + reelN + '.webp?v=2.0.0';
     const downSrc = 'assets/v07/reel_down_rl' + reelN + '.webp?v=2.0.0';
     if (bodyImg && bodyImg.getAttribute('src') !== bodySrc) bodyImg.setAttribute('src', bodySrc);
+    if (handleImg && handleImg.getAttribute('src') !== handleSrc) handleImg.setAttribute('src', handleSrc);
+    if (handleImg) syncReelHandleOrigin(handleImg, reelN);
     if (upImg && upImg.getAttribute('src') !== upSrc) upImg.setAttribute('src', upSrc);
     if (downImg && downImg.getAttribute('src') !== downSrc) downImg.setAttribute('src', downSrc);
     const pullImg = document.getElementById('imgReelPull');

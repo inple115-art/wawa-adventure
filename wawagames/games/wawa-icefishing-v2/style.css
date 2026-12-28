@@ -2019,3 +2019,52 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .v2test-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
 .v2test-close { padding: 3px 8px; }
 .v2test-note { margin-top: 6px; opacity: 0.75; font-size: 10px; }
+
+/* ===== v2: 수중 릴 축소 + 옆 버튼 옛 테두리 제거 + 크랭크 회전 ===== */
+.reel-body img, #imgReelBody {
+  width: 138px; height: 101px;
+}
+.reel-body, .reel-rig.fighting .reel-body {
+  width: 138px; height: 101px;
+}
+.reel-raise-btn { left: calc(50% - 69px - 8px - 42px); right: auto; }
+.reel-drop-btn { left: calc(50% + 69px + 8px); right: auto; }
+
+.reel-side-btn.dot-btn,
+.reel-side-btn.dot-btn:hover,
+.reel-side-btn.dot-btn:active,
+.reel-side-btn.dot-btn.pressed,
+.reel-side-btn.dot-btn:focus,
+.reel-side-btn.dot-btn:focus-visible,
+.reel-side-btn.dot-btn:disabled {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.reel-side-btn.dot-btn:disabled { opacity: 0.45; }
+
+.reel-body { overflow: visible; }
+.reel-body img, #imgReelBody, #imgReelHandle {
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#imgReelHandle {
+  z-index: 2;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.reel-body.winding img { animation: none; }
+.reel-body.crank-fwd #imgReelHandle { animation: reelCrankFwd 0.42s linear infinite; }
+.reel-body.crank-rev #imgReelHandle { animation: reelCrankRev 0.48s linear infinite; }
+@keyframes reelCrankFwd { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes reelCrankRev { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reel-body.crank-fwd #imgReelHandle,
+  .reel-body.crank-rev #imgReelHandle { animation-duration: 1.2s; }
+}
