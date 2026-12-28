@@ -3388,7 +3388,7 @@ window.ICE_ENGINE = (function () {
   function catchHangHtml(fish, fallbackUrl) {
     const key = (fish && (fish.spriteKey || fish.id)) || 'smelt';
     const size = catchHangSize(fish);
-    const src = `assets/fish_hang/${key}.png?v=0.3.6`;
+    const src = `assets/fish_hang/${key}.png?v=0.4.4`;
     return `<div class="catch-hang hang-${size}" data-size="${size}">
           <div class="catch-swing">
             <span class="catch-line" aria-hidden="true"></span>
