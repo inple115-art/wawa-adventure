@@ -1660,8 +1660,10 @@ window.ICE_ENGINE = (function () {
       '<span class="fish-food-wrap"><button type="button" class="fish-slot food' + (rice <= 0 || dcd > 0 ? ' on-cd' : '') + '" data-act="eat_rice">' +
         '<span class="fs-ico" data-food-ico>' + snackIco(food.id) + '</span><span class="fs-name" data-food-name>' + I().nameOf(food.name) + '</span><span class="fs-sub" data-rice-sub>' + riceSub + '</span></button>' +
         (canSwap ? '<button type="button" class="food-swap" data-act="food_swap" aria-label="' + I().t('foodSwap') + '">⇄</button>' : '') + '</span>' +
-      '<button type="button" class="fish-slot bait" data-act="bait_change">' +
+      '<span class="fish-bait-wrap"><button type="button" class="fish-slot bait' + (baitDropOpen ? ' drop-open' : '') + '" data-act="bait_change" aria-haspopup="listbox" aria-expanded="' + (baitDropOpen ? 'true' : 'false') + '">' +
+        '<span class="bait-caret" aria-hidden="true">▲</span>' +
         '<span class="fs-ico">🪱</span><span class="fs-name">' + I().t('baitChange') + '</span><span class="fs-sub" data-bait-sub>' + I().nameOf(bait.name) + ' x' + ((st.baits && st.baits[bait.id]) || 0) + '</span></button>' +
+        baitDropHtml() + '</span>' +
       '</div>';
   }
   function fishBarSignature() {
@@ -1729,6 +1731,57 @@ window.ICE_ENGINE = (function () {
     A().sfx('click'); ST().save(st);
     checkDeadlockRelief();
     return true;
+  }
+  // v0.62 미끼 변경: 순환 토글 대신 버튼 위로 열리는 드롭업 목록 (전체 미끼 표시, 수량 0은 비활성)
+  let baitDropOpen = false;
+  function baitCount(id) { return (st && st.baits && st.baits[id]) || 0; }
+  function baitDropHtml() {
+    const items = G().BAITS.map(b => {
+      const cnt = baitCount(b.id);
+      const cur = st.baitId === b.id;
+      const off = cnt <= 0;
+      return '<button type="button" class="bait-opt' + (cur ? ' current' : '') + (off ? ' off' : '') + '" role="option" aria-selected="' + (cur ? 'true' : 'false') + '"' +
+        (off ? ' disabled aria-disabled="true"' : '') + ' data-act="bait_pick" data-id="' + b.id + '">' +
+        '<span class="bo-check" aria-hidden="true">' + (cur ? '✔' : '') + '</span>' +
+        '<span class="bo-name">' + I().nameOf(b.name) + '</span>' +
+        '<span class="bo-cnt">x' + cnt + '</span></button>';
+    }).join('');
+    return '<div class="bait-dropup" id="baitDropup" role="listbox" aria-label="' + I().t('baitChange') + '"' + (baitDropOpen ? '' : ' hidden') + '>' +
+      '<div class="bait-dropup-title">🪱 ' + I().t('baitChange') + '</div>' + items + '</div>';
+  }
+  function syncBaitDropUi() {
+    const panel = document.getElementById('baitDropup');
+    const btn = document.querySelector('.fish-slot.bait');
+    if (panel) panel.hidden = !baitDropOpen;
+    if (btn) { btn.classList.toggle('drop-open', baitDropOpen); btn.setAttribute('aria-expanded', baitDropOpen ? 'true' : 'false'); }
+  }
+  function closeBaitDrop() {
+    if (!baitDropOpen) return false;
+    baitDropOpen = false;
+    syncBaitDropUi();
+    return true;
+  }
+  function toggleBaitDrop() {
+    if (baitDropOpen) { closeBaitDrop(); A().sfx('click'); return; }
+    if (screen !== 'underwater' || fight) return;
+    const anyOwned = G().BAITS.some(b => baitCount(b.id) > 0);
+    if (!anyOwned) { showToast(I().t('noBaitOwned'), 2200); return; }
+    baitDropOpen = true;
+    A().sfx('click');
+    syncBaitDropUi();
+  }
+  function pickBait(id) {
+    const b = G().BAITS.find(x => x.id === id);
+    if (!b || baitCount(id) <= 0) return;
+    if (st.baitId !== id) {
+      st.baitId = id;
+      A().sfx('click'); ST().save(st);
+      showToast('🪱 ' + I().nameOf(b.name) + ' x' + baitCount(id), 1600);
+    } else {
+      A().sfx('click');
+    }
+    baitDropOpen = false;
+    updateActionBar();
   }
   function cycleBait() {
     const owned = G().BAITS.filter(b => ((st.baits && st.baits[b.id]) || 0) > 0);
@@ -2104,6 +2157,7 @@ window.ICE_ENGINE = (function () {
 
     if (screen === 'underwater') {
       // 수중: 대기/파이팅 스위칭 바
+      if (fight) baitDropOpen = false;
       bar.hidden = false;
       bar.innerHTML = renderFishBarHtml();
       fishBarSig = fishBarSignature();
@@ -2115,6 +2169,7 @@ window.ICE_ENGINE = (function () {
       bar.hidden = true;
       bar.innerHTML = '';
     }
+    if (screen !== 'underwater') baitDropOpen = false;
     syncHotbarEditUi();
   }
 
@@ -2171,6 +2226,7 @@ window.ICE_ENGINE = (function () {
   // 열려 있는 팝업을 가장 안쪽부터 한 단계 닫는다. 닫은 게 있으면 true.
   function backCloseOneLayer() {
     const box = document.getElementById('modalBody');
+    if (baitDropOpen) { closeBaitDrop(); return true; }
     const pickOv = document.getElementById('hotbarPickOverlay');
     if (pickOv && !pickOv.hidden) { pickOv.hidden = true; return true; }
     if (hbEditing) {
@@ -4560,7 +4616,8 @@ window.ICE_ENGINE = (function () {
       else if (act === 'skill') useActiveSkill(btn.dataset.id);
       else if (act === 'eat_rice') { eatRiceball(); updateHud(); }
       else if (act === 'food_swap') { swapSnack(); }
-      else if (act === 'bait_change') cycleBait();
+      else if (act === 'bait_change') toggleBaitDrop();
+      else if (act === 'bait_pick') pickBait(btn.dataset.id);
       else if (act === 'quick_eat') {
         const fid = Object.keys(st.foods).find(k => st.foods[k] > 0);
         if (!fid) { showToast(I().t('noFoodInBag')); return; }
@@ -4573,6 +4630,14 @@ window.ICE_ENGINE = (function () {
       }
     });
 
+    // 미끼 드롭업: 바깥 영역 터치/클릭 시 닫기
+    document.addEventListener('pointerdown', (e) => {
+      if (!baitDropOpen) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('.fish-bait-wrap')) return;
+      closeBaitDrop();
+    }, true);
+
     // 모달 이벤트
     document.getElementById('modalBody').addEventListener('click', onModalClick);
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
@@ -4582,6 +4647,7 @@ window.ICE_ENGINE = (function () {
     // 키보드 조작 (스페이스: 얼음깨기/챔질/릴, 화살표/AD: 좌우 반격, ESC: 모달닫기/일시정지)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (baitDropOpen) { closeBaitDrop(); return; }
         if (modalOpen && modalOpen !== 'catch' && modalOpen !== 'hospital') { if (modalOpen === 'dex' && dexFrom === 'aqua') { dexDetailId = null; dexFrom = null; openModal('aqua'); } else closeModal(); }
         else if (!modalOpen && screen !== 'title') openModal('pause');
         return;

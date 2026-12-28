@@ -1903,3 +1903,48 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .ice-load-row { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 8px; }
 #iceLoadMsg { font-size: 15px; font-weight: 800; color: #e6f4ff; text-shadow: 0 2px 0 #07111f; text-align: left; }
 #iceLoadPct { font-size: 15px; font-weight: 800; color: #ffd45a; text-shadow: 0 2px 0 #07111f; min-width: 48px; text-align: right; }
+/* v0.62 미끼 변경 드롭업 (버튼 위로 열림) */
+.fish-bait-wrap { position: relative; display: flex; min-width: 0; }
+.fish-bait-wrap .fish-slot.bait { flex: 1; width: 100%; min-width: 0; position: relative; }
+.bait-caret {
+  position: absolute; top: 2px; right: 4px; font-size: 8px; line-height: 1;
+  color: var(--honey); transition: transform 0.15s;
+}
+.fish-slot.bait.drop-open { border-color: var(--honey); box-shadow: 0 0 0 1px var(--honey), 0 2px 0 #0d0805; }
+.fish-slot.bait.drop-open .bait-caret { transform: rotate(180deg); }
+.bait-dropup {
+  position: absolute; bottom: calc(100% + 6px); right: 0;
+  width: max(100%, 176px); max-width: min(240px, calc(100vw - 16px));
+  max-height: min(300px, 48dvh); overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 3px; padding: 5px;
+  background: var(--wood-dark); border: 3px solid var(--outline);
+  box-shadow: 0 0 0 2px var(--wood-mid), 0 -6px 14px rgba(0, 0, 0, 0.5);
+  z-index: 60;
+}
+.bait-dropup::after {
+  content: ""; position: absolute; right: 18px; bottom: -7px;
+  width: 8px; height: 8px; background: var(--wood-dark);
+  border-right: 3px solid var(--outline); border-bottom: 3px solid var(--outline);
+  transform: rotate(45deg);
+}
+.bait-dropup-title {
+  font-size: 10px; font-weight: 900; color: var(--honey); text-align: center;
+  padding: 1px 0 3px; border-bottom: 2px solid var(--wood-mid);
+}
+.bait-opt {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 4px;
+  width: 100%; padding: 6px 6px; cursor: pointer; text-align: left;
+  background: var(--wood-mid); color: var(--cream); border: 2px solid var(--outline);
+  font-family: inherit; font-weight: 800; font-size: 11px; line-height: 1.15;
+  box-shadow: inset 1px 1px 0 rgba(255, 236, 190, 0.18);
+}
+.bait-opt:active { transform: translateY(1px); }
+.bait-opt .bo-check { color: var(--honey); font-size: 11px; text-align: center; }
+.bait-opt .bo-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bait-opt .bo-cnt { color: #fde68a; font-size: 10px; }
+.bait-opt.current { border-color: var(--honey); background: #7a4e2c; box-shadow: inset 0 0 0 1px var(--honey); }
+.bait-opt.off, .bait-opt:disabled {
+  opacity: 0.38; filter: grayscale(0.8); cursor: default; pointer-events: none;
+  background: #3a2a1e;
+}
