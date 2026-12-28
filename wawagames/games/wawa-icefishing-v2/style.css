@@ -2125,9 +2125,9 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   z-index: 3;
   justify-content: center;
 }
-.title-overlay .title-logo-wrap { top: 11%; }
-.title-overlay .title-sub { top: calc(11% + 176px); }
+.title-overlay .title-logo-wrap { top: 17%; }
+.title-overlay .title-sub { top: calc(17% + 176px); }
 html[lang="en"] .title-overlay .title-sub,
 html[lang="ja"] .title-overlay .title-sub,
 body.lang-en .title-overlay .title-sub,
-body.lang-ja .title-overlay .title-sub { top: calc(11% + 204px); }
+body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
