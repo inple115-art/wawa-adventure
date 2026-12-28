@@ -30,10 +30,10 @@ html, body {
 
 .cabinet {
   position: relative;
-  /* v0.61.3: 폰(세로 화면)은 위아래 여백 없이 100% 꽉 채우고, PC(가로 화면)는 스마트폰 세로 비율(390:844)로 맞춰 폰·PC 동일한 구도·와와 크기·위아래 배경 유지 */
-  width: min(100vw, calc(100vh * 390 / 844));
+  /* v0.61.4: 가로 화면(PC 직접 접속)은 9:16 세로 프레임, 세로 화면(폰·허브 9:16 iframe)은 부모 창을 여백 없이 100% 꽉 채움 */
+  width: min(100vw, calc(100vh * 9 / 16));
   height: 100vh;
-  width: min(100vw, calc(100dvh * 390 / 844));
+  width: min(100vw, calc(100dvh * 9 / 16));
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -1829,3 +1829,13 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .back-exit-desc { margin: 0; font-size: 12px; color: #d6c5ae; }
 .back-exit-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
 .back-exit-actions .px-btn { flex: 1 1 0; }
+
+@media (orientation: portrait) {
+  .cabinet {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    box-shadow: none;
+  }
+}

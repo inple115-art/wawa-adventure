@@ -2017,7 +2017,8 @@ window.ICE_ENGINE = (function () {
       return;
     }
     if (R() && R().setViewHeight) R().setViewHeight(540);
-    const scale = Math.min(sw / 360, sh / 540);
+    // 스테이지가 2:3보다 살짝 짧아도 좌우 여백 남기지 않고 스테이지 폭에 꽉 채움
+    const scale = Math.max(sw / 360, sh / 540);
     const dw = 360 * scale;
     const dh = 540 * scale;
     stage.style.setProperty('--fit-w', dw + 'px');
