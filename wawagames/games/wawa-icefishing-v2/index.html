@@ -77,9 +77,12 @@
       <section class="title-overlay" id="titleOverlay">
         <div class="title-badge-row"><span class="title-badge" id="titleZone">북부 빙하 원정 구역</span><span class="ver-badge" id="titleVer">v2 TEST</span></div>
         <div class="title-logo-wrap">
-          <h1 class="title-main" id="titleMain" data-text="와와 얼음낚시 v2">와와 얼음낚시 v2</h1>
-          <!-- 제목 옆 장식: 낚시줄에 걸려 끌려 올라오는 작은 물고기 (기존 물고기 스프라이트 재사용) -->
-          <span class="title-catch" aria-hidden="true"><span class="title-catch-line"></span><img src="assets/fish/salmon.png?v=0.61.11" alt="" draggable="false"></span>
+          <picture>
+            <source srcset="assets/title_logo_trout.webp?v=2.0.1" type="image/webp">
+            <img class="title-logo-img" id="titleLogoImg" src="assets/title_logo_trout.png?v=2.0.1" alt="와와의 얼음낚시" draggable="false">
+          </picture>
+          <h1 class="title-main" id="titleMain" data-text="와와의 얼음낚시">와와의 얼음낚시</h1>
+          <span class="title-logo-sub" id="titleLogoSub" hidden></span>
         </div>
         <p class="title-sub" id="titleSub">WAWA GAMES STUDIO · 첫 정식 타이틀</p>
         <div class="title-lang" id="titleLang">

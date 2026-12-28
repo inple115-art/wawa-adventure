@@ -2068,3 +2068,66 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   .reel-body.crank-fwd #imgReelHandle,
   .reel-body.crank-rev #imgReelHandle { animation-duration: 1.2s; }
 }
+/* ===== v2 타이틀: 원래 송어 로고 + 언어 버튼 우측 상단 ===== */
+.title-overlay .title-logo-wrap {
+  top: 7.5%;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.title-logo-wrap picture { display: flex; justify-content: center; width: 100%; }
+.title-logo-img {
+  display: block;
+  margin: 0 auto;
+  width: min(86%, 360px);
+  height: auto;
+  image-rendering: auto;
+  filter: drop-shadow(0 3px 0 rgba(28, 12, 6, 0.35));
+}
+.title-overlay .title-main {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.title-logo-sub {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #fff4d6;
+  background: rgba(27, 18, 12, 0.72);
+  border: 2px solid rgba(255, 214, 140, 0.85);
+  text-shadow: 1px 1px 0 #1b120c;
+}
+.title-logo-sub[hidden] { display: none !important; }
+.title-overlay .title-sub {
+  top: calc(7.5% + 168px);
+}
+.title-overlay .title-lang {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: 8px;
+  left: auto;
+  justify-content: flex-end;
+  margin: 0;
+  z-index: 8;
+}
+.title-overlay .title-badge-row {
+  top: calc(42px + env(safe-area-inset-top, 0px));
+  z-index: 3;
+  justify-content: center;
+}
+.title-overlay .title-logo-wrap { top: 11%; }
+.title-overlay .title-sub { top: calc(11% + 176px); }
+html[lang="en"] .title-overlay .title-sub,
+html[lang="ja"] .title-overlay .title-sub,
+body.lang-en .title-overlay .title-sub,
+body.lang-ja .title-overlay .title-sub { top: calc(11% + 204px); }

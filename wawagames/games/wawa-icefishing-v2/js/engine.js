@@ -1630,7 +1630,16 @@ window.ICE_ENGINE = (function () {
       const hasSave = !!ST().load();
       const btnCont = document.getElementById('btnContinue');
       if (btnCont) btnCont.hidden = !hasSave;
-      { const tm = document.getElementById('titleMain'); tm.textContent = I().t('gameTitle'); tm.dataset.text = tm.textContent; }
+      { const tm = document.getElementById('titleMain'); tm.textContent = I().t('gameTitle'); tm.dataset.text = tm.textContent;
+        const logo = document.getElementById('titleLogoImg');
+        if (logo) logo.alt = I().t('gameTitle');
+        const sub = document.getElementById('titleLogoSub');
+        if (sub) {
+          const lang = I().getLang();
+          if (lang === 'ko') { sub.hidden = true; sub.textContent = ''; }
+          else { sub.hidden = false; sub.textContent = I().t('gameTitle'); }
+        }
+      }
       document.getElementById('titleSub').textContent = I().t('gameSubtitle');
       document.getElementById('titleZone').textContent = I().t('expeditionTag');
       document.getElementById('btnContinue').textContent = I().t('continueGame');
