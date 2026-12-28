@@ -874,7 +874,14 @@
   var rankGame = 'bungeoppang';
   var cloudRank = {};
   var cloudRankOk = {}; // 게임별 클라우드(현재 랭킹) 조회 성공 여부: true 성공, false 실패(이 기기 기록으로 대체), undefined 아직 모름
-  var RANK_PAGE_URL = 'https://wawa-ranking.apps.grok.bot/';
+  // 랭킹 페이지: 와와게임즈 안의 랭킹보드(ranking.html, 얼음낚시 포함). 이 스크립트 위치 기준으로 잡아 허브·게임 어디서 열어도 같은 곳으로 간다.
+  var RANK_PAGE_URL = (function () {
+    try {
+      var sc = document.querySelector('script[src*="wawa-account.js"]');
+      if (sc && sc.src) return new URL('../ranking.html', sc.src).href;
+    } catch (e) {}
+    return 'https://wawa-ranking.apps.grok.bot/';
+  })();
 
   function buildDom() {
     var st = document.createElement('style'); st.id = 'wawaAccountCss'; st.textContent = CSS; document.head.appendChild(st);

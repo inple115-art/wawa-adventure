@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>와와게임즈 랭킹보드</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="ranking.css?v=1">
+<style>
+.game-tab{display:inline-flex;align-items:center;gap:6px}
+.game-tab img{width:22px;height:22px;border-radius:6px;object-fit:cover;image-rendering:pixelated}
+.game-chip img{width:22px;height:22px;border-radius:6px;object-fit:cover;image-rendering:pixelated}
+.wa-modal{position:fixed;inset:0;background:#00000099;display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.wa-modal.open{display:flex}
+.wa-modal .box{color:var(--ink);background:linear-gradient(#f9edd2,#f0d9ae);border:4px solid #c8925a;border-radius:20px;max-width:340px;width:100%;padding:20px;text-align:center;box-shadow:0 0 0 4px #2a180d,0 12px 24px #00000059}
+.wa-modal p{margin:0 0 16px;font-weight:800;font-size:16px}
+.wa-modal button{appearance:none;font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 18px;font-weight:800;margin:0 4px}
+.wa-modal .ok{color:#fff6e4;background:#c4503a}
+.wa-modal .cancel{color:#3d2414;background:#f2a33a}
+</style>
+</head>
+<body>
+<div class="room"></div><div class="warm"></div>
+<div class="wrap">
+  <div class="topbar" role="group" aria-label="Language">
+    <button type="button" class="lang" data-lang="ko">한국어</button>
+    <button type="button" class="lang" data-lang="en">English</button>
+    <button type="button" class="lang" data-lang="ja">日本語</button>
+  </div>
+  <header>
+    <div class="sign"><h1 class="brand" id="brand"></h1><p class="brand-sub" id="brandSub"></p></div>
+    <div class="game-chip" id="chip"></div>
+  </header>
+  <div class="games" role="group" aria-label="Games" id="games"></div>
+  <section class="auth" id="auth"></section>
+  <section class="champion" aria-live="polite">
+    <div class="crown">👑</div>
+    <h2 id="champTitle"></h2>
+    <div id="champBody"></div>
+  </section>
+  <section class="board">
+    <h2 id="boardTitle"></h2>
+    <div id="boardBody"></div>
+  </section>
+  <div class="links"><a id="playLink" href="./"></a></div>
+  <footer id="foot"></footer>
+</div>
+<div class="wa-modal" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="box"><p id="confirmText"></p><button type="button" class="cancel" id="confirmNo"></button><button type="button" class="ok" id="confirmYes"></button></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var API = (typeof window.WAWA_CLOUD_API_URL === 'string') ? window.WAWA_CLOUD_API_URL : 'https://wawa-ranking.apps.grok.bot';
+  // 클라우드 랭킹 키: 허브 계정 스크립트(wawa-account.js)가 점수를 올리는 game 값과 똑같이 맞춘다.
+  var GAMES = [
+    { id: 'climb', icon: '' },
+    { id: 'adventure', icon: 'assets/icon_adventure.png' },
+    { id: 'bungeoppang', icon: 'assets/icon_bungeoppang.png' },
+    { id: 'burger', icon: 'assets/icon_burger.png' },
+    { id: 'brick', icon: 'assets/icon_brick.png' },
+    { id: 'sacheonseong', icon: 'assets/icon_sacheonseong.png' },
+    { id: 'solitaire', icon: 'assets/icon_solitaire.png' },
+    { id: 'sokoban', icon: 'assets/icon_sokoban.png' },
+    { id: 'icefishing', icon: 'games/wawa-icefishing/assets/icon_wawa_icefishing.png' }
+  ];
+  var T = {
+    ko: { title: '와와게임즈 랭킹보드', champion: '1위', ranking: 'TOP 20', rank: '순위', name: '이름', updated: '기록 시각', empty: '아직 기록이 없어요. 첫 번째 챔피언이 되어 보세요!', loading: '랭킹을 불러오는 중…', error: '랭킹을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', play: '게임 하러 가기', footer: '다른 플레이어 이름은 첫 글자만 보이고, 로그인한 본인 기록은 그대로 표시됩니다.', gmFooter: 'GM으로 로그인되어 모든 아이디가 그대로 표시됩니다.', gmBadge: 'GM', deleteRow: '삭제', deleteConfirm: '이 기록을 삭제할까요?', deleteError: '기록을 삭제하지 못했어요.', cancel: '취소', seconds: '초', scoreClimb: '최고 층', timeClimb: '생존 시간', scoreAdventure: '뼈다귀', scoreIce: '종합 낚시 점수', scoreOther: '최고 점수', timeOther: '기록', floorUnit: '층', login: '로그인', register: '가입', logout: '로그아웃', username: '아이디', pin: 'PIN 4자리', loggedIn: '로그인됨', authError: '로그인에 실패했어요.', me: '나' },
+    en: { title: 'Wawa Games Leaderboard', champion: 'Champion', ranking: 'TOP 20', rank: 'Rank', name: 'Name', updated: 'Updated', empty: 'No scores yet. Be the first champion!', loading: 'Loading rankings…', error: 'Could not load rankings. Please try again.', play: 'Play Wawa Games', footer: 'Other players show only the first character. Your own row stays unmasked after login.', gmFooter: 'Signed in as GM. Every player ID is shown in full.', gmBadge: 'GM', deleteRow: 'Delete', deleteConfirm: 'Delete this ranking entry?', deleteError: 'Could not delete that entry.', cancel: 'Cancel', seconds: 's', scoreClimb: 'Best floors', timeClimb: 'Survival time', scoreAdventure: 'Bones', scoreIce: 'Total Fishing Score', scoreOther: 'Best score', timeOther: 'Record', floorUnit: 'F', login: 'Log in', register: 'Sign up', logout: 'Log out', username: 'ID', pin: '4-digit PIN', loggedIn: 'Signed in', authError: 'Could not sign in.', me: 'me' },
+    ja: { title: 'ワワゲームズ ランキング', champion: '1位', ranking: 'TOP 20', rank: '順位', name: '名前', updated: '記録時刻', empty: 'まだ記録がありません。最初のチャンピオンになろう！', loading: 'ランキングを読み込み中…', error: 'ランキングを読み込めませんでした。しばらくして再試行してください。', play: 'ゲームで遊ぶ', footer: 'ほかのプレイヤー名は最初の1文字だけ表示し、ログイン中の自分の記録はそのまま出します。', gmFooter: 'GMでログイン中のため、すべてのIDをそのまま表示します。', gmBadge: 'GM', deleteRow: '削除', deleteConfirm: 'この記録を削除しますか？', deleteError: '記録を削除できませんでした。', cancel: 'キャンセル', seconds: '秒', scoreClimb: '最高フロア', timeClimb: '生存時間', scoreAdventure: 'ホネ', scoreIce: '総合釣りスコア', scoreOther: '最高スコア', timeOther: '記録', floorUnit: '階', login: 'ログイン', register: '登録', logout: 'ログアウト', username: 'ID', pin: '4桁PIN', loggedIn: 'ログイン中', authError: 'ログインできませんでした。', me: '自分' }
+  };
+  var NAMES = {
+    ko: { climb: '와와의 올라올라', adventure: '와와의 모험', bungeoppang: '붕어빵 타이쿤', burger: '버거 가게', brick: '벽돌깨기', sacheonseong: '사천성', solitaire: '솔리테어', sokoban: '소코반', icefishing: '와와의 얼음낚시' },
+    en: { climb: 'Wawa Climb', adventure: "Wawa's Adventure", bungeoppang: 'Bungeoppang Tycoon', burger: 'Burger Shop', brick: 'Breakout', sacheonseong: 'Shisen-Sho', solitaire: 'Solitaire', sokoban: 'Sokoban', icefishing: "Wawa's Ice Fishing" },
+    ja: { climb: 'ワワのぼりぼり', adventure: 'ワワの冒険', bungeoppang: 'たい焼き屋', burger: 'バーガーショップ', brick: 'ブロックくずし', sacheonseong: '四川省', solitaire: 'ソリティア', sokoban: '倉庫番', icefishing: 'ワワの氷釣り' }
+  };
+  var lang = 'ko', game = 'climb', data = null, loading = true, failed = false;
+  var token = null, user = null, isGm = false, authMsg = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function L() { return T[lang]; }
+  function gname(id) { return NAMES[lang][id] || id; }
+  function iconOf(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i].icon; return ''; }
+  function known(id) { return GAMES.some(function (g) { return g.id === id; }); }
+
+  function detectLang() {
+    try { var q = new URL(location.href).searchParams.get('lang'); if (T[q]) return q; } catch (e) {}
+    var a = ls('wawa_lang'); if (T[a]) return a;
+    var b = ls('wawa-rank-lang'); if (T[b]) return b;
+    return 'ko';
+  }
+  function detectGame() {
+    try {
+      var q = new URL(location.href).searchParams.get('game');
+      if (q === 'wawa-icefishing') q = 'icefishing';
+      if (q && known(q)) return q;
+    } catch (e) {}
+    return 'climb';
+  }
+  // 랭킹보드 자체 로그인 토큰이 없으면 허브 계정(wawa_cloud_tokens_v1)의 현재 계정 토큰을 쓴다
+  function hubToken() {
+    try {
+      var id = ls('wawa_account_session_v1');
+      var o = JSON.parse(ls('wawa_cloud_tokens_v1') || '{}');
+      if (id && o && typeof o[id] === 'string') return { token: o[id], user: id };
+    } catch (e) {}
+    return null;
+  }
+  function loadAuth() {
+    token = ls('wawa-rank-token'); user = ls('wawa-rank-user');
+    if (!token) { var h = hubToken(); if (h) { token = h.token; user = h.user; } }
+  }
+  function fmtTime(sec) { var c = (Number(sec) || 0).toFixed(1); return c + L().seconds; }
+  function fmtScore(v) {
+    v = Math.max(0, Math.floor(Number(v) || 0));
+    if (game === 'climb') return v + L().floorUnit;
+    if (game === 'adventure') return lang === 'ko' ? '뼈다귀 ' + v + '개' : lang === 'en' ? v + ' bones' : 'ホネ ' + v + '個';
+    if (game === 'icefishing') return v.toLocaleString() + (lang === 'en' ? ' pts' : lang === 'ja' ? ' pt' : '점');
+    return String(v);
+  }
+  function scoreLabel() { return game === 'climb' ? L().scoreClimb : game === 'adventure' ? L().scoreAdventure : game === 'icefishing' ? L().scoreIce : L().scoreOther; }
+  function timeLabel() { return game === 'climb' ? L().timeClimb : L().timeOther; }
+  function fmtDate(d) {
+    var e = new Date(d); if (isNaN(e.getTime())) return esc(d);
+    try { return new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(e); } catch (x) { return esc(d); }
+  }
+
+  function renderStatic() {
+    var t = L();
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    $('brand').textContent = t.title;
+    $('brandSub').textContent = gname(game);
+    var ic = iconOf(game);
+    $('chip').innerHTML = (ic ? '<img src="' + ic + '" alt="">' : '') + esc(game + ' · ' + gname(game));
+    document.querySelectorAll('.lang').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false'); });
+    $('games').innerHTML = GAMES.map(function (g) {
+      return '<button type="button" class="game-tab" data-game="' + g.id + '" aria-pressed="' + (g.id === game) + '">' + (g.icon ? '<img src="' + g.icon + '" alt="">' : '') + esc(gname(g.id)) + '</button>';
+    }).join('');
+    $('champTitle').textContent = t.champion;
+    $('boardTitle').textContent = t.ranking;
+    $('playLink').textContent = t.play;
+    $('playLink').href = './?lang=' + lang;
+    $('foot').textContent = isGm ? t.gmFooter : t.footer;
+    $('confirmNo').textContent = t.cancel;
+    $('confirmYes').textContent = t.deleteRow;
+    renderAuth();
+  }
+  function renderAuth() {
+    var t = L();
+    if (token && user) {
+      $('auth').innerHTML = '<div class="auth-row"><span>' + esc(t.loggedIn + ': ' + user) + (isGm ? '<span class="gm-badge">' + t.gmBadge + '</span>' : '') + '</span><button type="button" id="logoutBtn">' + esc(t.logout) + '</button></div>' + (authMsg ? '<p class="msg">' + esc(authMsg) + '</p>' : '');
+      $('logoutBtn').onclick = function () {
+        lsSet('wawa-rank-token', null); lsSet('wawa-rank-user', null);
+        token = null; user = null; isGm = false; authMsg = '';
+        renderStatic(); load();
+      };
+    } else {
+      $('auth').innerHTML = '<form id="authForm"><input id="authId" autocomplete="username" placeholder="' + esc(t.username) + '"><input id="authPin" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="' + esc(t.pin) + '"><button type="submit">' + esc(t.login) + '</button><button type="button" id="regBtn">' + esc(t.register) + '</button></form>' + (authMsg ? '<p class="msg">' + esc(authMsg) + '</p>' : '');
+      $('authForm').onsubmit = function (e) { e.preventDefault(); doAuth('/api/auth/login'); };
+      $('regBtn').onclick = function () { doAuth('/api/auth/register'); };
+    }
+  }
+  function doAuth(path) {
+    var id = ($('authId').value || '').trim(), pin = ($('authPin').value || '').trim();
+    authMsg = '';
+    fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: id, pin: pin }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.j || !res.j.token) throw new Error('auth');
+        token = res.j.token; user = (res.j.account && res.j.account.username) || id; isGm = !!res.j.isGm;
+        lsSet('wawa-rank-token', token); lsSet('wawa-rank-user', user);
+        renderStatic(); load();
+      })
+      .catch(function () { authMsg = L().authError; renderAuth(); });
+  }
+  function checkMe() {
+    if (!token) { isGm = false; return Promise.resolve(); }
+    return fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) { isGm = false; return; }
+        isGm = !!(res.j && res.j.isGm);
+        if (res.j && res.j.account && typeof res.j.account.username === 'string') user = res.j.account.username;
+      }).catch(function () {});
+  }
+
+  var seq = 0;
+  function load() {
+    var my = ++seq, g = game;
+    loading = true; renderBoard();
+    var h = {}; if (token) h.Authorization = 'Bearer ' + token;
+    return fetch(API + '/api/scores?game=' + encodeURIComponent(g) + '&limit=20', { cache: 'no-store', headers: h })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (my !== seq) return;
+        if (!res.ok || !res.j || !res.j.ok) throw new Error('bad');
+        data = res.j; failed = false;
+        if (typeof res.j.isGm === 'boolean') isGm = res.j.isGm;
+      })
+      .catch(function () { if (my === seq) { failed = true; } })
+      .then(function () { if (my === seq) { loading = false; renderStatic(); renderBoard(); } });
+  }
+  function renderBoard() {
+    var t = L();
+    var top = data && data.top1, list = (data && Array.isArray(data.list)) ? data.list : [];
+    if (loading && !data) {
+      $('champBody').innerHTML = '<p class="name">' + esc(t.loading) + '</p>';
+      $('boardBody').innerHTML = '<div class="status">' + esc(t.loading) + '</div>';
+      return;
+    }
+    if (top) {
+      $('champBody').innerHTML = '<p class="name">' + esc(top.name) + '</p><div class="stats"><div class="stat"><b>' + esc(fmtScore(top.floors)) + '</b><span>' + esc(scoreLabel()) + '</span></div>' +
+        (game === 'climb' ? '<div class="stat"><b>' + esc(fmtTime(top.timeSec)) + '</b><span>' + esc(timeLabel()) + '</span></div>' : '') + '</div>';
+    } else {
+      $('champBody').innerHTML = '<p class="name">' + esc(failed ? t.error : t.empty) + '</p>';
+    }
+    if (failed && !list.length) { $('boardBody').innerHTML = '<div class="status">' + esc(t.error) + '</div>'; return; }
+    if (!list.length) { $('boardBody').innerHTML = '<div class="empty">' + esc(t.empty) + '</div>'; return; }
+    var climb = game === 'climb';
+    var html = '<table><thead><tr><th>' + esc(t.rank) + '</th><th>' + esc(t.name) + '</th><th class="num">' + esc(scoreLabel()) + '</th>' +
+      (climb ? '<th class="num">' + esc(timeLabel()) + '</th>' : '') + '<th>' + esc(t.updated) + '</th>' + (isGm ? '<th>' + esc(t.deleteRow) + '</th>' : '') + '</tr></thead><tbody>';
+    html += list.map(function (r, i) {
+      var rk = Number(r.rank) || (i + 1);
+      var cls = [rk <= 3 ? 'top' + rk : '', r.isMe ? 'me' : ''].filter(Boolean).join(' ');
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td><span class="rank-badge">' + (rk === 1 ? '👑' : rk) + '</span></td><td>' + esc(r.name) + (r.isMe ? ' · ' + esc(t.me) : '') + '</td><td class="num">' + esc(fmtScore(r.floors)) + '</td>' +
+        (climb ? '<td class="num">' + esc(fmtTime(r.timeSec)) + '</td>' : '') + '<td>' + fmtDate(r.updatedAt) + '</td>' +
+        (isGm ? '<td>' + (r.playerKey ? '<button type="button" class="delete-row" data-key="' + esc(r.playerKey) + '">' + esc(t.deleteRow) + '</button>' : '') + '</td>' : '') + '</tr>';
+    }).join('');
+    $('boardBody').innerHTML = html + '</tbody></table>';
+  }
+
+  // 게임 안 커스텀 확인 창 (브라우저 confirm 금지)
+  function askConfirm(text) {
+    return new Promise(function (resolve) {
+      $('confirmText').textContent = text;
+      $('confirmModal').classList.add('open');
+      function done(v) { $('confirmModal').classList.remove('open'); $('confirmYes').onclick = null; $('confirmNo').onclick = null; resolve(v); }
+      $('confirmYes').onclick = function () { done(true); };
+      $('confirmNo').onclick = function () { done(false); };
+    });
+  }
+  $('boardBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button.delete-row'); if (!b || !token) return;
+    var key = b.getAttribute('data-key');
+    askConfirm(L().deleteConfirm).then(function (yes) {
+      if (!yes) return;
+      fetch(API + '/api/admin/scores', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ game: game, playerKey: key }) })
+        .then(function (r) { if (!r.ok) throw new Error('del'); return load(); })
+        .catch(function () { authMsg = L().deleteError; renderAuth(); });
+    });
+  });
+  $('games').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-game]'); if (!b) return;
+    game = b.getAttribute('data-game'); data = null;
+    try { var u = new URL(location.href); u.searchParams.set('game', game); history.replaceState(history.state, '', u); } catch (x) {}
+    renderStatic(); load();
+  });
+  document.querySelector('.topbar').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-lang]'); if (!b) return;
+    lang = b.getAttribute('data-lang'); lsSet('wawa_lang', lang); lsSet('wawa-rank-lang', lang);
+    try { var u = new URL(location.href); u.searchParams.set('lang', lang); history.replaceState(history.state, '', u); } catch (x) {}
+    renderStatic(); renderBoard();
+  });
+
+  lang = detectLang();
+  game = detectGame();
+  loadAuth();
+  renderStatic();
+  checkMe().then(function () { renderStatic(); return load(); });
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

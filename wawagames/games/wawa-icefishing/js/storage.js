@@ -159,32 +159,28 @@ window.ICE_STORAGE = (function () {
       try {
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 2200);
-        const res = await fetch(CLOUD_URL + '/api/ranking?game=wawa-icefishing', { signal: ctrl.signal });
+        // 클라우드 랭킹 키는 허브 계정 스크립트가 점수를 올리는 'icefishing' (wawa-icefishing 키에는 기록이 없음)
+        const res = await fetch(CLOUD_URL + '/api/scores?game=icefishing&limit=30', { signal: ctrl.signal });
         clearTimeout(tm);
         if (res.ok) {
           const ct = res.headers.get('content-type') || '';
           if (ct.includes('application/json')) {
             const data = await res.json();
-            if (Array.isArray(data.rows) && data.rows.length > 0) {
-              // 병합
-              const map = new Map(rows.map(r => [r.id, r]));
-              for (const r of data.rows) {
-                const prev = map.get(r.id);
-                if (!prev || (r.totalScore || r.score || 0) >= (prev.totalScore || 0)) {
-                  map.set(r.id, {
-                    id: r.id || r.username || 'Player',
-                    totalScore: r.totalScore || r.score || 0,
-                    dexPct: r.dexPct || 0,
-                    speciesCount: r.speciesCount || 0,
-                    crowns: r.crowns || 0,
-                    silverCount: r.silverCount || 0,
-                    goldCount: r.goldCount || 0,
-                    bossHiddenMaxCm: r.bossHiddenMaxCm || 0,
-                    lv: r.lv || 1
-                  });
-                }
-              }
-              rows = [...map.values()];
+            const cloudRows = Array.isArray(data.list) ? data.list : (Array.isArray(data.rows) ? data.rows : []);
+            if (tab === 'total' && cloudRows.length > 0) {
+              // 종합 점수 탭: 클라우드 순위(floors = 종합 낚시 점수)를 기준으로 보여 준다.
+              // 클라우드 이름은 가려져 있어(g*** 등) 이 기기 기록과 합치면 같은 사람이 두 줄이 되므로 클라우드 목록만 쓴다.
+              rows = cloudRows.map(r => ({
+                id: r.name || r.id || r.username || 'Player',
+                totalScore: Number(r.floors != null ? r.floors : (r.totalScore || r.score || 0)) || 0,
+                dexPct: r.dexPct || 0,
+                speciesCount: r.speciesCount || 0,
+                crowns: r.crowns || 0,
+                silverCount: r.silverCount || 0,
+                goldCount: r.goldCount || 0,
+                bossHiddenMaxCm: r.bossHiddenMaxCm || 0,
+                lv: r.lv || 1
+              }));
             }
           }
         }
