@@ -583,86 +583,11 @@ if (window.self !== window.top) {
     background:linear-gradient(180deg,#ffd766,#f2a33a);box-shadow:0 3px 0 #8a4e12;
   }
 
-  /* ===== 모바일·PC 공통 세로 9:16 허브 프레임 (가운데 정렬 + 어두운 바깥 배경) ===== */
-  :root{ --hub-frame-w: min(100vw, calc(100dvh * 9 / 16)); }
-  html{height:100%}
-  body{background:#0d0907;height:100dvh;overflow:hidden}
-  .hub-frame{
-    position:relative;
-    width:var(--hub-frame-w);
-    height:100dvh;
-    margin:0 auto;
-    overflow-x:hidden;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
-    background:#3a2416;
-    box-shadow:0 0 0 1px rgba(200,146,90,.28), 0 0 48px rgba(0,0,0,.7);
-    container-type:inline-size;
-    container-name:hubframe;
-  }
-  .hub-frame .room,.hub-frame .warm{position:absolute}
-  .hub-frame .wrap{max-width:none}
-  body.locked .hub-frame{overflow:hidden}
-  /* 프레임 안에서는 제목 글자 크기를 화면 폭(vw)이 아니라 프레임 폭(cqw) 기준으로 */
-  .hub-frame .brand{font-size:clamp(40px, 12.5cqw, 60px)}
-  .hub-frame .brand-ko{font-size:clamp(16px, 4.8cqw, 22px)}
-  .hub-frame .sign{max-width:100%}
-  .overlay,.lightbox,.pwa-guide{
-    container-type:inline-size;
-    container-name:huboverlay;
-    left:calc((100vw - var(--hub-frame-w)) / 2);
-    right:auto;
-    width:var(--hub-frame-w);
-  }
-  /* 프레임 폭 기준 모바일 레이아웃 (PC에서도 프레임이 좁으면 폰과 같은 배치) */
-  @container hubframe (max-width:800px){
-    .games{--cols:4}
-  }
-  @container hubframe (max-width:600px){
-    .wrap{padding:18px 12px 30px}
-    .sign{padding:14px 34px 12px}
-    .shelf-title{margin-bottom:20px}
-    .games{--cols:3;--gap:10px;gap:22px 10px}
-    .app-icon{width:min(100%, 104px);border-radius:24%}
-    .app-name{font-size:14px}
-    .app{gap:8px}
-    .lang-switch{margin-top:12px;padding:3px 4px 3px 7px}
-    .lang-switch button{font-size:13px;padding:5px 8px}
-    .lang-switch .lang-label{font-size:14px;padding:0 4px 0 3px}
-    .lang-switch button.flag-btn{padding:4px 6px}
-    .art-profile-btn{margin-top:12px;font-size:13px;padding:6px 11px}
-    .pwa-install-btn{margin-top:12px;font-size:13px;padding:6px 11px}
-  }
-
-  @container huboverlay (max-width:600px){
-    .preview{padding:10px;border-radius:20px}
-    .actions .btn{padding-left:6px;padding-right:6px}
-    .actions{gap:8px}
-    .actions .btn{font-size:20px}
-    .preview.portrait .actions .btn.play,.actions .btn.play{flex:1.35}
-    .preview.portrait .actions .btn.cancel,.actions .btn.cancel{flex:1.1}
-    .preview.portrait{display:flex;flex-direction:column;align-items:stretch}
-    .preview.portrait > *{align-self:stretch}
-    .preview.portrait .hero{align-self:stretch}
-    .preview.portrait .hero img{width:auto;height:auto;max-width:100%;max-height:34dvh;margin:0 auto}
-    .preview.portrait .strip{flex-wrap:nowrap;overflow-x:auto}
-    .preview.portrait .strip button{height:104px}
-    .preview.portrait .actions{flex-direction:row}
-    .preview.portrait .actions .btn{width:auto}
-    .preview.portrait .actions .btn.play{flex:1.6}
-    .preview.portrait .actions .btn.cancel{flex:1}
-    .strip button{height:96px}
-    .p-icon{width:50px;height:50px}
-    .lb-nav{width:42px;height:42px}
-    .lb-prev{left:6px}.lb-next{right:6px}
-  }
 </style>
 <script src="common/wawa-account.js?v=10"></script>
 <script src="common/wawa-backguard.js?v=1"></script>
 </head>
 <body>
-<div class="hub-frame" id="hubFrame">
 <div class="room" aria-hidden="true"></div>
 <div class="warm" aria-hidden="true"></div>
 
@@ -690,7 +615,6 @@ if (window.self !== window.top) {
 
   <footer>게임 아이콘을 누르면 미리보기가 나와요</footer>
 </main>
-</div><!-- /.hub-frame -->
 
 <div class="overlay" id="overlay" aria-hidden="true">
   <div class="preview" id="preview" role="dialog" aria-modal="true" aria-labelledby="pName" aria-describedby="pDesc">
