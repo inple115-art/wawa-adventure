@@ -747,27 +747,6 @@ window.ICE_RENDERER = (function () {
       ctx.strokeRect(Math.round(x) + 1, Math.round(y) + 1, Math.round(w) - 2, Math.round(h) - 2);
       ctx.setLineDash([]);
       ctx.restore();
-    // 빈 화로 안내: 대기 화면에서 불이 꺼져 있을 때만. 얼음 깨기 말풍선과 같은 노란 배너.
-    if (showFuelHint && !lit) {
-      const I = window.ICE_I18N;
-      const label = I ? I.t('tapBrazierPrompt') : '여기를 터치해 장작 추가';
-      const bounceY = Math.round(Math.sin(animTime * 6) * 3);
-      ctx.save();
-      ctx.font = 'bold 11px "Pretendard", "Noto Sans KR", monospace';
-      ctx.textAlign = 'center';
-      const tw = Math.min(168, Math.ceil(ctx.measureText(label).width) + 16);
-      // 화로 아래쪽. 텐트·와와·얼음 안내와 겹치지 않게 받침 바로 밑에 둔다.
-      let bx = Math.round(cx - tw / 2);
-      bx = Math.max(4, Math.min(W - tw - 4, bx));
-      const by = Math.round(y + h + 2) + bounceY;
-      ctx.fillStyle = '#1b120c';
-      ctx.fillRect(bx - 2, by - 2, tw + 4, 24);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(bx, by, tw, 20);
-      ctx.fillStyle = '#1b120c';
-      ctx.fillText(label, bx + tw / 2, by + 14);
-      ctx.restore();
-    }
 
     } else if (!burn) {
       // 시트 로딩 전에는 예전 불꽃으로 잠깐 표시
