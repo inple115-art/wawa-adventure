@@ -661,115 +661,29 @@ window.ICE_RENDERER = (function () {
 
   // ===== 와와 옆 보온 오브젝트 (돌판+돌받침, T1 없음 / T2 모닥불 / T3 드럼통 / T4+ 난로) =====
   function drawSideWarmth(tentTier, hasWarmBuff, nightAmt, x, y, w, h, fuelId, showFuelHint) {
-    const t = Math.max(1, Math.min(6, tentTier || 1));
-    // 화로대는 모든 지역·단계에서 나무 받침 + 철 그릇 하나로 통일
-    const im = window.ICE_ASSETS.getObj('brazier');
+    // 화로대: 모든 단계(T1~T6)에서 불 없는 참나무 장작 화로(brazier_oak_unlit.png)만 그린다.
+    // 불꽃 애니·불빛 글로우·코드 불꽃·녹은 물광 반사는 그리지 않고, 바닥 그림자만 남긴다.
+    const oak = window.ICE_ASSETS.getObj('brazier_oak_unlit');
     const cx = x + w * 0.5;
     const baseY = y + h * 0.86;
 
-    // 불 밑 얼음이 살짝 녹은 매끈한 자국 (구멍이 아닌 얕은 물광 반사)
     ctx.save();
-    ctx.fillStyle = 'rgba(28, 78, 128, 0.22)';
+    ctx.fillStyle = 'rgba(12, 22, 36, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 1, w * 0.42, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(219, 244, 255, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY + 1, w * 0.36, 6, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // v0.61: 밤이 되면 켜진 화로(T2~T6 상시 점화) 주변 빙판 위로 따뜻한 불빛이 은은하게 퍼지고 살짝 일렁인다.
-    // 와와·화로 본체는 그대로 두고, 낮에는 거의 보이지 않게 아주 약하게만 그린다.
-    if (t >= 2) {
-      const flickA = 0.92 + Math.sin(animTime * 7.3) * 0.06 + Math.sin(animTime * 13.1 + 1.7) * 0.03;
-      const flickR = 1 + Math.sin(animTime * 5.1 + 0.6) * 0.04;
-      const na = Math.max(0, Math.min(1, nightAmt || 0));
-      const a = (0.06 + 0.52 * na) * flickA;
-      const rx = w * (1.55 + 0.55 * na) * flickR;
-      const ry = h * (0.95 + 0.35 * na) * flickR;
-      const gy = y + h * 0.62;
-      ctx.save();
-      ctx.translate(cx, gy);
-      ctx.scale(1, ry / rx);
-      const grd = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-      grd.addColorStop(0, 'rgba(255, 206, 110, ' + Math.min(0.7, a).toFixed(3) + ')');
-      grd.addColorStop(0.4, 'rgba(255, 150, 50, ' + (a * 0.62).toFixed(3) + ')');
-      grd.addColorStop(0.7, 'rgba(240, 120, 40, ' + (a * 0.22).toFixed(3) + ')');
-      grd.addColorStop(1, 'rgba(220, 100, 30, 0)');
-      ctx.fillStyle = grd;
-      ctx.beginPath();
-      ctx.arc(0, 0, rx, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 따뜻한 복사열 빛 번짐 (야간/보온 버프 시 더 선명)
-    const flick = 0.88 + Math.sin(animTime * 11) * 0.12;
-    const glowAlpha = Math.min(0.45, (0.16 + nightAmt * 0.22 + (hasWarmBuff ? 0.10 : 0)) * flick);
-    const blueFuel = fuelId === 'w4' || fuelId === 'w5';
-    ctx.fillStyle = hasWarmBuff
-      ? (blueFuel ? `rgba(132, 208, 255, ${glowAlpha.toFixed(3)})` : `rgba(232, 97, 20, ${glowAlpha.toFixed(3)})`)
-      : `rgba(255, 146, 56, ${glowAlpha.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.ellipse(cx, y + h * 0.58, w * 0.46, h * 0.32, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY + 1, w * 0.40, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 개편: 장작 삭제. T2~T6 화로대는 참나무 장작 불꽃(brazier_w3_burn.png)을 상시 사용
-    const lit = t >= 2;
-    const burn = lit ? window.ICE_ASSETS.getObj('brazier_w3_burn') : null;
-    if (burn) {
-      // 4차 시안: 16프레임 가로 시트. 받침 폭을 빈 화로 폭에 맞추고 바닥을 맞춤
-      const frames = 16;
-      const fw = burn.naturalWidth / frames;
-      const fh = burn.naturalHeight;
+    if (oak) {
+      // 기존 참나무 화로 시트와 같은 크기·바닥 정렬
+      const fw = oak.naturalWidth;
+      const fh = oak.naturalHeight;
       const scale = w / 713;
-      const fi = Math.floor(animTime * 8) % frames;
       const dx = (x + w * 0.5) - 431 * scale;
       const dy = (y + h) - 980 * scale;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(burn, fi * fw, 0, fw, fh, Math.round(dx), Math.round(dy), Math.round(fw * scale), Math.round(fh * scale));
-      ctx.restore();
-    } else if (im) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(im, Math.round(x), Math.round(y), w, h);
-      ctx.restore();
-    }
-
-    // 비어 있고 안 타고 있으면 살짝 테두리를 남겨 클릭을 유도
-    if (!lit) {
-      ctx.save();
-      const pulse = 0.62 + Math.sin(animTime * 3.2) * 0.18;
-      ctx.strokeStyle = `rgba(255, 244, 196, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 3]);
-      ctx.strokeRect(Math.round(x) + 1, Math.round(y) + 1, Math.round(w) - 2, Math.round(h) - 2);
-      ctx.setLineDash([]);
-      ctx.restore();
-
-    } else if (!burn) {
-      // 시트 로딩 전에는 예전 불꽃으로 잠깐 표시
-      const flick = Math.sin(animTime * 9);
-      ctx.save();
-      ctx.fillStyle = '#fb923c';
-      ctx.beginPath();
-      ctx.moveTo(cx - 10, y + h * 0.42);
-      ctx.lineTo(cx - 4, y + h * 0.22 + flick * 2);
-      ctx.lineTo(cx, y + h * 0.34);
-      ctx.lineTo(cx + 5, y + h * 0.18 - flick * 2);
-      ctx.lineTo(cx + 11, y + h * 0.42);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, y + h * 0.42);
-      ctx.lineTo(cx, y + h * 0.28);
-      ctx.lineTo(cx + 5, y + h * 0.42);
-      ctx.closePath();
-      ctx.fill();
+      ctx.drawImage(oak, Math.round(dx), Math.round(dy), Math.round(fw * scale), Math.round(fh * scale));
       ctx.restore();
     }
   }

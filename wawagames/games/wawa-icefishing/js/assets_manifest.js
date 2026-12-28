@@ -112,6 +112,7 @@ window.ICE_ASSETS = (function () {
     warmth_t3: "assets/obj_warmth_t3.png?v=0.3.5",
     warmth_t4: "assets/obj_warmth_t4.png?v=0.3.5",
     brazier: "assets/obj_brazier.png?v=0.3.24",
+    brazier_oak_unlit: "assets/brazier_oak_unlit.png?v=0.61.10",
     brazier_w1: "assets/brazier_w1_burn.png?v=0.4.3",
     brazier_w2: "assets/brazier_w2_burn.png?v=0.4.3",
     brazier_w3: "assets/brazier_w3_burn.png?v=0.4.3",

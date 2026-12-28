@@ -57,6 +57,7 @@
     'assets/wawa_sprite.png?v=0.3.5',
     'assets/obj_tent.png?v=0.3.5',
     'assets/obj_brazier.png?v=0.3.24',
+    'assets/brazier_oak_unlit.png?v=0.61.10',
     'assets/brazier_w1_burn.png?v=0.4.3',
     'assets/obj_ice_hole.png?v=0.3.5',
     'assets/bg_above_s1.png?v=0.6',
