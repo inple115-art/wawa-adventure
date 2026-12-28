@@ -89,6 +89,8 @@ window.ICE_RENDERER = (function () {
   const HOLE_RECT = { x: 186, y: 374, w: 96, h: 66 };
 
   function init(canvasEl) {
+    // v0.61.7: 배경 에셋과 함께 배경 NPC 애니메이션 시트도 초기 로딩 때 미리 받는다
+    try { preloadAllSpotAnims(); } catch (e) {}
     canvas = canvasEl;
     canvas.width = W;
     canvas.height = H;
@@ -1687,15 +1689,147 @@ window.ICE_RENDERER = (function () {
 
   // ===== v0.6 지역 배경 NPC 애니메이션 (3 너구리, 5 토끼, 6 불여우, 11·12 키무라 담배 연기) =====
   const SPOT_ANIM_IMG = {};
-  function spotAnimImg(name) {
-    let im = SPOT_ANIM_IMG[name];
+  const SPOT_ANIM_VER = '?v=0.61.9';
+  // v0.61.8: 배경 NPC 애니메이션은 개별 프레임 PNG 대신 가로 1장짜리 스프라이트 시트에서 잘라 그린다.
+  // 시트 9장 + 정적 테이블 3장 = 12장만 받으면 전 스팟·전 시간대 프레임이 모두 준비된다.
+  const SPOT_ANIM_SHEETS = {
+    s3: ['s3_raccoon_sheet', 's3_table_day', 's3_table_sunset', 's3_table_night'],
+    s5: ['s5_rabbit_sheet'],
+    s6: ['s6_fox_day_sheet', 's6_fox_sunset_sheet', 's6_fox_night_sheet'],
+    s11: ['s11_kimura_day_sheet', 's11_kimura_sunset_sheet', 's11_kimura_night_sheet'],
+    s12: ['s12_kimura_sheet']
+  };
+  const SPOT_ANIM_SHEET_DEF = {
+    s3_raccoon_sheet: { layer: 's3_raccoon', frames: ['f1_raise', 'f2_hit', 'f3_rebound', 'f4_wipe_start', 'f5_wipe_sweat', 'f6_rest'] },
+    s5_rabbit_sheet: { layer: 's5_rabbit', frames: ['f1_idle', 'f2_lift', 'f3_sip', 'f4_aaah'] },
+    s12_kimura_sheet: { layer: 's12_kimura', frames: ['f1_idle', 'f2_inhale', 'f3_take_out', 'f4_exhale_start', 'f5_smoke_rise', 'f6_smoke_spread', 'f7_smoke_disperse', 'f8_put_back'] }
+  };
+  (() => {
+    const s6f = ['f1_idle', 'f2_inhale1', 'f3_inhale2', 'f4_sneeze', 'f5_puff', 'f6_scatter', 'f7_sniff', 'f8_settle'];
+    const kim = ['f1_idle', 'f2_inhale', 'f3_take_out', 'f4_exhale_start', 'f5_smoke_rise', 'f6_smoke_spread', 'f7_smoke_disperse', 'f8_put_back'];
+    for (const t of ['day', 'sunset', 'night']) {
+      SPOT_ANIM_SHEET_DEF['s6_fox_' + t + '_sheet'] = { layer: 's6_fox', frames: s6f };
+      SPOT_ANIM_SHEET_DEF['s11_kimura_' + t + '_sheet'] = { layer: 's11_kimura', frames: kim };
+      SPOT_ANIM_SHEET_DEF['s3_table_' + t] = { layer: 's3_table', frames: ['static'] };
+    }
+  })();
+  // 레이어별 마지막으로 정상적으로 그려진 시트 조각 { im, fi, n } (로딩 중 직전 프레임 유지용)
+  const _spotAnimLastGood = {};
+  const _spotAnimPreloaded = {};
+
+  function spotAnimLayerKey(name) {
+    if (name.indexOf('s3_raccoon_') === 0) return 's3_raccoon';
+    if (name.indexOf('s3_table_') === 0) return 's3_table';
+    if (name.indexOf('s5_rabbit_') === 0) return 's5_rabbit';
+    if (name.indexOf('s6_fox_') === 0) return 's6_fox';
+    if (name.indexOf('s11_kimura_') === 0) return 's11_kimura';
+    if (name.indexOf('s12_kimura_') === 0) return 's12_kimura';
+    return name;
+  }
+  // 기존 프레임 이름 → { sheet: 시트 파일명, fi: 시트 안 프레임 번호, n: 시트 프레임 수 }
+  function spotAnimLocate(name) {
+    const key = spotAnimLayerKey(name);
+    let sheet, frame;
+    if (key === 's3_table') { sheet = name; frame = 'static'; }
+    else if (key === 's3_raccoon') { sheet = 's3_raccoon_sheet'; frame = name.slice('s3_raccoon_'.length); }
+    else if (key === 's5_rabbit') { sheet = 's5_rabbit_sheet'; frame = name.slice('s5_rabbit_'.length); }
+    else if (key === 's12_kimura') { sheet = 's12_kimura_sheet'; frame = name.slice('s12_kimura_'.length); }
+    else if (key === 's6_fox' || key === 's11_kimura') {
+      const m = name.slice(key.length + 1).match(/^(day|sunset|night)_(.+)$/);
+      sheet = key + '_' + (m ? m[1] : 'day') + '_sheet';
+      frame = m ? m[2] : 'f1_idle';
+    } else return null;
+    const def = SPOT_ANIM_SHEET_DEF[sheet];
+    if (!def) return null;
+    const fi = Math.max(0, def.frames.indexOf(frame));
+    return { sheet, fi, n: def.frames.length, layer: key };
+  }
+  function spotAnimDefaultName(name) {
+    const key = spotAnimLayerKey(name);
+    if (key === 's3_raccoon') return 's3_raccoon_f1_raise';
+    if (key === 's5_rabbit') return 's5_rabbit_f1_idle';
+    if (key === 's12_kimura') return 's12_kimura_f1_idle';
+    if (key === 's3_table') {
+      const tod = name.slice('s3_table_'.length);
+      return 's3_table_' + (tod === 'sunset' || tod === 'night' ? tod : 'day');
+    }
+    if (key === 's6_fox' || key === 's11_kimura') {
+      const m = name.match(/_(day|sunset|night)_/);
+      return key + '_' + (m ? m[1] : 'day') + '_f1_idle';
+    }
+    return name;
+  }
+  // 시트 로드 시작만 하고 Image 객체를 돌려준다 (완료 여부와 무관)
+  function spotAnimLoadSheet(sheet) {
+    let im = SPOT_ANIM_IMG[sheet];
     if (!im) {
       im = new Image();
-      im.src = 'assets/spotanim/' + name + '.png?v=0.6';
-      SPOT_ANIM_IMG[name] = im;
+      im.decoding = 'async';
+      im.src = 'assets/spotanim/' + sheet + '.png' + SPOT_ANIM_VER;
+      SPOT_ANIM_IMG[sheet] = im;
     }
-    return im.complete && im.naturalWidth > 0 ? im : null;
+    return im;
   }
+  // 프레임 이름에 해당하는 시트를 돌려준다 (기존 호출부 호환)
+  function spotAnimLoad(name) {
+    const loc = spotAnimLocate(name);
+    return loc ? spotAnimLoadSheet(loc.sheet) : null;
+  }
+  function spotAnimReady(im) {
+    return !!(im && im.complete && im.naturalWidth > 0);
+  }
+  // 해당 스팟의 시트(전 시간대)를 백그라운드로 미리 받는다
+  function preloadSpotAnims(spotId) {
+    const list = SPOT_ANIM_SHEETS[spotId];
+    if (!list) return 0;
+    if (!_spotAnimPreloaded[spotId]) {
+      _spotAnimPreloaded[spotId] = true;
+      for (const n of list) spotAnimLoadSheet(n);
+    }
+    return list.length;
+  }
+  function preloadAllSpotAnims(priorityId) {
+    if (priorityId) preloadSpotAnims(priorityId);
+    for (const id of Object.keys(SPOT_ANIM_SHEETS)) preloadSpotAnims(id);
+  }
+  function spotAnimPreloadStatus() {
+    const out = {};
+    for (const [id, list] of Object.entries(SPOT_ANIM_SHEETS)) {
+      out[id] = { total: list.length, loaded: list.filter(n => spotAnimReady(SPOT_ANIM_IMG[n])).length, started: !!_spotAnimPreloaded[id], files: list.slice() };
+    }
+    return out;
+  }
+  // 요청 프레임의 시트가 아직 안 왔으면 직전 정상 조각 → 기본(f1) 시트 순으로 대신 돌려준다
+  function spotAnimPiece(name) {
+    const loc = spotAnimLocate(name);
+    if (!loc) return null;
+    const im = spotAnimLoadSheet(loc.sheet);
+    if (spotAnimReady(im)) return { im, fi: loc.fi, n: loc.n };
+    const last = _spotAnimLastGood[loc.layer];
+    if (last && spotAnimReady(last.im)) return last;
+    const def = spotAnimDefaultName(name);
+    if (def !== name) {
+      const dl = spotAnimLocate(def);
+      const d = dl && spotAnimLoadSheet(dl.sheet);
+      if (dl && spotAnimReady(d)) return { im: d, fi: dl.fi, n: dl.n };
+    }
+    // 같은 레이어의 다른 시간대 시트라도 로드돼 있으면 그 첫 프레임을 쓴다
+    for (const [sheet, o] of Object.entries(SPOT_ANIM_IMG)) {
+      const d = SPOT_ANIM_SHEET_DEF[sheet];
+      if (d && d.layer === loc.layer && spotAnimReady(o)) return { im: o, fi: 0, n: d.frames.length };
+    }
+    return null;
+  }
+  function drawSpotAnimPiece(p, x, y, alpha) {
+    const fw = p.im.naturalWidth / p.n;
+    const fh = p.im.naturalHeight;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(p.im, p.fi * fw, 0, fw, fh, x, y, fw, fh);
+    ctx.restore();
+  }
+
   function seqIndex(tMs, seq) {
     let total = 0;
     for (const s of seq) total += s[1];
@@ -1716,41 +1850,87 @@ window.ICE_RENDERER = (function () {
   const KIM_FRAMES = ['f1_idle', 'f2_inhale', 'f3_take_out', 'f4_exhale_start', 'f5_smoke_rise', 'f6_smoke_spread', 'f7_smoke_disperse', 'f8_put_back'];
 
   function drawAnimLayer(name, x, y, alpha) {
-    const im = spotAnimImg(name);
-    if (!im || alpha <= 0.001) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(im, x, y);
-    ctx.restore();
+    const p = spotAnimPiece(name);
+    if (!p || alpha <= 0.001) return false;
+    drawSpotAnimPiece(p, x, y, alpha);
+    _spotAnimLastGood[spotAnimLayerKey(name)] = p;
+    return true;
+  }
+  // 크로스페이드용: 요청한 그 프레임의 시트 자체가 로드됐을 때만 그린다 (대체 프레임을 반투명으로 겹치지 않게)
+  function drawAnimLayerExact(name, x, y, alpha) {
+    const loc = spotAnimLocate(name);
+    const im = loc && spotAnimLoadSheet(loc.sheet);
+    if (!loc || !spotAnimReady(im) || alpha <= 0.001) return false;
+    drawSpotAnimPiece({ im, fi: loc.fi, n: loc.n }, x, y, alpha);
+    return true;
+  }
+
+  // 스팟의 레이어 목록. todLayer=true면 시간대별 파일이 따로 있다.
+  function spotAnimLayers(spotId, tod, tMs) {
+    if (spotId === 's3') {
+      const fi = seqIndex(tMs, S3_SEQ);
+      return [
+        { name: 's3_raccoon_' + S3_FRAMES[fi], x: 148, y: 184, todLayer: false },
+        { name: 's3_table_' + tod, x: 122, y: 284, todLayer: true }
+      ];
+    }
+    if (spotId === 's5') {
+      const fi = seqIndex(tMs, S5_SEQ);
+      return [{ name: 's5_rabbit_' + S5_FRAMES[fi], x: 230, y: 228, todLayer: false }];
+    }
+    if (spotId === 's6') {
+      const fi = seqIndex(tMs, S6_SEQ);
+      return [{ name: 's6_fox_' + tod + '_' + S6_FRAMES[fi], x: 0, y: 0, todLayer: true }];
+    }
+    if (spotId === 's11') {
+      const fi = seqIndex(tMs, KIM_SEQ);
+      return [{ name: 's11_kimura_' + tod + '_' + KIM_FRAMES[fi], x: 246, y: 167, todLayer: true }];
+    }
+    if (spotId === 's12') {
+      const fi = seqIndex(tMs, KIM_SEQ);
+      return [{ name: 's12_kimura_' + KIM_FRAMES[fi], x: 240, y: 140, todLayer: false }];
+    }
+    return [];
   }
 
   // tod: 'day' | 'sunset' | 'night'. 시간대별 파일이 없는 레이어는 공용 파일을 쓴다.
   function drawSpotAnimTod(spotId, tod, alpha, tMs) {
     if (alpha <= 0.001) return;
-    if (spotId === 's3') {
-      const fi = seqIndex(tMs, S3_SEQ);
-      drawAnimLayer('s3_raccoon_' + S3_FRAMES[fi], 148, 184, alpha);
-      drawAnimLayer('s3_table_' + tod, 122, 284, alpha);
-    } else if (spotId === 's5') {
-      const fi = seqIndex(tMs, S5_SEQ);
-      drawAnimLayer('s5_rabbit_' + S5_FRAMES[fi], 230, 228, alpha);
-    } else if (spotId === 's6') {
-      const fi = seqIndex(tMs, S6_SEQ);
-      drawAnimLayer('s6_fox_' + tod + '_' + S6_FRAMES[fi], 0, 0, alpha);
-    } else if (spotId === 's11') {
-      const fi = seqIndex(tMs, KIM_SEQ);
-      drawAnimLayer('s11_kimura_' + tod + '_' + KIM_FRAMES[fi], 246, 167, alpha);
-    } else if (spotId === 's12') {
-      const fi = seqIndex(tMs, KIM_SEQ);
-      drawAnimLayer('s12_kimura_' + KIM_FRAMES[fi], 240, 140, alpha);
+    for (const L of spotAnimLayers(spotId, tod, tMs)) drawAnimLayer(L.name, L.x, L.y, alpha);
+  }
+
+  // 시간대 크로스페이드: 새 시간대 프레임이 아직 덜 로드됐으면 기존 시간대를 그대로(불투명도 1) 유지한다.
+  function drawSpotAnimBlend(spotId, todA, todB, t, tMs) {
+    const A = spotAnimLayers(spotId, todA, tMs);
+    const B = spotAnimLayers(spotId, todB, tMs);
+    for (let i = 0; i < A.length; i++) {
+      const la = A[i], lb = B[i];
+      if (!la.todLayer || !lb || la.name === lb.name) {
+        drawAnimLayer(la.name, la.x, la.y, 1);
+        continue;
+      }
+      const aReady = spotAnimReady(spotAnimLoad(la.name));
+      const bReady = spotAnimReady(spotAnimLoad(lb.name));
+      if (aReady && bReady) {
+        drawAnimLayer(la.name, la.x, la.y, 1);
+        drawAnimLayerExact(lb.name, lb.x, lb.y, t);
+      } else if (aReady) {
+        drawAnimLayer(la.name, la.x, la.y, 1);
+      } else if (bReady) {
+        drawAnimLayer(lb.name, lb.x, lb.y, 1);
+      } else {
+        // 둘 다 아직이면 직전 정상 프레임(또는 기본 프레임)을 불투명하게
+        drawAnimLayer(la.name, la.x, la.y, 1);
+      }
     }
   }
 
   function drawSpotAnim(spot, clockSec) {
     if (!spot) return;
     const id = spot.id;
-    if (id !== 's3' && id !== 's5' && id !== 's6' && id !== 's11' && id !== 's12') return;
+    if (!SPOT_ANIM_SHEETS[id]) return;
+    // 지역 진입/전환 후 첫 호출 때 해당 스팟 시트(전 시간대)를 즉시 프리로드
+    preloadSpotAnims(id);
     const tMs = animTime * 1000;
     if (id === 's12') {
       drawSpotAnimTod(id, 'day', 1, tMs);
@@ -1758,8 +1938,7 @@ window.ICE_RENDERER = (function () {
     }
     const bl = timeBlend(clockSec || 0);
     if (bl.t > 0.001 && bl.a !== bl.b) {
-      drawSpotAnimTod(id, bl.a, 1, tMs);
-      drawSpotAnimTod(id, bl.b, bl.t, tMs);
+      drawSpotAnimBlend(id, bl.a, bl.b, bl.t, tMs);
     } else {
       drawSpotAnimTod(id, bl.a, 1, tMs);
     }
@@ -3123,8 +3302,11 @@ window.ICE_RENDERER = (function () {
     ctx.restore();
   }
 
+  // v0.61.7: 스크립트 로드 즉시(= 배경 에셋 로딩과 동시에) 배경 NPC 애니메이션 시트 전체 프리로드 시작
+  try { preloadAllSpotAnims(); } catch (e) {}
+
   return {
-    init, render, triggerShake, spawnParticles, spawnFloatText, triggerSkillBanner, setViewHeight,
+    init, render, triggerShake, preloadSpotAnims, preloadAllSpotAnims, spotAnimPreloadStatus, spawnParticles, spawnFloatText, triggerSkillBanner, setViewHeight,
     TENT_RECT, tentRectFor, holeRectFor, KIMURA_RECT, NPC_RECT, npcRectFor, HOLE_RECT, HUT_RECT, WARMTH_RECT, W,
     get H() { return H; },
     get topPad() { return topPad; },

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   《와와의 얼음낚시》 v0.61.6 로딩 화면 (와와의 모험 로딩 화면 스타일)
-   - 최소 3초 동안 진행 바가 차오르고, bg_title 로드 + 3초 경과 시 0.35초 페이드아웃
+   《와와의 얼음낚시》 v0.61.7 로딩 화면 (와와의 모험 로딩 화면 스타일)
+   - 최소 2초 동안 진행 바가 차오르고, bg_title 로드 + 2초 경과 시 0.35초 페이드아웃
    - 네트워크 지연 시 최대 6초 안전 타임아웃
    - 로딩 중에는 오버레이가 타이틀 버튼 입력을 막는다
    ========================================================================== */
 (function () {
-  const MIN_MS = 3000;
+  const MIN_MS = 2000;
   const MAX_MS = 6000;
   const FADE_MS = 350;
   const el = document.getElementById('iceLoading');
@@ -63,7 +63,15 @@
     'assets/bg_above_spot1.png?v=0.5.1',
     'assets/fish/salmon.png'
   ];
-  for (const id of savedSpotIds()) {
+
+  // v0.61.8: 배경과 함께 배경 NPC 애니메이션 시트(spotanim 9장 + 테이블 3장)도 로딩 화면에서 같이 받는다.
+  // 렌더러가 만든 Image 객체를 그대로 써서 같은 캐시를 공유한다. 진행 완료 판정(titleReady)에는 영향 없음.
+  const savedIds = savedSpotIds();
+  try {
+    const R = window.ICE_RENDERER;
+    if (R && typeof R.preloadAllSpotAnims === 'function') R.preloadAllSpotAnims(savedIds[0]);
+  } catch (e) {}
+  for (const id of savedIds) {
     const u = 'assets/bg_above_' + id + '.png';
     if (!urls.some(x => x.indexOf('bg_above_' + id + '.png') >= 0)) urls.push(u);
   }
@@ -91,7 +99,7 @@
 
   let prog = 0;
   let finished = false;
-  // 페이지 실행(내비게이션) 시작 기준 — 스크립트 로드 지연과 무관하게 실행 직후부터 3초
+  // 페이지 실행(내비게이션) 시작 기준 — 스크립트 로드 지연과 무관하게 실행 직후부터 2초
   const start = 0;
 
   function render() {
@@ -131,7 +139,7 @@
     let target = Math.min(1, elapsed / MIN_MS);
     const ready = titleReady;
     if (!ready) target = Math.min(target, 0.92);
-    // 에셋이 빨리 끝나도 3초는 채워서 보여 준다
+    // 에셋이 빨리 끝나도 2초는 채워서 보여 준다
     prog = Math.max(prog, target);
     if (elapsed >= MIN_MS && ready) prog = 1;
     if (elapsed >= MAX_MS) prog = 1;

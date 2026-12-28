@@ -3972,6 +3972,8 @@ window.ICE_ENGINE = (function () {
         }
         const moved = st.spotId !== sp.id;
         st.spotId = sp.id;
+        // v0.61.8: 지역 진입 시 배경 NPC 애니메이션 시트를 배경과 함께 미리 받는다
+        try { if (R().preloadSpotAnims) R().preloadSpotAnims(sp.id); } catch (e) {}
         resetHoleForSpot(sp);
         screen = 'above';
         // 지역 이동 시 첫 5분 체온 유지 버프 자동 적용 (체온 100% 회복은 텐트 휴식 전용 → 이동 꼼수 방지)
@@ -4001,6 +4003,7 @@ window.ICE_ENGINE = (function () {
         const sp = S().find(x => x.id === targetSpotId);
         if (sp && st.spotId !== sp.id) {
           st.spotId = sp.id;
+          try { if (R().preloadSpotAnims) R().preloadSpotAnims(sp.id); } catch (e) {}
           resetHoleForSpot(sp);
           screen = 'above';
           st.tempBuffSec = B().SURVIVAL.TEMP_BUFF_SEC || 300;
