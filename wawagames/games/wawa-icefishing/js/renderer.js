@@ -1675,12 +1675,9 @@ window.ICE_RENDERER = (function () {
       const dy = -topPad + (viewH - dh) / 2;
       ctx.drawImage(bg, dx, dy, dw, dh);
     } else {
-      const pal = { top: 'rgb(28,54,96)', bot: 'rgb(112,174,218)', nightAmt: 0.55 };
-      drawPixelBands(0, 290, pal.top, pal.bot, 8);
-      drawStars(0.65, 210);
-      drawMountains(285, 0.45, 'glacier');
-      drawPixelBands(285, 255, 'rgb(186,226,246)', 'rgb(120,174,210)', 6);
-      drawWawa(164, 362, 1.0, 0);
+      // v0.61.6: 구식 저해상도 코드 배경 폴백 제거 — 이미지 로드 전에는 단색만
+      ctx.fillStyle = '#0b192c';
+      ctx.fillRect(0, -topPad, W, H);
     }
     drawSnowAndParticles(dt, H, 1);
   }
@@ -1780,11 +1777,9 @@ window.ICE_RENDERER = (function () {
         drawStars(effNight * 0.65, 165);
       }
     } else {
-      drawPixelBands(0, 270, pal.top, pal.bot, 7);
-      drawStars(effNight, 200);
-      drawMountains(270, effNight, spot.theme);
-      drawPixelBands(270, 270, 'rgb(156,216,244)', 'rgb(96,164,214)', 6);
-      drawSpotAtmosphere(spot, H, false);
+      // v0.61.6: 구식 저해상도 코드 배경 폴백 제거 — 이미지 로드 전에는 단색만
+      ctx.fillStyle = '#0b192c';
+      ctx.fillRect(0, -topPad, W, H);
     }
 
     drawSpotAnim(spot, st.clockSec);
@@ -1907,17 +1902,9 @@ window.ICE_RENDERER = (function () {
       drawSpotAtmosphere(spot, H, true);
       drawStars(pal.nightAmt, 108);
     } else {
-      drawPixelBands(0, 128, pal.top, pal.bot, 5);
-      drawStars(pal.nightAmt, 110);
-      drawMountains(128, pal.nightAmt, spot.theme);
-      ctx.fillStyle = pal.nightAmt > 0.6 ? '#7ca4cc' : '#d8f0fc';
-      ctx.fillRect(0, 128, W, 34);
-      ctx.fillStyle = '#92c8e8';
-      ctx.fillRect(0, 160, W, 16);
-      ctx.fillStyle = '#1a4268';
-      ctx.fillRect(156, 158, 48, 20);
-      drawPixelBands(splitY, H - splitY, 'rgb(30,96,148)', 'rgb(10,32,62)', 9);
-      drawSpotAtmosphere(spot, H, true);
+      // v0.61.6: 구식 저해상도 코드 배경 폴백 제거 — 이미지 로드 전에는 단색만
+      ctx.fillStyle = '#0b192c';
+      ctx.fillRect(0, -topPad, W, H);
     }
 
     // 얼음 두께 시각 표시 (10mm -> 100mm)
@@ -2786,10 +2773,9 @@ window.ICE_RENDERER = (function () {
         drawStars(effNight * 0.65, 165);
       }
     } else {
-      drawPixelBands(0, 270, pal.top, pal.bot, 7);
-      drawStars(effNight, 200);
-      drawMountains(270, effNight, spot.theme);
-      drawPixelBands(270, 270, 'rgb(156,216,244)', 'rgb(96,164,214)', 6);
+      // v0.61.6: 구식 저해상도 코드 배경 폴백 제거 — 이미지 로드 전에는 단색만
+      ctx.fillStyle = '#0b192c';
+      ctx.fillRect(0, -topPad, W, H);
     }
 
     drawSpotAnim(spot, st.clockSec);

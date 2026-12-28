@@ -22,6 +22,7 @@ window.ICE_I18N = (function () {
   const DICT = {
     ko: {
       gameTitle: "와와의 얼음낚시",
+      loadMsgs: ["얼음 구멍 뚫는 중...", "미끼 다는 중...", "낚시 준비 완료!"],
       gameSubtitle: "WAWA GAMES STUDIO · 첫 정식 타이틀",
       expeditionTag: "북부 빙하 원정 구역",
       continueGame: "이어하기",
@@ -216,6 +217,7 @@ window.ICE_I18N = (function () {
     },
     en: {
       gameTitle: "Wawa's Ice Fishing",
+      loadMsgs: ["Drilling the ice hole...", "Baiting the hook...", "Ready to fish!"],
       gameSubtitle: "WAWA GAMES STUDIO · Flagship Title",
       expeditionTag: "Northern Glacier Expedition Zone",
       continueGame: "Continue",
@@ -387,6 +389,7 @@ window.ICE_I18N = (function () {
     },
     ja: {
       gameTitle: "ワワの氷釣り",
+      loadMsgs: ["氷に穴をあけてるよ…", "エサをつけているよ…", "釣りの準備OK！"],
       gameSubtitle: "WAWA GAMES STUDIO · 初の正式タイトル",
       expeditionTag: "北部氷河・遠征エリア",
       continueGame: "つづきから",
@@ -1189,5 +1192,5 @@ window.ICE_I18N = (function () {
     kimuraEndingTitle: "🕶 キムラ · エンディングクッキー",
   });
 
-  return { getLang, setLang, t, nameOf, SUPPORTED };
+  return { getLang, setLang, t, nameOf, SUPPORTED, loadMsgs: () => ((DICT[current] || DICT.ko).loadMsgs || DICT.ko.loadMsgs) };
 })();
