@@ -1,0 +1,57 @@
+/* ==========================================================================
+   《와와의 얼음낚시》 낚시 전용 단일 스킬 트리 (개편)
+   - 체력·얼음 깨기 스킬 삭제. 낚시·생존(허기 절감·체온 절감·릴 힘·텐션 안정·반격·판매가·방생 LP) 중심
+   - 액티브 4종: 수중 대기(파이팅 전) 집어·행운 / 파이팅 중 텐션 완화·감기 강화
+   - 액티브는 순수 쿨타임제(체력·허기 소모 0), 등급(레벨) 성장형
+   - 패시브 1/5만 찍어도 다음 노드로 통과 가능 (1/5 pass-through)
+   ========================================================================== */
+window.ICE_SKILLS_DB = [
+  { id:"sk_hunger", branch:1, kind:"passive", maxLv:5, req:null, icon:"heart",
+    name:{ko:"소식가", en:"Light Eater", ja:"小食"},
+    desc:{ko:"낚시 1마리당 허기 소모 -6%~-30%", en:"Hunger cost per catch -6%~-30%", ja:"1匹ごとの空腹消費 -6%~-30%"},
+    vals:[{hung:0.06},{hung:0.12},{hung:0.18},{hung:0.24},{hung:0.30}] },
+  { id:"sk_cold", branch:1, kind:"passive", maxLv:5, req:"sk_hunger", icon:"flame",
+    name:{ko:"추위 버티기", en:"Frost Endurance", ja:"耐寒の心得"},
+    desc:{ko:"체온 감소 -8%~-38%", en:"Body temp drain -8%~-38%", ja:"体温減少 -8%~-38%"},
+    vals:[{cold:0.08},{cold:0.15},{cold:0.22},{cold:0.30},{cold:0.38}] },
+  { id:"sk_lure", branch:1, kind:"active", maxLv:3, req:"sk_cold", cdSec:30, useIn:"wait", icon:"ripple",
+    name:{ko:"★ 집어", en:"★ Chum Call", ja:"★ 寄せ餌"},
+    desc:{ko:"수중 대기 중 사용 · 일정 시간 입질 대기 단축 (등급이 오를수록 효과·지속 증가)", en:"Use while waiting underwater · Shorter bite wait for a while (grows with grade)", ja:"水中待機中に使用 · 一定時間ヒット待ち短縮 (等級で効果・持続UP)"},
+    vals:[{dur:30,fast:0.30},{dur:40,fast:0.40},{dur:50,fast:0.50}] },
+  { id:"sk_reel", branch:1, kind:"passive", maxLv:5, req:"sk_lure", icon:"reel",
+    name:{ko:"릴 감기 힘", en:"Reel Torque", ja:"リール巻力"},
+    desc:{ko:"감기 속도 +8%~+45% · 그로기 감기 +10%~+50%", en:"Reel speed +8%~+45% · Groggy pull +10%~+50%", ja:"巻き速度 +8%~+45% · グロッキー時 +10%~+50%"},
+    vals:[{pull:0.08,grog:0.10},{pull:0.16,grog:0.20},{pull:0.24,grog:0.30},{pull:0.33,grog:0.40},{pull:0.45,grog:0.50}] },
+  { id:"sk_luck", branch:1, kind:"active", maxLv:3, req:"sk_reel", cdSec:40, useIn:"wait", icon:"star",
+    name:{ko:"★ 행운", en:"★ Fortune", ja:"★ 幸運"},
+    desc:{ko:"수중 대기 중 사용 · 일정 시간 대어·희귀 출현 확률 증가 (등급이 오를수록 증가)", en:"Use while waiting underwater · Higher big/rare chance for a while (grows with grade)", ja:"水中待機中に使用 · 一定時間大物・レア出現率UP (等級で上昇)"},
+    vals:[{dur:30,rare:0.60},{dur:40,rare:1.00},{dur:50,rare:1.50}] },
+  { id:"sk_tension", branch:1, kind:"passive", maxLv:5, req:"sk_luck", icon:"shield",
+    name:{ko:"텐션 안정", en:"Steady Tension", ja:"テンション安定"},
+    desc:{ko:"텐션 상승 -6%~-32% · 화난 버티기 페널티 -15%~-55%", en:"Tension rise -6%~-32% · Angry brace penalty -15%~-55%", ja:"張力上昇 -6%~-32% · 怒りペナルティ -15%~-55%"},
+    vals:[{ten:0.06,ang:0.15},{ten:0.12,ang:0.25},{ten:0.18,ang:0.35},{ten:0.25,ang:0.45},{ten:0.32,ang:0.55}] },
+  { id:"sk_release", branch:1, kind:"active", maxLv:3, req:"sk_tension", cdSec:30, useIn:"fight", icon:"cool",
+    name:{ko:"★ 텐션 완화", en:"★ Tension Ease", ja:"★ テンション緩和"},
+    desc:{ko:"파이팅 중 사용 · 즉시 텐션 감소 + 잠시 텐션 상승 정지 (등급이 오를수록 증가)", en:"Use while fighting · Instant tension drop + brief tension freeze (grows with grade)", ja:"ファイト中に使用 · 即時張力減少 + 少しの間上昇停止 (等級で上昇)"},
+    vals:[{drop:40,freeze:1.5},{drop:50,freeze:2.0},{drop:60,freeze:2.5}] },
+  { id:"sk_counter", branch:1, kind:"passive", maxLv:5, req:"sk_release", icon:"counter",
+    name:{ko:"반격 달인", en:"Counter Master", ja:"カウンター達人"},
+    desc:{ko:"좌/우 반격 유예 +0.06~+0.30초 · 그로기 +0.15~+0.75초", en:"Counter window +0.06~+0.30s · Groggy +0.15~+0.75s", ja:"反撃猶予 +0.06~+0.30秒 · グロッキー +0.15~+0.75秒"},
+    vals:[{win:0.06,gdur:0.15},{win:0.12,gdur:0.30},{win:0.18,gdur:0.45},{win:0.24,gdur:0.60},{win:0.30,gdur:0.75}] },
+  { id:"sk_wind", branch:1, kind:"active", maxLv:3, req:"sk_counter", cdSec:25, useIn:"fight", icon:"fist",
+    name:{ko:"★ 감기 강화", en:"★ Power Reel", ja:"★ 巻き強化"},
+    desc:{ko:"파이팅 중 사용 · 순간적으로 강하게 감아 거리를 크게 당기고 물고기를 잠시 제압", en:"Use while fighting · Strong instant reel that pulls hard and briefly subdues the fish", ja:"ファイト中に使用 · 一気に強く巻いて距離を大きく詰め、少しの間制圧"},
+    vals:[{pull:14,grog:0.8},{pull:20,grog:1.2},{pull:26,grog:1.6}] },
+  { id:"sk_gold", branch:1, kind:"passive", maxLv:5, req:"sk_wind", icon:"coin",
+    name:{ko:"황금 손", en:"Golden Touch", ja:"黄金の手"},
+    desc:{ko:"어종 판매가 +6%~+35% · 상점 소모품 -4%~-20%", en:"Fish sell price +6%~+35% · Consumables -4%~-20%", ja:"魚売値 +6%~+35% · 消耗品 -4%~-20%"},
+    vals:[{sell:0.06,disc:0.04},{sell:0.12,disc:0.08},{sell:0.18,disc:0.12},{sell:0.25,disc:0.16},{sell:0.35,disc:0.20}] },
+  { id:"sk_hunter", branch:1, kind:"passive", maxLv:5, req:"sk_gold", icon:"trophy",
+    name:{ko:"대물 사냥꾼", en:"Trophy Hunter", ja:"大物ハンター"},
+    desc:{ko:"대물·희귀·보스 출현 +15%~+90% · EXP +5%~+25%", en:"Rare/Boss spawn +15%~+90% · Catch EXP +5%~+25%", ja:"大物・レア率 +15%~+90% · EXP +5%~+25%"},
+    vals:[{rare:0.15,exp:0.05},{rare:0.30,exp:0.10},{rare:0.48,exp:0.15},{rare:0.68,exp:0.20},{rare:0.90,exp:0.25}] },
+  { id:"sk_release_lp", branch:1, kind:"passive", maxLv:5, req:"sk_hunter", icon:"clover",
+    name:{ko:"행운의 방생", en:"Lucky Release", ja:"幸運の放流"},
+    desc:{ko:"방생 LP +20%~+110%", en:"Release LP +20%~+110%", ja:"放流LP +20%~+110%"},
+    vals:[{lp:0.20},{lp:0.40},{lp:0.62},{lp:0.85},{lp:1.10}] }
+];
