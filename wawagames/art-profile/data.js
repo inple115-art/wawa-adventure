@@ -2364,5 +2364,348 @@ window.WAWA_ART_PROFILE = {
     }
    ]
   }
- ]
+ ],
+ "icefishing": {
+  "title": {
+   "ko": "와와의 얼음낚시 v0.7 마스터",
+   "en": "Wawa's Ice Fishing v0.7 Masters",
+   "ja": "ワワの氷釣り v0.7 マスター"
+  },
+  "lead": {
+   "ko": "《와와의 얼음낚시》 v0.7에서 확정된 마스터 이미지·스프라이트·애니메이션 모음. 기준: 720×1280 (세로 9:16) Cast n Chill 스타일 하이비트 모던 픽셀아트, 고해상도 캔버스 렌더링.",
+   "en": "Confirmed master images, sprites and animations for Wawa's Ice Fishing v0.7. Standard: 720×1280 (portrait 9:16) Cast n Chill-style hi-bit modern pixel art, high-resolution canvas rendering.",
+   "ja": "『ワワの氷釣り』v0.7で確定したマスター画像・スプライト・アニメーション集。基準：720×1280（縦9:16）Cast n Chill風ハイビット・モダンピクセルアート、高解像度キャンバス描画。"
+  },
+  "sections": [
+   {
+    "id": "title",
+    "wide": true,
+    "title": {
+     "ko": "1. 타이틀 / 인트로",
+     "en": "1. Title / Intro",
+     "ja": "1. タイトル / イントロ"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/bg_title_v07_sunset.jpg",
+      "cap": {
+       "ko": "v0.7 노을 타이틀 아트 (기본 타이틀 배경)",
+       "en": "v0.7 sunset title art (default title background)",
+       "ja": "v0.7 夕焼けタイトルアート（基本タイトル背景）"
+      },
+      "pixel": false
+     }
+    ]
+   },
+   {
+    "id": "master",
+    "title": {
+     "ko": "2. 와와 마스터 레퍼런스 (절대치)",
+     "en": "2. Wawa Master References (absolute standard)",
+     "ja": "2. ワワ マスターリファレンス（絶対基準）"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/wawa_v07_master_face_base.png",
+      "cap": {
+       "ko": "와와 영구 마스터 얼굴 · 절대치 (얼굴·하이비트 화풍 고정)",
+       "en": "Wawa permanent master face · absolute standard (locked face & hi-bit style)",
+       "ja": "ワワ永久マスター顔 · 絶対基準（顔・ハイビット画風を固定）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_master_fishing_base.jpg",
+      "cap": {
+       "ko": "v0.7 기본 낚시 포즈 마스터 (마스터 얼굴 + 빨간 파카 + 짧은 팔 + 곧은 다리 + 긴 나무 낚싯대)",
+       "en": "v0.7 default fishing pose master (master face + red parka + short arms + straight legs + long wooden rod)",
+       "ja": "v0.7 基本釣りポーズマスター（マスター顔＋赤いパーカー＋短い腕＋まっすぐな脚＋長い木の釣り竿）"
+      },
+      "pixel": false
+     }
+    ]
+   },
+   {
+    "id": "modular",
+    "title": {
+     "ko": "3. 모듈형 와와 + 8종 낚싯대 (레이어 분리)",
+     "en": "3. Modular Wawa + 8 Rods (separated layers)",
+     "ja": "3. モジュール式ワワ + 釣り竿8種（レイヤー分離）"
+    },
+    "note": {
+     "ko": "와와 바디 레이어와 낚싯대 파트 스프라이트를 분리해 게임에서 합성한다. 낚싯대마다 와와+낚싯대 완성 이미지를 따로 불러오지 않아 로딩이 가볍고 애니메이션·의상 조합이 깔끔하다. 상위 3종(r6~r8) 이펙트는 이미지에 굽지 않고 게임 캔버스 라이브 애니메이션으로 처리.",
+     "en": "The Wawa body layer and rod part sprites are kept separate and composited in-game. No full Wawa+rod image per rod, so loading stays light and animation/outfit combinations stay clean. Effects for the top 3 rods (r6–r8) are live in-game canvas animations, not baked into the images.",
+     "ja": "ワワのボディレイヤーと釣り竿パーツスプライトを分離し、ゲーム内で合成する。竿ごとにワワ＋竿の完成画像を読み込まないため、ロードが軽くアニメ・衣装の組み合わせもすっきり。上位3種（r6〜r8）の演出は画像に焼き込まず、ゲームのキャンバスでライブアニメーションとして処理。"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/wawa_body_empty.png",
+      "cap": {
+       "ko": "빈손 와와 바디 (낚싯대 없는 바디 레이어)",
+       "en": "Empty-handed Wawa body (body layer without rod)",
+       "ja": "手ぶらのワワボディ（竿なしのボディレイヤー）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/wawa_paws_overlay.png",
+      "cap": {
+       "ko": "앞발 오버레이 (낚싯대 위를 덮는 앞발 레이어)",
+       "en": "Front paws overlay (paw layer drawn over the rod)",
+       "ja": "前足オーバーレイ（竿の上に重ねる前足レイヤー）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r1.png",
+      "cap": {
+       "ko": "r1 낚싯대 파트 · 대나무",
+       "en": "r1 rod part · Bamboo",
+       "ja": "r1 釣り竿パーツ · 竹"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r2.png",
+      "cap": {
+       "ko": "r2 낚싯대 파트 · 유리섬유",
+       "en": "r2 rod part · Fiberglass",
+       "ja": "r2 釣り竿パーツ · グラスファイバー"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r3.png",
+      "cap": {
+       "ko": "r3 낚싯대 파트 · 카본",
+       "en": "r3 rod part · Carbon",
+       "ja": "r3 釣り竿パーツ · カーボン"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r4.png",
+      "cap": {
+       "ko": "r4 낚싯대 파트 · 티타늄",
+       "en": "r4 rod part · Titanium",
+       "ja": "r4 釣り竿パーツ · チタン"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r5.png",
+      "cap": {
+       "ko": "r5 낚싯대 파트 · 미스릴",
+       "en": "r5 rod part · Mithril",
+       "ja": "r5 釣り竿パーツ · ミスリル"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r6.png",
+      "cap": {
+       "ko": "r6 낚싯대 파트 · 흑철 · 게임 내 검은 기운 이펙트",
+       "en": "r6 rod part · Black Iron · in-game dark aura effect",
+       "ja": "r6 釣り竿パーツ · 黒鉄 · ゲーム内で黒いオーラ演出"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r7.png",
+      "cap": {
+       "ko": "r7 낚싯대 파트 · 만년한철 · 게임 내 한기 이펙트",
+       "en": "r7 rod part · Eternal Cold Iron · in-game frost mist effect",
+       "ja": "r7 釣り竿パーツ · 万年寒鉄 · ゲーム内で冷気演出"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/rod_part_r8.png",
+      "cap": {
+       "ko": "r8 낚싯대 파트 · 오로라 · 게임 내 은은한 빛 이펙트",
+       "en": "r8 rod part · Aurora · in-game subtle glow effect",
+       "ja": "r8 釣り竿パーツ · オーロラ · ゲーム内でほのかな光演出"
+      },
+      "pixel": true
+     }
+    ]
+   },
+   {
+    "id": "reels",
+    "wide": true,
+    "title": {
+     "ko": "4. 8종 수중 릴 & 버튼 UI",
+     "en": "4. 8 Underwater Reels & Button UI",
+     "ja": "4. 水中リール8種 & ボタンUI"
+    },
+    "note": {
+     "ko": "릴 이름은 낚싯대 이름과 분리된 8단계 구성.",
+     "en": "8-tier reel lineup, with reel names decoupled from rod names.",
+     "ja": "リール名は釣り竿名と切り離した8段階構成。"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/wawa_v07_reels_8_ui_sheet_final.png",
+      "cap": {
+       "ko": "8종 릴 UI 통합 시트 (최종)",
+       "en": "8-reel UI combined sheet (final)",
+       "ja": "リール8種UI統合シート（最終）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl1.jpg",
+      "cap": {
+       "ko": "rl1 입문용 릴 · 나무 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl1 Beginner Reel · wood · reel + up/down/side pull button set",
+       "ja": "rl1 入門用リール · 木 · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl2.jpg",
+      "cap": {
+       "ko": "rl2 초보자 릴 · 구리 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl2 Novice Reel · copper · reel + up/down/side pull button set",
+       "ja": "rl2 初心者リール · 銅 · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl3.jpg",
+      "cap": {
+       "ko": "rl3 메탈 합금 릴 · 실버 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl3 Metal Alloy Reel · silver · reel + up/down/side pull button set",
+       "ja": "rl3 メタル合金リール · シルバー · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl4.jpg",
+      "cap": {
+       "ko": "rl4 티타늄 릴 · 건메탈 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl4 Titanium Reel · gunmetal · reel + up/down/side pull button set",
+       "ja": "rl4 チタンリール · ガンメタル · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl5.jpg",
+      "cap": {
+       "ko": "rl5 흑철 릴 · 흑적 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl5 Black Iron Reel · black & red · reel + up/down/side pull button set",
+       "ja": "rl5 黒鉄リール · 黒赤 · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl6.jpg",
+      "cap": {
+       "ko": "rl6 다이아 릴 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl6 Diamond Reel · reel + up/down/side pull button set",
+       "ja": "rl6 ダイヤリール · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl7.jpg",
+      "cap": {
+       "ko": "rl7 만년한철 릴 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl7 Eternal Cold Iron Reel · reel + up/down/side pull button set",
+       "ja": "rl7 万年寒鉄リール · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/set_rl8.jpg",
+      "cap": {
+       "ko": "rl8 오로라 릴 · 릴 + 상/하/좌우 당기기 버튼 세트",
+       "en": "rl8 Aurora Reel · reel + up/down/side pull button set",
+       "ja": "rl8 オーロラリール · リール＋上下左右引きボタンセット"
+      },
+      "pixel": false
+     }
+    ]
+   },
+   {
+    "id": "landing",
+    "wide": true,
+    "title": {
+     "ko": "5. 3단계 랜딩 애니메이션",
+     "en": "5. 3-Tier Landing Animations",
+     "ja": "5. 3段階ランディングアニメーション"
+    },
+    "note": {
+     "ko": "버티기 구간에는 낚싯대 휘는 소리 \"끼기기긱\". 1단계 일반 6프레임 · 2단계 희귀·대물 팔 안 들고 뒤로 젖힌 채 1초 미세 진동 버티기 · 3단계 보스 팔 안 들고 더 깊게 젖혀 2초 버티기 → 얼음 구멍에서 \"팡\" 물보라 → 반동으로 잠깐 엉덩방아 → 일어나 잡고 → 승리 포즈.",
+     "en": "Rod-bending creak \"creeeak\" during hold segments. Tier 1 normal: 6 frames · Tier 2 rare/big: no raised arms, lean-back hold with micro-vibration for 1s · Tier 3 boss: no raised arms, deeper lean-back hold for 2s → \"bang\" splash from the ice hole → recoil sitting back briefly → stand up to catch → victory pose.",
+     "ja": "踏ん張り区間では竿のしなる音「ギギギギッ」。1段階 通常 6フレーム · 2段階 レア・大物 腕を上げず後ろに反ったまま1秒微振動で踏ん張る · 3段階 ボス 腕を上げずさらに深く反って2秒踏ん張る → 氷穴から「バン」と水しぶき → 反動で一瞬尻もち → 立ち上がってキャッチ → 勝利ポーズ。"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/wawa_v07_landing_6f_sheet_v2.png",
+      "cap": {
+       "ko": "1단계 일반 랜딩 · 6프레임 시트 (v2)",
+       "en": "Tier 1 normal landing · 6-frame sheet (v2)",
+       "ja": "1段階 通常ランディング · 6フレームシート（v2）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_rod_bend_demo.gif",
+      "cap": {
+       "ko": "1단계 일반 랜딩 · 데모 GIF (낚싯대 휨)",
+       "en": "Tier 1 normal landing · demo GIF (rod bend)",
+       "ja": "1段階 通常ランディング · デモGIF（竿のしなり）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_rare_5f_sheet_final.png",
+      "cap": {
+       "ko": "2단계 희귀·대물 랜딩 · 5프레임 시트 (최종, 1초 버티기)",
+       "en": "Tier 2 rare/big landing · 5-frame sheet (final, 1s hold)",
+       "ja": "2段階 レア・大物ランディング · 5フレームシート（最終、1秒踏ん張り）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_rare_final_1s.gif",
+      "cap": {
+       "ko": "2단계 희귀·대물 랜딩 · 데모 GIF (1초 버티기)",
+       "en": "Tier 2 rare/big landing · demo GIF (1s hold)",
+       "ja": "2段階 レア・大物ランディング · デモGIF（1秒踏ん張り）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_boss_5f_preview_v5.png",
+      "cap": {
+       "ko": "3단계 보스 랜딩 · 5프레임 미리보기 v5 (라벨 포함)",
+       "en": "Tier 3 boss landing · 5-frame preview v5 (with labels)",
+       "ja": "3段階 ボスランディング · 5フレームプレビュー v5（ラベル付き）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_boss_5f_sheet_v5.png",
+      "cap": {
+       "ko": "3단계 보스 랜딩 · 5프레임 시트 v5 (2초 버티기 + 팡! 물보라)",
+       "en": "Tier 3 boss landing · 5-frame sheet v5 (2s hold + bang splash)",
+       "ja": "3段階 ボスランディング · 5フレームシート v5（2秒踏ん張り＋バン！水しぶき）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/wawa_v07_landing_boss_rod_bend_demo_v5.gif",
+      "cap": {
+       "ko": "3단계 보스 랜딩 · 데모 GIF v5 (2초 버티기 + 팡! 물보라)",
+       "en": "Tier 3 boss landing · demo GIF v5 (2s hold + bang splash)",
+       "ja": "3段階 ボスランディング · デモGIF v5（2秒踏ん張り＋バン！水しぶき）"
+      },
+      "pixel": false
+     }
+    ]
+   }
+  ]
+ }
 };
