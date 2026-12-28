@@ -525,7 +525,51 @@ window.ICE_ENGINE = (function () {
   }
 
   // ===== 빙판 위 직접 얼음 깨기 (찍기 도구: 위아래 푹푹 / 드릴 도구: 고속 회전 + 얼음가루 / 레이저) =====
-  function strikeIceAbove(mult = 1) {
+  // 곡괭이 계열(찍기 도구 t1~t4, 빙하 브레이커 t8): 탭하면 스윙만 먼저 시작하고,
+  // 데미지·팝업·파편·타격음·구멍 완성은 날이 얼음에 닿는 임팩트 순간에 결산한다.
+  // 오거(t5·t6)·레이저(t7)는 기존처럼 탭 즉시 결산.
+  const STAB_SWING_SEC = 0.36;   // 스윙 전체 길이
+  const STAB_IMPACT_P = 0.36;    // 스윙 진행률 0.36 = 약 130ms 에 임팩트 (renderer.js 와 동일 값)
+  let pendingIceHit = null;      // { mult } 임팩트 대기 중인 찍기
+
+  function beginStabSwing(mult) {
+    if ((screen !== 'above' && screen !== 'ice_break') || modalOpen || st.holeOpen) return;
+    A().ensure();
+    const tool = curTool();
+    // 연타: 아직 임팩트 전인 타격이 있으면 먼저 결산해서 데미지가 씹히지 않게 한다.
+    if (pendingIceHit) resolvePendingIceHit();
+    if (st.holeOpen || (screen !== 'above' && screen !== 'ice_break')) return;
+    iceFx = { mode: 'stab', toolId: tool.id, timer: STAB_SWING_SEC, maxTimer: STAB_SWING_SEC, crit: false };
+    pendingIceHit = { mult: mult || 1 };
+  }
+
+  function resolvePendingIceHit() {
+    if (!pendingIceHit) return;
+    const pend = pendingIceHit;
+    pendingIceHit = null;
+    strikeIceAbove(pend.mult, true);
+    // 마지막 타격으로 구멍이 완성되면 얼음 깨기 화면 → 얼음 위(낚시 준비)로 전환
+    if (st.holeOpen && screen === 'ice_break') {
+      screen = 'above';
+      updateHud();
+    }
+  }
+
+  function updatePendingIceHit() {
+    if (!pendingIceHit) return;
+    if (screen !== 'above' && screen !== 'ice_break') { resolvePendingIceHit(); return; }
+    if (!iceFx || iceFx.mode !== 'stab') { resolvePendingIceHit(); return; }
+    const prog = 1 - Math.max(0, iceFx.timer / iceFx.maxTimer);
+    if (prog >= STAB_IMPACT_P - 1e-6) resolvePendingIceHit();
+  }
+
+  function requestIceStrike(mult = 1) {
+    if ((screen !== 'above' && screen !== 'ice_break') || modalOpen || st.holeOpen) return;
+    if (getToolMode(curTool().id) === 'stab') beginStabSwing(mult);
+    else strikeIceAbove(mult);
+  }
+
+  function strikeIceAbove(mult = 1, keepSwing = false) {
     if ((screen !== 'above' && screen !== 'ice_break') || modalOpen || st.holeOpen) return;
     A().ensure();
     const spot = curSpot();
@@ -539,13 +583,15 @@ window.ICE_ENGINE = (function () {
     const hcx = HR.x + HR.w / 2;
     const hcy = HR.y + HR.h / 2;
 
-    iceFx = {
-      mode,
-      toolId: tool.id,
-      timer: mode === 'drill' ? 0.34 : mode === 'laser' ? 0.30 : 0.55,
-      maxTimer: mode === 'drill' ? 0.34 : mode === 'laser' ? 0.30 : 0.55,
-      crit: false
-    };
+    if (!keepSwing) {
+      iceFx = {
+        mode,
+        toolId: tool.id,
+        timer: mode === 'drill' ? 0.34 : mode === 'laser' ? 0.30 : STAB_SWING_SEC,
+        maxTimer: mode === 'drill' ? 0.34 : mode === 'laser' ? 0.30 : STAB_SWING_SEC,
+        crit: false
+      };
+    }
 
     if (baseDmg <= 0 && !st.smashReady) {
       st.toolDur = Math.max(0, st.toolDur - B().ICE_BREAK.DEFLECT_DUR_COST);
@@ -566,7 +612,8 @@ window.ICE_ENGINE = (function () {
       }
 
       if (mode === 'drill') {
-        A().sfx(isCrit ? 'ice_drill_crit' : 'ice_drill');
+        if (tool.id === 't6') A().sfx(isCrit ? 'ice_eauger_crit' : 'ice_eauger');
+        else A().sfx(isCrit ? 'ice_drill_crit' : 'ice_drill');
         R().triggerShake(isCrit ? 4.5 : 2.5, 0.24);
         R().spawnParticles(hcx, hcy, '#ffffff', isCrit ? 26 : 18, 130, { spray: true, small: true, spread: 22, gravity: 170, shard: true });
         R().spawnParticles(hcx, hcy, '#bae6fd', 10, 105, { spray: true, small: true, spread: 16, gravity: 190, shard: true });
@@ -647,7 +694,7 @@ window.ICE_ENGINE = (function () {
     A().ensure();
     const dist = Math.abs((ib.posX || 0) - 0.5);
     const mult = dist <= 0.08 ? 1.2 : dist <= 0.22 ? 1 : 0.55;
-    strikeIceAbove(mult);
+    requestIceStrike(mult);
     if (st.holeOpen) {
       screen = 'above';
       updateHud();
@@ -1219,6 +1266,7 @@ window.ICE_ENGINE = (function () {
     if (st.luckBuffSec > 0) st.luckBuffSec = Math.max(0, st.luckBuffSec - dt);
     if (st.luckBuffSec <= 0) st.luckRare = 0;
     if (iceFx && iceFx.timer > 0) { iceFx.timer = Math.max(0, iceFx.timer - dt); }
+    updatePendingIceHit();
     for (const k of Object.keys(st.skillCds)) {
       if (st.skillCds[k] > 0) st.skillCds[k] = Math.max(0, st.skillCds[k] - dt);
     }
@@ -4579,7 +4627,7 @@ window.ICE_ENGINE = (function () {
     if (breakIce) breakIce.addEventListener('click', (e) => {
       e.stopPropagation();
       if (screen !== 'above' || !st || st.holeOpen) return;
-      strikeIceAbove();
+      requestIceStrike();
     });
 
     fitStageCanvas();
@@ -4596,12 +4644,12 @@ window.ICE_ENGINE = (function () {
       if (!btn) return;
       const act = btn.dataset.act;
       if (act === 'break_ice') {
-        strikeIceAbove();
+        requestIceStrike();
       } else if (act === 'start_fish') {
         if (boxIsFull()) { showToast(I().t('boxFullBlock'), 2800); return; }
         const lock = fishingLockReason();
         if (st.holeOpen && lock) { showToast(I().t(lock === 'temp' ? 'coldLockIce' : 'hungryLockIce'), 2800); return; }
-        if (st.holeOpen) enterUnderwater(); else strikeIceAbove();
+        if (st.holeOpen) enterUnderwater(); else requestIceStrike();
       } else if (act === 'stop_fish') {
         fight = null;
         stopReelLoops();

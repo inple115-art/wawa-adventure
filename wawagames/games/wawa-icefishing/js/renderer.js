@@ -1319,7 +1319,8 @@ window.ICE_RENDERER = (function () {
       const tipRY = (dx * sHit + dy * cHit) * scale;
       // 임팩트 때 뾰족한 날 끝이 정확히 (cx, cy)에 오도록 피벗을 역산한다.
       const pivot = { x: cx - tipRX, y: cy - tipRY };
-      const T_WIND = 0.12, T_HOLD1 = 0.26, T_APEX = 0.40, T_HOLD2 = 0.48, T_DOWN = 0.58, T_HIT = 0.68, T_STOP = 0.80, T_REBOUND = 0.90;
+      // 임팩트(T_HIT)는 스윙 진행률 0.36 = 약 130ms (engine.js STAB_IMPACT_P 와 동일). 들어올리기 구간을 압축해 빠릿하게.
+      const T_WIND = 0.064, T_HOLD1 = 0.138, T_APEX = 0.212, T_HOLD2 = 0.254, T_DOWN = 0.307, T_HIT = 0.36, T_STOP = 0.60, T_REBOUND = 0.80;
       let angle;
       if (p < T_WIND) {
         const u = easeIO(p / T_WIND);
@@ -1389,24 +1390,26 @@ window.ICE_RENDERER = (function () {
       }
     } else {
       // 포크(t1)·모종삽(t2)·끌(t3): 날은 항상 수직 아래, 위에서 아래로 직선 찍기
+      // 임팩트(S_HIT)는 스윙 진행률 0.36 = 약 130ms (engine.js STAB_IMPACT_P 와 동일).
+      const S_UP = 0.17, S_HIT = 0.36;
       let ty;
-      if (p < 0.22) {
-        const u = easeIO(p / 0.22);
+      if (p < S_UP) {
+        const u = easeIO(p / S_UP);
         ty = cy - 22 - 10 * u;
-      } else if (p < 0.46) {
-        const u = easeInC((p - 0.22) / 0.24);
+      } else if (p < S_HIT) {
+        const u = easeInC((p - S_UP) / (S_HIT - S_UP));
         ty = cy - 32 + 34 * u;
       } else {
-        const u = (p - 0.46) / 0.54;
+        const u = (p - S_HIT) / (1 - S_HIT);
         ty = cy + 2 - Math.sin(Math.min(1, u) * Math.PI) * 8;
       }
       const size = id === 't3' ? 64 : id === 't2' ? 62 : 60;
       drawStrikeToolSprite(id, cx, ty, 0, size);
-      if (p >= 0.44 && p < 0.72) {
-        const u = Math.min(1, (p - 0.44) / 0.28);
+      if (p >= S_HIT && p < S_HIT + 0.28) {
+        const u = Math.min(1, (p - S_HIT) / 0.28);
         drawImpactBurst(cx, cy, u, !!fx.crit);
       }
-      drawIceChips(cx, cy, p, 0.46, ['#e0f2fe', '#ffffff', '#bae6fd'], 6, 22);
+      drawIceChips(cx, cy, p, S_HIT, ['#e0f2fe', '#ffffff', '#bae6fd'], 6, 22);
     }
     ctx.restore();
   }

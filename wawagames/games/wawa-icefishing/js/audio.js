@@ -65,6 +65,63 @@ window.ICE_AUDIO = (function () {
     src.start(now);
   }
 
+  // 전동 얼음 오거(t6): 모터 회전음(사각파+톱니파 윙윙, 회전 떨림) + 밴드패스 노이즈로 얼음 갈리는 치지지직
+  function motorDrill(dur, v, crit) {
+    const c = ensure();
+    if (!c) return;
+    const now = c.currentTime;
+    const base = crit ? 118 : 104;
+    const master = c.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.9, now + 0.025);
+    master.gain.setValueAtTime(0.9, now + dur * 0.72);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    master.connect(c.destination);
+
+    // 모터: 낮은 사각파 + 한 옥타브 위 톱니파, 시동 때 살짝 올라갔다가 부하로 내려감
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.8;
+    lp.connect(master);
+    const mg = c.createGain();
+    mg.gain.value = 0.075 * v;
+    mg.connect(lp);
+    const sq = c.createOscillator(); sq.type = 'square';
+    const sw = c.createOscillator(); sw.type = 'sawtooth';
+    sq.frequency.setValueAtTime(base * 0.7, now);
+    sq.frequency.linearRampToValueAtTime(base, now + 0.06);
+    sq.frequency.linearRampToValueAtTime(base * 0.9, now + dur);
+    sw.frequency.setValueAtTime(base * 1.4, now);
+    sw.frequency.linearRampToValueAtTime(base * 2.0, now + 0.06);
+    sw.frequency.linearRampToValueAtTime(base * 1.8, now + dur);
+    // 회전 떨림 (모터 톱니 느낌)
+    const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.value = crit ? 46 : 38;
+    const lfoG = c.createGain(); lfoG.gain.value = 9;
+    lfo.connect(lfoG); lfoG.connect(sq.frequency);
+    const swG = c.createGain(); swG.gain.value = 0.45;
+    sq.connect(mg); sw.connect(swG); swG.connect(mg);
+    sq.start(now); sw.start(now); lfo.start(now);
+    sq.stop(now + dur + 0.02); sw.stop(now + dur + 0.02); lfo.stop(now + dur + 0.02);
+
+    // 얼음 갈리는 소리: 밴드패스 노이즈 + 빠른 진폭 떨림
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = crit ? 3200 : 2700; bp.Q.value = 1.1;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.linearRampToValueAtTime((crit ? 0.13 : 0.10) * v, now + 0.03);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    const trem = c.createOscillator(); trem.type = 'sine'; trem.frequency.value = 23;
+    const tremG = c.createGain(); tremG.gain.value = (crit ? 0.045 : 0.035) * v;
+    trem.connect(tremG); tremG.connect(ng.gain);
+    src.connect(bp); bp.connect(hp); hp.connect(ng); ng.connect(master);
+    src.start(now); trem.start(now);
+    trem.stop(now + dur + 0.02);
+  }
+
   const BGM_PATTERNS = {
     title: {
       tempoMs: 260,
@@ -359,6 +416,13 @@ window.ICE_AUDIO = (function () {
         tone(1180, 0.12, 'triangle', 0.15 * v, 0.12, 1560);
         break;
       }
+      case 'ice_eauger':
+        motorDrill(0.34, v, false);
+        break;
+      case 'ice_eauger_crit':
+        motorDrill(0.40, v, true);
+        tone(1180, 0.10, 'triangle', 0.08 * v, 0.12, 1500);
+        break;
       case 'ice_laser': {
         // 레이저 커터: 치이이익~ 고출력 열선 빔 + 얼음 증발음
         noise(0.24, 0.22 * v, 2800);
