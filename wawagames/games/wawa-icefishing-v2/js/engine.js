@@ -2553,7 +2553,7 @@ window.ICE_ENGINE = (function () {
         reelCrankPhase = 0;
       }
     }
-    drawReelSpool(dir, dt, reelN);
+    // 스풀(감긴 줄) 애니메이션 제거: 원래 릴 이미지의 줄 모습 그대로 고정 (손잡이 회전은 유지)
     if (visible) reelCrankRaf = requestAnimationFrame(reelCrankLoop);
     else reelCrankLast = 0;
   }

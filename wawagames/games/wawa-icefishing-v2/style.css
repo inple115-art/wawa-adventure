@@ -3203,21 +3203,21 @@ button.v07-gear-seg {
 .aqua-full .aqua-side { display: flex; gap: 8px; }
 .aqua-full .aqua-side .px-btn { flex: 1 1 0; }
 
-/* ===== v0.7 공용 모달 스타일: 새 HUD와 어울리는 차분한 색, 깔끔한 테두리, Jua ===== */
+/* ===== v0.7 공용 모달 스타일: 새 HUD와 어울리는 원래 갈색 팔레트, 깔끔한 테두리, Jua ===== */
 .modal-box {
   font-family: "Jua", "Gothic A1", "Noto Sans KR", "Noto Sans JP", sans-serif;
-  background: #243140;
+  background: #2b1d14;
   border: 2px solid #1b120c;
-  box-shadow: 0 0 0 1px #6f7f8f, 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px #6a4327, 0 6px 18px rgba(0, 0, 0, 0.45);
   border-radius: 0;
-  color: #eef3f7;
+  color: #fbe7bf;
 }
 .modal-box .m-head { border-bottom: 1px solid rgba(201, 163, 106, 0.45); }
 .modal-box .m-head h3 { color: #fbe7bf; font-weight: 400; }
 .modal-box .px-btn {
   font-family: inherit; font-weight: 400;
   color: #f3efe6;
-  background: #3b4a5a;
+  background: #6a4327;
   border: 2px solid #1b120c;
   border-radius: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(0, 0, 0, 0.35);
@@ -3228,15 +3228,15 @@ button.v07-gear-seg {
 .modal-box .m-head .px-btn.sm { min-width: 32px; }
 .modal-box .tab-btn {
   font-family: inherit; font-weight: 400;
-  background: #2f3d4c; color: #dbe4ec;
+  background: #3d281b; color: #fbe7bf;
   border: 1px solid #1b120c; border-radius: 0;
   box-shadow: none;
 }
 .modal-box .tab-btn.on { background: #c9a36a; color: #1b120c; }
-.modal-box, .modal-box * { scrollbar-width: thin; scrollbar-color: #8a9bab #1b2530; }
+.modal-box, .modal-box * { scrollbar-width: thin; scrollbar-color: #9a6a3c #2a1a10; }
 .modal-box ::-webkit-scrollbar { width: 8px; }
-.modal-box ::-webkit-scrollbar-track { background: #1b2530; }
-.modal-box ::-webkit-scrollbar-thumb { background: #8a9bab; border: 2px solid #1b2530; }
+.modal-box ::-webkit-scrollbar-track { background: #2a1a10; }
+.modal-box ::-webkit-scrollbar-thumb { background: #9a6a3c; border: 2px solid #2a1a10; }
 
 /* 상점 · 캐릭터 · 스킬 · 도감 내부 */
 .modal-box .shop-row, .modal-box .shop-card, .modal-box .shop-item,
@@ -3244,13 +3244,13 @@ button.v07-gear-seg {
 .modal-box .shop-detail-card, .modal-box .sk-node, .modal-box .sk-detail, .modal-box .sk-tip,
 .modal-box .dex-card, .modal-box .dex-slot, .modal-box .dex-detail-card, .modal-box .dex-info-cell,
 .modal-box .quest-card, .modal-box .catch-card {
-  background: #2c3a49;
-  border: 1px solid #4d5f70;
+  background: #1a120c;
+  border: 1px solid #6a4327;
   border-radius: 0;
   box-shadow: none;
-  color: #eef3f7;
+  color: #fbe7bf;
 }
-.modal-box .sk-node.locked, .modal-box .dex-card.unk, .modal-box .dex-slot.unk { background: #222d39; }
+.modal-box .sk-node.locked, .modal-box .dex-card.unk, .modal-box .dex-slot.unk { background: #140e0a; }
 
 /* 상단 HUD 알약: 글씨·숫자·아이콘·구분점을 같은 세로 중앙선에 */
 .v07-pill, .v07-dexbtn, .v07-gear-seg, .v07-boxbtn { align-items: center; }
@@ -3263,3 +3263,16 @@ button.v07-gear-seg {
 .v07-pill svg, .v07-pill img.eq, .v07-dexbtn svg, .v07-boxbtn svg { align-self: center; display: block; }
 .v07-pill { gap: calc(8 * var(--px)); }
 .v07-gear-seg { gap: calc(8 * var(--px)); }
+
+/* 상점 · 장비 아이템 칸: 스탯 칸과 같은 배경, 장착 중은 테두리로만 구분 */
+.modal-box .shop-slot, .modal-box .inv-slot { background: #1a120c; color: #fbe7bf; }
+.modal-box .shop-slot.owned, .modal-box .inv-slot.owned { background: #1a120c; }
+
+/* b4: 릴 + 양쪽 버튼 1.25배, 버튼 세로 중앙 = 릴 몸통 보이는 세로 중앙, 릴 아래 ~ 하단 메뉴 간격 확보 */
+.reel-body img, #imgReelBody { width: calc(172.5 * var(--px, 1px)); height: calc(126.25 * var(--px, 1px)); }
+.reel-body, .reel-rig.fighting .reel-body { width: calc(172.5 * var(--px, 1px)); height: calc(126.25 * var(--px, 1px)); }
+.reel-side-btn { width: calc(52.5 * var(--px, 1px)); height: calc(140 * var(--px, 1px)); bottom: calc(-11 * var(--px, 1px)); }
+.reel-raise-btn { left: calc(50% - 149 * var(--px, 1px)); right: auto; }
+.reel-drop-btn { left: calc(50% + 96.5 * var(--px, 1px)); right: auto; }
+.reel-rig, .reel-rig.fighting { bottom: calc(132 * var(--px, 1px)); /* after_fishing(183 이전 167) 기준 35px 아래로 */ }
+.reel-pull-btn { bottom: calc(101 * var(--px, 1px)); }
