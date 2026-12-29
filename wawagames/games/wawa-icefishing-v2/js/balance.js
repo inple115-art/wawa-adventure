@@ -116,8 +116,8 @@ window.ICE_BALANCE = {
     GOLD_MIN: 1.50,             // 금관 (대어)
     GOLD_MAX: 1.85,
     GOLD_CHANCE: 0.10,
-    GOLD_VALUE_MULT: 2.60,
-    GOLD_EXP_MULT: 2.20
+    GOLD_VALUE_MULT: 1.50,
+    GOLD_EXP_MULT: 1.50
   },
 
   // 5-1. 럭키포인트(피버) 방생 획득량 (겹치면 더 높은 쪽 적용, 최대 100)

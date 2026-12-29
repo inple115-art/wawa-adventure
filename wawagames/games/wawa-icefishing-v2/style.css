@@ -1414,7 +1414,7 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 }
 
 /* 포획 성공: 이름 앞에 반짝이는 금관, 이름 옆 등급, 오른쪽 아래 New/record */
-.catch-stage { position: relative; }
+.catch-stage { position: relative; width: 100%; }
 .catch-crown {
   position: relative;
   filter: drop-shadow(0 0 0 #a16207);
@@ -3273,3 +3273,8 @@ button.v07-gear-seg {
 .reel-pull-btn { bottom: calc(101 * var(--px, 1px)); }
 /* b4: 낚시 중지 버튼 가로 폭 약 22% 확대 (오른쪽 끝은 일시정지 옆 고정, 글자 가운데) */
 .v07-stop { min-width: calc(127 * var(--px, 1px)); justify-content: center; text-align: center; }
+
+/* 아주 좁은 화면: 폭이 넓은 물고기와도 겹치지 않도록 오른쪽 아래 여백으로 조금 이동 */
+@media (max-width: 360px) {
+  .catch-mark { right: 6px; bottom: -6px; }
+}
