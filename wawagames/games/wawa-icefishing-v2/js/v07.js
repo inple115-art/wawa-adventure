@@ -7,7 +7,7 @@
    ========================================================================== */
 window.ICE_V07 = (function () {
   const BASE = 'assets/v07/';
-  const V = '?v=2.0.0';
+  const V = '?v=2.1.0';
   function load(src) { const im = new Image(); im.src = BASE + src + V; return im; }
   const ok = (im) => !!(im && im.complete && im.naturalWidth);
 

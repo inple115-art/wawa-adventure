@@ -2705,6 +2705,42 @@ window.WAWA_ART_PROFILE = {
       "pixel": false
      }
     ]
+   },
+   {
+    "title": {
+     "ko": "월드맵 · 구름 해금 · 신규 냉수 16어종 (v0.7 확정)",
+     "en": "World Map · Cloud Fog · 16 New Cold-Water Fish (v0.7 Final)",
+     "ja": "ワールドマップ · 雲解放 · 新規冷水16魚種（v0.7確定）"
+    },
+    "items": [
+     {
+      "src": "assets/icefishing/worldmap_v07_final4_labeled.png",
+      "cap": {
+       "ko": "확정 10지역 월드맵 final4 (2:3, 항상 낮, 연결선 없음)",
+       "en": "Confirmed 10-area world map final4 (2:3, always daytime, no lines)",
+       "ja": "確定10エリアワールドマップ final4（2:3・常時昼・接続線なし）"
+      },
+      "pixel": true
+     },
+     {
+      "src": "assets/icefishing/worldmap_v07_fog_stage5.png",
+      "cap": {
+       "ko": "월드맵 구름 해금 연출 예시 (1~5 해금 / 6~10 이음새 없는 겹구름)",
+       "en": "World map cloud fog example (1-5 unlocked / 6-10 seamless cloud bank)",
+       "ja": "ワールドマップ雲解放の例（1〜5解放 / 6〜10継ぎ目なし雲）"
+      },
+      "pixel": false
+     },
+     {
+      "src": "assets/icefishing/v07_new_fish_16_sheet.png",
+      "cap": {
+       "ko": "신규 냉수·얼음낚시 16어종 시트 (타이거 머스키·흰철갑상어 붉은 눈 보스 포함)",
+       "en": "16 new cold-water ice-fishing species sheet (incl. red-eyed Tiger Muskie & White Sturgeon bosses)",
+       "ja": "新規冷水・氷釣り16魚種シート（赤い目ボス含む）"
+      },
+      "pixel": true
+     }
+    ]
    }
   ]
  }

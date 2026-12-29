@@ -37,10 +37,10 @@ window.ICE_RENDERER = (function () {
   const ABOVE_TENT_POS = {
     s1: { x: 35, y: 300 }, s2: { x: 35, y: 300 }, s3: { x: 35, y: 300 }, s4: { x: 35, y: 300 },
     s5: { x: 35, y: 300 }, s6: { x: 35, y: 300 }, s7: { x: 35, y: 300 }, s8: { x: 35, y: 300 },
-    s9: { x: 35, y: 300 }, s10: { x: 35, y: 300 }, s11: { x: 35, y: 300 }, s12: { x: 35, y: 300 }
+    s9: { x: 35, y: 300 }, s10: { x: 35, y: 300 }
   };
   // 11·12지역 텐트만 10% 크게 (112 -> 123). 아래 중앙 기준으로 키워 바닥이 뜨지 않게 좌상단 보정.
-  const TENT_BIG = { s11: 1.1, s12: 1.1 };
+  const TENT_BIG = { s9: 1.1, s10: 1.1 };
   function tentRectFor(spot) {
     const p = (spot && ABOVE_TENT_POS[spot.id]) || TENT_RECT;
     const k = (spot && TENT_BIG[spot.id]) || 1;
@@ -76,7 +76,7 @@ window.ICE_RENDERER = (function () {
   // 배경 자체에 NPC·민가·쪽지가 그려진 지역은 중복 스프라이트를 겹치지 않고 말풍선만 표시한다.
   const BAKED_NPC_SPOTS = { s2: true, s3: true, s4: true, s5: true, s6: true, s7: true, s8: true, s9: true, s10: true };
   function isSingleLightSpot(spot) {
-    return !!(spot && spot.id === 's12');
+    return !!(spot && spot.id === 's10');
   }
   function npcRectFor(spot) {
     const p = (spot && NPC_POS[spot.id]) || NPC_RECT;
@@ -1488,9 +1488,9 @@ window.ICE_RENDERER = (function () {
   function timeVariants(spot, img) {
     const key = spotKeyOf(spot);
     // 12지역(얼음 동굴)은 낮/노을/밤 전환 없이 단일 조명 고정
-    if (key === 's12') return null;
+    if (key === 's10') return null;
     // 1~11지역은 0px 정렬된 전용 낮/노을/밤 에셋을 직접 사용 (이중 틴트 없음)
-    if (/^s([1-9]|1[01])$/.test(key) && window.ICE_ASSETS) {
+    if (/^s([1-9])$/.test(key) && window.ICE_ASSETS) {
       const sunImg = window.ICE_ASSETS.getScene('bg_above_' + key + '_sunset');
       const ngtImg = window.ICE_ASSETS.getScene('bg_above_' + key + '_night');
       const pack = {
@@ -1611,11 +1611,7 @@ window.ICE_RENDERER = (function () {
   // v0.61.8: 배경 NPC 애니메이션은 개별 프레임 PNG 대신 가로 1장짜리 스프라이트 시트에서 잘라 그린다.
   // 시트 9장 + 정적 테이블 3장 = 12장만 받으면 전 스팟·전 시간대 프레임이 모두 준비된다.
   const SPOT_ANIM_SHEETS = {
-    s3: ['s3_raccoon_sheet', 's3_table_day', 's3_table_sunset', 's3_table_night'],
-    s5: ['s5_rabbit_sheet'],
-    s6: ['s6_fox_day_sheet', 's6_fox_sunset_sheet', 's6_fox_night_sheet'],
-    s11: ['s11_kimura_day_sheet', 's11_kimura_sunset_sheet', 's11_kimura_night_sheet'],
-    s12: ['s12_kimura_sheet']
+    s3: ['s3_raccoon_sheet']
   };
   const SPOT_ANIM_SHEET_DEF = {
     s3_raccoon_sheet: { layer: 's3_raccoon', frames: ['f1_raise', 'f2_hit', 'f3_rebound', 'f4_wipe_start', 'f5_wipe_sweat', 'f6_rest'] },
@@ -1850,7 +1846,7 @@ window.ICE_RENDERER = (function () {
     // 지역 진입/전환 후 첫 호출 때 해당 스팟 시트(전 시간대)를 즉시 프리로드
     preloadSpotAnims(id);
     const tMs = animTime * 1000;
-    if (id === 's12') {
+    if (id === 's10') {
       drawSpotAnimTod(id, 'day', 1, tMs);
       return;
     }

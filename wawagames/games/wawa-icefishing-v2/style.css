@@ -2256,3 +2256,127 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
     0 2px 0 rgba(16, 8, 4, 0.55);
   opacity: 1;
 }
+
+
+/* ===== v0.7 2:3 World Map + Seamless 10-Stage Cloud Fog + HUD Quest Tracker ===== */
+.hud-quest-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; margin-top: 3px; padding: 3px 8px;
+  background: rgba(20, 14, 10, 0.84);
+  border: 1.5px solid #c99244;
+  color: #fdecc8; font-size: 10.5px; font-weight: 700; text-align: left;
+  cursor: pointer; border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.hud-quest-bar:hover { border-color: #fde047; }
+.hud-quest-bar.ready {
+  background: rgba(34, 72, 34, 0.92);
+  border-color: #86efac; color: #f0fdf4;
+  animation: hudQuestPulse 1.4s ease-in-out infinite;
+}
+.hud-quest-bar .hq-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.hud-quest-bar .hq-prog { flex: 0 0 auto; color: #fde047; font-weight: 900; }
+@keyframes hudQuestPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(134, 239, 172, 0); }
+  50% { box-shadow: 0 0 8px rgba(134, 239, 172, 0.65); }
+}
+
+.map-unlock-banner {
+  background: #172536; border: 1.5px solid #38bdf8; color: #e0f2fe;
+  padding: 5px 8px; font-size: 11px; font-weight: 700; margin-bottom: 6px;
+  border-radius: 3px; line-height: 1.35;
+}
+.world-map-board.v07-map {
+  position: relative;
+  width: 100%;
+  max-width: 310px;
+  margin: 0 auto 8px;
+  flex: 0 0 auto;
+  box-sizing: content-box;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  background: #1b3d64;
+  border: 3px solid var(--outline);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(186, 230, 253, 0.22), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.world-map-board.v07-map .wm-base-img,
+.world-map-board.v07-map .wm-fog-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: fill; pointer-events: none; user-select: none;
+  image-rendering: auto;
+}
+.world-map-board.v07-map .wm-fog-img.static { z-index: 2; }
+.world-map-board.v07-map .wm-fog-img.reveal {
+  z-index: 3;
+  animation: wmCloudReveal 2.3s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+}
+@keyframes wmCloudReveal {
+  0%   { opacity: 1; transform: translate(0px, 0px) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx, -48px), var(--dy, -18px)) scale(1.12); }
+}
+
+.world-map-board.v07-map .v07-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  display: inline-flex; align-items: center; gap: 3px;
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  white-space: nowrap;
+}
+.world-map-board.v07-map .v07-pin.side-left {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + 10px), -50%);
+}
+.world-map-board.v07-map .v07-pin.side-right {
+  flex-direction: row;
+  transform: translate(-10px, -50%);
+}
+.world-map-board.v07-map .v07-pin.newly-revealed {
+  opacity: 0;
+  animation: wmPinFadeIn 0.65s ease-out 1.45s forwards;
+}
+@keyframes wmPinFadeIn {
+  from { opacity: 0; filter: brightness(1.5); }
+  to   { opacity: 1; filter: brightness(1); }
+}
+.world-map-board.v07-map .v07-pin-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #f59e0b; color: #1b120c;
+  border: 2px solid #1b120c;
+  font-size: 10px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  flex: 0 0 auto;
+}
+.world-map-board.v07-map .v07-pin-lbl {
+  background: rgba(15, 25, 42, 0.92);
+  color: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 1px 6px;
+  font-size: 9.5px; font-weight: 800; line-height: 1.3;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.world-map-board.v07-map .v07-pin.cur .v07-pin-num {
+  background: #38bdf8; color: #082f49;
+}
+.world-map-board.v07-map .v07-pin.sel .v07-pin-num {
+  box-shadow: 0 0 0 2px #fde047, 0 0 8px rgba(250, 204, 21, 0.9);
+}
+.world-map-board.v07-map .v07-pin.sel .v07-pin-lbl {
+  border-color: #fde047; color: #fef08a;
+}
+.world-map-board.v07-map .v07-pin .q-bang {
+  position: static; margin-left: 1px;
+  background: #facc15; color: #1b120c;
+  font-size: 9px; font-weight: 900; padding: 0 3px;
+  border: 1.5px solid #1b120c; border-radius: 3px;
+}
+.q-card.locked-step { opacity: 0.55; }
+.q-boss-badge {
+  display: inline-block; background: #7f1d1d; color: #fecaca;
+  border: 1px solid #ef4444; font-size: 9.5px; font-weight: 800;
+  padding: 0 4px; border-radius: 3px; margin-right: 4px;
+}

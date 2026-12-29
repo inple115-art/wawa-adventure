@@ -1,44 +1,38 @@
 /* ==========================================================================
-   《와와의 얼음낚시》 12개 낚시 포인트 DB (북부 빙하 원정 구역, v0.3)
-   - 가로 탑다운 월드맵 좌표(물길 연속 1~11 + 동굴 별도 분리 12)
-   - 지역별 고정 텐트 단계: 1~2 T1, 3~4 T2, 5~6 T3, 7~8 T4, 9~10 T5, 11~12 T6
-   - 3지역은 입장 후 너구리 텐트(T2) 업그레이드 제안, 5·7·9·11지역은 너구리 입장 차단(이전 짝수 보스 증표+골드)
+   《와와의 얼음낚시》 v0.7 10개 낚시 포인트 DB (확정 월드맵 final4 기준)
+   - 2:3 세로 월드맵 좌표 (worldmap_final4_pins.json), 연결선 없음, 항상 낮
+   - 해금 규칙: 각 지역 3단계 퀘스트(마지막 보스 처치 퀘스트) 완료 보고 시 다음 지역 해금
+   - 텐트 단계는 추위 방어·아이스박스 용량용(지역 입장 차단 없음)
    ========================================================================== */
 window.ICE_SPOTS_DB = [
-  { id:"s1", order:1, reqLv:1, tempC:-5, reqTent:1, mm:32, def:1, mapX:40.4, mapY:82.7, npcId:"bear", hasKimura:false, theme:"pier",
-    name:{ko:"낚시 가게 앞 나루터", en:"Tackle Shop Pier", ja:"釣具屋前の船着場"},
-    desc:{ko:"곰아저씨 낚시 가게 바로 앞 잔잔한 나루터 빙판. 첫 포크로 얼음낚시를 시작하는 입문 거점.", en:"Calm frozen pier right outside Bear's tackle shop. The starting base for ice fishing.", ja:"クマおじさんの釣具屋すぐ前の穏やかな船着場。氷上釣りを始める最初の拠点。"} },
-  { id:"s2", order:2, reqLv:4, tempC:-6, reqTent:1, mm:66, def:2, mapX:58.6, mapY:88.9, npcId:"penguin", hasKimura:false, theme:"lake",
-    name:{ko:"햇살 호수가", en:"Sunlit Lakeshore", ja:"日差し湖畔"},
-    desc:{ko:"겨울 햇살이 반짝이는 얕은 호수가. 펭귄과 구멍 뚫기 연습을 하고 보스 증표로 다음 텐트를 준비하자.", en:"Sunlit frozen shore with Penguin. Catch the stage boss to earn the token for T2 camp.", ja:"冬の陽が輝く湖畔。ペンギンと穴掘りを練習し、ボス証で次のテントを準備しよう。"} },
-  { id:"s3", order:3, reqLv:8, tempC:-9, reqTent:2, mm:58, def:3, mapX:47.4, mapY:69.3, npcId:"raccoon", hasKimura:false, theme:"weeds",
+  { id:"s1", order:1, reqLv:1, tempC:-5, reqTent:1, mm:32, def:1, mapX:24.0, mapY:90.0, labelSide:"right", npcId:"bear", hasKimura:false, theme:"pier",
+    name:{ko:"낚시가게 낚시터", en:"Tackle Shop Pier", ja:"釣具屋の釣り場"},
+    desc:{ko:"곰아저씨 낚시가게 앞 잔잔한 얼음 낚시터. 와와가 겨울 얼음낚시를 시작하는 출발점.", en:"Calm frozen fishing pier outside Bear's tackle shop. Where Wawa begins winter ice fishing.", ja:"クマおじさんの釣具屋前の穏やかな氷上釣り場。ワワが冬の氷釣りを始める出発点。"} },
+  { id:"s2", order:2, reqLv:4, tempC:-7, reqTent:1, mm:56, def:2, mapX:85.9, mapY:83.0, labelSide:"left", npcId:"penguin", hasKimura:false, theme:"pond",
+    name:{ko:"소류지", en:"Small Pond", ja:"小溜池"},
+    desc:{ko:"산기슭 오른편의 아담한 얼음 소류지. 펭귄과 어울리며 낚시 감각을 익히는 조용한 연못.", en:"A cozy frozen pond tucked on the lower-right slope. Great for honing your fishing rhythm with Penguin.", ja:"山の麓の右手にある小さな凍った溜池。ペンギンと釣りの感覚を磨く穏やかな池。"} },
+  { id:"s3", order:3, reqLv:8, tempC:-10, reqTent:2, mm:72, def:3, mapX:35.0, mapY:68.0, labelSide:"right", npcId:"raccoon", hasKimura:false, theme:"weeds",
     name:{ko:"얼어붙은 수초지대", en:"Frozen Weed Bed", ja:"凍った水草帯"},
-    desc:{ko:"서리 낀 수초 사이 너구리 공방이 자리한 포인트. 본격적으로 추워지니 T2 텐트와 돌판 모닥불을 갖추자.", en:"Frosty reed marsh beside Raccoon's workshop. Upgrade to T2 camp & stone campfire to endure the chill.", ja:"霜の降りた水草とタヌキ工房のポイント。本格的に冷えるのでT2テントと石板焚き火を整えよう。"} },
-  { id:"s4", order:4, reqLv:12, tempC:-11, reqTent:2, mm:107, def:3, mapX:52.9, mapY:48, npcId:"otter", hasKimura:false, theme:"center",
-    name:{ko:"저수지 중앙", en:"Reservoir Center", ja:"貯水池の中央"},
-    desc:{ko:"탁 트인 저수지 한가운데. 수달 할머니가 음식과 방생(LP)의 지혜를 전해 준다.", en:"Wide open center of the frozen reservoir, where Grandma Otter shares stew tips and release wisdom.", ja:"見晴らしの良い貯水池の中央。カワウソおばあちゃんが料理と放流(LP)の知恵を教えてくれる。"} },
-  { id:"s5", order:5, reqLv:16, tempC:-14, reqTent:3, mm:132, def:6, mapX:24.4, mapY:50, npcId:"rabbit", hasKimura:false, theme:"rock",
+    desc:{ko:"갈대와 수초가 얼어붙은 호수 가장자리. 너구리가 산에서 퍼지는 이상 현상 이야기를 들려준다.", en:"Frosted reed edge of the basin where Raccoon shares word of a strange anomaly spreading from the mountain.", ja:"葦と水草が凍りついた湖畔。タヌキから山で起きている異変の話を聞くポイント。"} },
+  { id:"s4", order:4, reqLv:12, tempC:-12, reqTent:2, mm:96, def:5, mapX:48.0, mapY:79.0, labelSide:"right", npcId:"otter", hasKimura:false, theme:"reservoir",
+    name:{ko:"저수지", en:"Reservoir", ja:"貯水池"},
+    desc:{ko:"탁 트인 얼음 저수지 본류. 낚시를 이어 가다 보면 물길 위로 이어지는 수상한 증표가 발견된다.", en:"Wide open frozen reservoir. Fishing these waters uncovers a suspicious token pointing upstream.", ja:"見晴らしの良い氷の貯水池。釣りを進めるうちに川上へ続く怪しい証が見つかる。"} },
+  { id:"s5", order:5, reqLv:17, tempC:-15, reqTent:3, mm:118, def:8, mapX:44.0, mapY:54.0, labelSide:"right", npcId:"rabbit", hasKimura:false, theme:"river",
+    name:{ko:"굽이 얼음강", en:"Winding Ice River", ja:"蛇行する氷の川"},
+    desc:{ko:"저수지와 계곡을 잇는 S자 굽이 얼음강. 붉은 눈 물고기의 흔적을 따라 상류로 올라가는 길목.", en:"S-curved frozen river linking the reservoir and valley. Follow traces of red-eyed fish upstream.", ja:"貯水池と渓谷を結ぶS字の氷の川。赤い目の魚の痕跡を辿って上流へ向かう道筋。"} },
+  { id:"s6", order:6, reqLv:22, tempC:-18, reqTent:3, mm:136, def:11, mapX:28.9, mapY:36.0, labelSide:"right", npcId:"fox", hasKimura:false, theme:"valley",
     name:{ko:"바위 계곡", en:"Rocky Valley", ja:"岩の渓谷"},
-    desc:{ko:"눈 덮인 바위 절벽이 물길을 감싼 계곡. 바위 계곡 토끼가 따뜻한 보온병을 들고 반겨 준다.", en:"Snow-dusted granite valley walls flanking the frozen stream, where a friendly mountain rabbit fishes.", ja:"雪化粧の岩壁が水路を囲む渓谷。親切なウサギの釣り人が迎えてくれる。"} },
-  { id:"s6", order:6, reqLv:21, tempC:-16, reqTent:3, mm:107, def:9, mapX:25.1, mapY:34.3, npcId:"fox", hasKimura:false, theme:"cliff",
-    name:{ko:"붉은 바위 계곡", en:"Red Rock Valley", ja:"赤い岩の渓谷"},
-    desc:{ko:"고드름이 드리운 가파른 붉은 암벽 협곡. 붉은 여우 누님이 산책하며 대물과 희귀 어종의 자취를 쫓고 있다.", en:"Steep crimson-cliff gorge draped in icicles where Red Fox Sis strolls while tracking trophy and rare catches.", ja:"つららが垂れる険しい赤い岩壁の渓谷。赤いキツネお姉さんが散歩しながら大物やレア魚の気配を追っている。"} },
-  { id:"s7", order:7, reqLv:26, tempC:-19, reqTent:4, mm:140, def:12, mapX:19.9, mapY:20.6, npcId:"local_s7", hasKimura:false, theme:"rock_lake",
+    desc:{ko:"눈 덮인 암벽 사이로 좁게 흐르는 얼음 계곡. 거슬러 오를수록 냉기와 이상 현상이 짙어진다.", en:"Narrow frozen stream carved between snowy granite cliffs. The chill and anomaly intensify upstream.", ja:"雪化粧の岩壁の間を細く流れる氷の渓谷。遡るほど寒気と異変が濃くなる。"} },
+  { id:"s7", order:7, reqLv:27, tempC:-22, reqTent:4, mm:152, def:15, mapX:16.0, mapY:17.0, labelSide:"right", npcId:"local_s7", hasKimura:false, theme:"rock_lake",
     name:{ko:"바위 호수", en:"Rocky Lake", ja:"岩の湖"},
-    desc:{ko:"거대한 암벽으로 둘러싸인 깊은 산간 호수. T4 쉼터와 돌판 난로 없이는 버티기 힘든 혹한이다.", en:"Deep alpine lake ringed by dark boulders. Requires T4 shelter and a stone-base stove to endure.", ja:"巨大な岩場に囲まれた深い山間湖。T4シェルターと石板ストーブなしでは耐え難い極寒だ。"} },
-  { id:"s8", order:8, reqLv:31, tempC:-21, reqTent:4, mm:115, def:15, mapX:76.7, mapY:62.3, npcId:"local_s8", hasKimura:false, theme:"river_low",
-    name:{ko:"산맥 강 하류", en:"Mountain River Lower", ja:"山脈川・下流"},
-    desc:{ko:"거대한 설산에서 흘러내린 얼음 강 하류. 물길이 넓고 힘센 회유어들이 모여든다.", en:"Lower stretch of the frozen mountain river where strong migratory fish gather beneath thick ice.", ja:"雪山から流れる氷の川の下流。水路が広く力強い回遊魚が集まる。"} },
-  { id:"s9", order:9, reqLv:36, tempC:-24, reqTent:5, mm:148, def:19, mapX:73.1, mapY:41.7, npcId:"local_s9", hasKimura:false, theme:"river_up",
-    name:{ko:"산맥 강 상류", en:"Mountain River Upper", ja:"山脈川・上流"},
-    desc:{ko:"얼어붙은 폭포와 가파른 협곡이 이어지는 상류 구간. 두꺼운 빙판을 뚫을 상위 공구가 필수다.", en:"Steep upper river gorge lined with frozen waterfalls. High-tier ice tools are essential here.", ja:"凍った滝と険しい峡谷が続く上流区間。厚い氷を破る上位工具が必須だ。"} },
-  { id:"s10", order:10, reqLv:41, tempC:-27, reqTent:5, mm:190, def:23, mapX:91.2, mapY:28.9, npcId:"local_s10", hasKimura:false, theme:"canyon",
+    desc:{ko:"거친 암벽에 둘러싸인 산간 호수. 이상 현상을 추적해 온 야영지 조사원들이 캠프를 차리고 있다.", en:"Alpine lake ringed by craggy peaks where Camp Investigators have set up camp to study the anomaly.", ja:"険しい岩壁に囲まれた山間湖。異変を追う野営地の調査員たちが拠点を構えている。"} },
+  { id:"s8", order:8, reqLv:33, tempC:-26, reqTent:5, mm:170, def:20, mapX:63.0, mapY:44.0, labelSide:"right", npcId:"local_s10", hasKimura:false, theme:"canyon",
     name:{ko:"빙하 협곡", en:"Glacier Canyon", ja:"氷河峡谷"},
-    desc:{ko:"푸른 빙벽이 하늘을 가리는 극지 협곡. 190mm 빙판 아래 거대 빙하 어종이 잠들어 있다.", en:"Polar canyon walled by towering blue glaciers. Giant glacial beasts lurk beneath 190mm of ice.", ja:"青い氷壁が空を覆う極地峡谷。190mmの氷の下に巨大な氷河魚が潜む。"} },
-  { id:"s11", order:11, reqLv:45, tempC:-30, reqTent:6, mm:148, def:28, mapX:57.1, mapY:31.2, npcId:"kimura", hasKimura:true, theme:"blizzard",
+    desc:{ko:"눈보라 호수에서 쏟아진 폭포 아래 얼어붙은 협곡 호수. 반대편 산맥으로 오르는 첫 관문이다.", en:"Frozen canyon lake beneath the waterfall from Blizzard Lake. The gateway up the opposite mountain range.", ja:"吹雪の湖から落ちる滝の下に凍りついた峡谷湖。反対側の山脈へ登る最初の関門。"} },
+  { id:"s9", order:9, reqLv:40, tempC:-30, reqTent:6, mm:185, def:26, mapX:70.1, mapY:20.0, labelSide:"left", npcId:"local_s9", hasKimura:false, theme:"blizzard",
     name:{ko:"눈보라 호수", en:"Blizzard Lake", ja:"吹雪の湖"},
-    desc:{ko:"오로라와 눈보라가 몰아치는 북쪽 끝 호수. 전설의 낚시꾼 기무라가 묵묵히 낚싯대를 드리우고 있다.", en:"Windswept northern lake beneath auroras, where the legendary angler Kimura awaits.", ja:"オーロラと吹雪が荒れ狂う北の果ての湖。伝説の釣り人・木村が静かに竿を垂れている。"} },
-  { id:"s12", order:12, reqLv:50, tempC:-34, reqTent:6, mm:200, def:34, mapX:56.1, mapY:8.5, npcId:"kimura", hasKimura:true, theme:"cave",
+    desc:{ko:"고지대 능선 위의 거센 눈보라 호수. 호수 너머 산봉우리 속에 얼음 동굴 입구가 입을 벌리고 있다.", en:"Windswept high-altitude lake. Beyond its frozen expanse lies the entrance to the Ice Cave.", ja:"高地の稜線上に広がる吹雪の湖。湖の奥の岩峰に氷の洞窟の入口が口を開けている。"} },
+  { id:"s10", order:10, reqLv:46, tempC:-34, reqTent:6, mm:200, def:32, mapX:81.0, mapY:11.0, labelSide:"left", npcId:"local_s10", hasKimura:false, theme:"cave",
     name:{ko:"얼음 동굴", en:"Ice Cave", ja:"氷の洞窟"},
-    desc:{ko:"주 물길과 분리된 설산 깊은 곳의 지하 빙하 동굴. 200mm 최강 빙판 아래 심연의 주인이 기다린다.", en:"Secluded subterranean ice cavern apart from the main river. Abyssal legends await under 200mm ice.", ja:"本流から離れた雪山奥の地下氷洞窟。200mm最強の氷の下に深淵の主が待つ。"} }
+    desc:{ko:"눈보라 호수 안쪽 깊숙한 지하 빙하 동굴. 이상 현상의 기운이 가장 짙게 감도는 최심부다.", en:"Deep subterranean ice cavern behind Blizzard Lake, where the aura of the anomaly is strongest.", ja:"吹雪の湖の奥深くにある地下氷洞窟。異変の気配が最も濃く漂う最深部。"} }
 ];

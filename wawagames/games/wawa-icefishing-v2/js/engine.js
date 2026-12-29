@@ -108,6 +108,10 @@ window.ICE_ENGINE = (function () {
       aquarium: [],
       // 도감 { [fishId]: { count, maxCm, silver, gold } }
       dex: {},
+      // v0.7 10지역 해금·구름 연출·보스 퀘스트 진행 상태
+      unlockedMaxOrder: 1,
+      revealedMapMax: 1,
+      bossQuestCaught: {},
       // 퀘스트 & 통계
       claimedQuests: {},
       claimedChallenges: {},
@@ -142,15 +146,15 @@ window.ICE_ENGINE = (function () {
     };
     st.baits = fill(st.baits, G().BAITS);
     st.foods = fill(st.foods, G().FOODS);
-    st.bossTokens = { ...(st.bossTokens || {}), s2: 99, s4: 99, s6: 99, s8: 99, s10: 99, s11: 99, s12: 99 };
+    st.bossTokens = { ...(st.bossTokens || {}), s1: 99, s2: 99, s3: 99, s4: 99, s5: 99, s6: 99, s7: 99, s8: 99, s9: 99, s10: 99 };
     if (!st.baits[st.baitId]) st.baitId = G().BAITS[0].id;
   }
   // DEV: 장소 잠금 및 장비 레벨 제한 해제 (실제 레벨은 올리지 않음)
   function spotLocked(sp) {
-    // 장소별 레벨 제한 제거. 맵 잠금은 텐트 단계(너구리 관문)만 본다.
+    // v0.7 해금 규칙: 각 지역 마지막 보스 퀘스트 완료 보고로만 다음 지역 해금 (레벨·텐트 우회/차단 없음)
     if (!sp) return false;
     if (isDevMode()) return false;
-    return (sp.reqTent || 1) >= 3 && (st.tentTier || 1) < sp.reqTent;
+    return sp.order > (st.unlockedMaxOrder || 1);
   }
   function gearLvLocked(reqLv) {
     if (isDevMode()) return false;
@@ -239,8 +243,59 @@ window.ICE_ENGINE = (function () {
     s.tentTier = Math.max(1, Math.min(6, Math.floor(Number(s.tentTier) || 1)));
     if (!s.skillCds || typeof s.skillCds !== 'object') s.skillCds = {};
   }
+  function migrateV07World(s) {
+    const spotMap = { s11: 's9', s12: 's10' };
+    if (spotMap[s.spotId]) s.spotId = spotMap[s.spotId];
+    const validSpots = new Set(S().map(x => x.id));
+    if (!validSpots.has(s.spotId)) s.spotId = 's1';
+
+    const validFish = F().BY_ID || {};
+    if (s.dex && typeof s.dex === 'object') {
+      for (const fid of Object.keys(s.dex)) {
+        if (!validFish[fid]) delete s.dex[fid];
+      }
+    }
+    if (Array.isArray(s.icebox)) {
+      s.icebox = s.icebox.filter(it => it && validFish[it.fishId]);
+    }
+    if (Array.isArray(s.aquarium)) {
+      s.aquarium = s.aquarium.filter(it => it && validFish[it.fishId]);
+    }
+    if (s.bossTokens && typeof s.bossTokens === 'object') {
+      delete s.bossTokens.s11;
+      delete s.bossTokens.s12;
+    }
+
+    const curSp = S().find(x => x.id === s.spotId) || S()[0];
+    if (typeof s.unlockedMaxOrder !== 'number' || !isFinite(s.unlockedMaxOrder) || s.unlockedMaxOrder < 1) {
+      let maxO = curSp ? curSp.order : 1;
+      if (s.claimedQuests) {
+        for (let i = 1; i <= 9; i++) {
+          if (s.claimedQuests['q_s' + i + '_3'] || s.claimedQuests['q_s' + i]) {
+            maxO = Math.max(maxO, i + 1);
+          }
+        }
+      }
+      s.unlockedMaxOrder = Math.max(1, Math.min(10, maxO));
+    } else {
+      s.unlockedMaxOrder = Math.max(1, Math.min(10, Math.floor(s.unlockedMaxOrder)));
+    }
+    if (curSp && curSp.order > s.unlockedMaxOrder) s.unlockedMaxOrder = curSp.order;
+    if (typeof s.revealedMapMax !== 'number' || !isFinite(s.revealedMapMax)) {
+      s.revealedMapMax = s.unlockedMaxOrder;
+    } else {
+      s.revealedMapMax = Math.max(1, Math.min(s.unlockedMaxOrder, Math.floor(s.revealedMapMax)));
+    }
+    if (!s.bossQuestCaught || typeof s.bossQuestCaught !== 'object') s.bossQuestCaught = {};
+
+    if (!s.stats) s.stats = {};
+    s.stats.bearMovedToHut = false;
+    s.stats.bearHutPending = false;
+    s.stats.seenS3SurvivalIntro = true;
+  }
   function migrateRest(s) {
     migrateSurvivalV7(s);
+    migrateV07World(s);
     if (!s.skills) s.skills = {};
     const validMap = new Map(SK().map(x => [x.id, x]));
     let refund = 0;
@@ -458,9 +513,44 @@ window.ICE_ENGINE = (function () {
     }
   }
 
+  // ===== v0.7 순차 퀘스트 헬퍼 =====
+  function spotQuests(spotId) {
+    return Q().MAIN.filter(item => item.spot === spotId).sort((a, b) => (a.step || 1) - (b.step || 1));
+  }
+  function isQuestUnlocked(q) {
+    if (!q || !st) return false;
+    const sp = S().find(x => x.id === q.spot);
+    if (sp && spotLocked(sp)) return false;
+    const list = spotQuests(q.spot);
+    const idx = list.findIndex(x => x.id === q.id);
+    if (idx <= 0) return true;
+    return !!st.claimedQuests[list[idx - 1].id];
+  }
+  function activeQuestForSpot(spotId) {
+    const list = spotQuests(spotId);
+    for (const q of list) {
+      if (!st.claimedQuests[q.id]) return q;
+    }
+    return null;
+  }
+  function currentFocusQuest() {
+    if (!st) return null;
+    const curQ = activeQuestForSpot(st.spotId);
+    if (curQ) return curQ;
+    for (const sp of S()) {
+      if (spotLocked(sp)) continue;
+      const q = activeQuestForSpot(sp.id);
+      if (q) return q;
+    }
+    return null;
+  }
+
   // ===== 퀘스트 진행도 헬퍼 =====
   function questProgress(q) {
     const g = q.goal;
+    if (g.type === 'catch_boss') {
+      return (st.bossQuestCaught && st.bossQuestCaught[q.id]) ? 1 : 0;
+    }
     if (g.type === 'catch_any') return Math.min(g.target, st.stats.totalCatches || 0);
     if (g.type === 'catch_spot') return Math.min(g.target, (st.stats.spotCatches && st.stats.spotCatches[g.spot]) || 0);
     if (g.type === 'release_any') return Math.min(g.target, st.stats.releases || 0);
@@ -488,10 +578,9 @@ window.ICE_ENGINE = (function () {
   }
 
   function openBearDialogue() {
-    const q = Q().MAIN.find(item => item.spot === 's1');
-    let text = q ? (q.dialogueKey ? I().t(q.dialogueKey) : I().nameOf(q.dialogue)) : '';
-    if (q && !st.claimedQuests[q.id] && questProgress(q) >= q.goal.target) text = I().t('bearReportReady');
-    else if (q && st.claimedQuests[q.id]) text = I().t('bearAfterQuest');
+    const q = activeQuestForSpot('s1');
+    let text = q ? (q.dialogueKey ? I().t(q.dialogueKey) : I().nameOf(q.dialogue)) : I().t('npcPostQuest');
+    if (q && questProgress(q) >= q.goal.target) text = I().t('bearReportReady');
     openModal('dialogue', {
       npcId: 'bear',
       speaker: '🐻 ' + I().nameOf({ ko: '곰아저씨', en: 'Bear Shopkeeper', ja: 'クマおじさん' }),
@@ -501,7 +590,7 @@ window.ICE_ENGINE = (function () {
 
   // 말풍선: ! 받을 수 있음 / ... 진행 중 / ? 완료 보고
   function npcBubbleMark(spotId) {
-    const q = Q().MAIN.find(item => item.spot === spotId);
+    const q = activeQuestForSpot(spotId);
     if (!q || st.claimedQuests[q.id]) return '';
     const prog = questProgress(q);
     if (prog >= q.goal.target) return '?';
@@ -1106,10 +1195,17 @@ window.ICE_ENGINE = (function () {
     st.stats.totalCatches = (st.stats.totalCatches || 0) + 1;
     if (fish.id === 'smelt' || fish.id === 'h_white_smelt') {
       st.stats.smeltCaught = (st.stats.smeltCaught || 0) + 1;
-      if (st.stats.smeltCaught >= 3 && !st.stats.bearMovedToHut) st.stats.bearHutPending = true;
     }
     st.stats.spotCatches = st.stats.spotCatches || {};
     st.stats.spotCatches[st.spotId] = (st.stats.spotCatches[st.spotId] || 0) + 1;
+    const activeBossQ = activeQuestForSpot(st.spotId);
+    if (activeBossQ && activeBossQ.goal && activeBossQ.goal.type === 'catch_boss' && fish.id === activeBossQ.goal.speciesId) {
+      st.bossQuestCaught = st.bossQuestCaught || {};
+      if (!st.bossQuestCaught[activeBossQ.id]) {
+        st.bossQuestCaught[activeBossQ.id] = true;
+        setTimeout(() => showToast(I().t('bossQuestReadyToast'), 3600), 650);
+      }
+    }
 
     gainExp(roll.exp);
     const landGrade = fish.type === 'boss'
@@ -1250,6 +1346,27 @@ window.ICE_ENGINE = (function () {
         openModal('catch');
       }
       return;
+    }
+
+    const hqEl = document.getElementById('hudQuestBar');
+    if (hqEl) {
+      const showQ = !!st && (screen === 'above' || screen === 'ice_break');
+      hqEl.hidden = !showQ;
+      if (showQ) {
+        const fq = currentFocusQuest();
+        if (fq) {
+          const prog = questProgress(fq);
+          const ready = prog >= fq.goal.target;
+          const spObj = S().find(x => x.id === fq.spot);
+          const spNum = spObj ? spObj.order : '';
+          hqEl.classList.toggle('ready', ready);
+          hqEl.innerHTML = '<span class="hq-title">📜 [' + spNum + '-' + (fq.step || 1) + '/3] ' + I().nameOf(fq.title) + '</span>'
+            + '<span class="hq-prog">' + (ready ? '✓ ' + I().t('hudQuestReady') : prog + '/' + fq.goal.target) + '</span>';
+        } else {
+          hqEl.classList.remove('ready');
+          hqEl.innerHTML = '<span class="hq-title">' + I().t('hudQuestAllDone') + '</span><span class="hq-prog">10/10</span>';
+        }
+      }
     }
 
     const spot = curSpot();
@@ -2540,43 +2657,102 @@ window.ICE_ENGINE = (function () {
   }
 
   // --- 2D 월드맵 (12포인트 + 노란 ! 마커 + 스포일러 방지 일반 어종 미리보기 팝업) ---
+  const FOG_DRIFT = {
+    2: [44, 20],
+    3: [-48, 12],
+    4: [-30, 28],
+    5: [-46, -16],
+    6: [-52, -22],
+    7: [-52, -32],
+    8: [52, 16],
+    9: [50, -18],
+    10: [48, -34]
+  };
+  let mapRevealSession = null;
+
   function renderMapModal(box) {
-    const sel = S().find(s => s.id === selectedMapSpotId) || curSpot();
+    const devAll = isDevMode();
+    const unlockedMax = devAll ? 10 : Math.max(1, Math.min(10, st.unlockedMaxOrder || 1));
+    if (!devAll && unlockedMax > (st.revealedMapMax || 1)) {
+      const fromMax = Math.max(1, st.revealedMapMax || 1);
+      mapRevealSession = { from: fromMax, to: unlockedMax, startedAt: Date.now() };
+      st.revealedMapMax = unlockedMax;
+      ST().save(st);
+    } else if (mapRevealSession && (Date.now() - mapRevealSession.startedAt > 2800 || mapRevealSession.to !== unlockedMax)) {
+      mapRevealSession = null;
+    }
+
+    let sel = S().find(s => s.id === selectedMapSpotId);
+    if (!sel || spotLocked(sel)) sel = curSpot();
+    selectedMapSpotId = sel.id;
     const locked = spotLocked(sel);
-    // 스포일러 방지: 일반 어종(type === 'normal')만 표시!
+
     const normals = F().LIST.filter(f => f.spots.includes(sel.id) && f.type === 'normal');
-    const pins = S().map(s => {
+
+    const pins = S().filter(s => devAll || s.order <= unlockedMax).map(s => {
       const isCur = s.id === st.spotId;
       const isSel = s.id === sel.id;
-      const isLk = spotLocked(s);
-      const hasQ = !isLk && spotHasQuestMarker(s.id);
-      return `<button class="map-pin ${isCur ? 'cur' : ''} ${isSel ? 'sel' : ''} ${isLk ? 'lk' : ''}" style="left:${s.mapX}%;top:${s.mapY}%" data-mact="sel_spot" data-id="${s.id}" aria-label="${s.order}">
-        ${hasQ ? '<span class="q-bang">!</span>' : ''}
+      const hasQ = spotHasQuestMarker(s.id);
+      const isNewRev = !!(mapRevealSession && s.order > mapRevealSession.from && s.order <= mapRevealSession.to);
+      const side = s.labelSide === 'left' ? 'side-left' : 'side-right';
+      return `<button class="v07-pin ${side} ${isCur ? 'cur' : ''} ${isSel ? 'sel' : ''} ${isNewRev ? 'newly-revealed' : ''}" style="left:${s.mapX}%;top:${s.mapY}%" data-mact="sel_spot" data-id="${s.id}" aria-label="${s.order}. ${I().nameOf(s.name)}">
+        <span class="v07-pin-num">${s.order}</span>
+        <span class="v07-pin-lbl">${I().nameOf(s.name)}${hasQ ? '<span class="q-bang">!</span>' : ''}</span>
       </button>`;
     }).join('');
+
+    const V = '?v=2.1.0';
+    let fogHtml = '';
+    if (unlockedMax < 10) {
+      fogHtml += `<img class="wm-fog-img static" src="assets/v07/worldmap/fog_stage_${unlockedMax}.webp${V}" alt="" draggable="false">`;
+    }
+    if (mapRevealSession) {
+      for (let k = mapRevealSession.from + 1; k <= mapRevealSession.to; k++) {
+        const dr = FOG_DRIFT[k] || [-48, -18];
+        fogHtml += `<img class="wm-fog-img reveal" style="--dx:${dr[0]}px;--dy:${dr[1]}px" src="assets/v07/worldmap/fog_area_${k}.webp${V}" alt="" draggable="false">`;
+      }
+    }
+
+    let unlockBanner = '';
+    if (unlockedMax < 10) {
+      const gateSp = S().find(x => x.order === unlockedMax);
+      const gateQ = gateSp ? activeQuestForSpot(gateSp.id) : null;
+      const ruleTxt = I().t('nextUnlockRule').replace('{spot}', gateSp ? (gateSp.order + '. ' + I().nameOf(gateSp.name)) : '');
+      const progTxt = gateQ ? ` · [${gateQ.step}/3] ${I().nameOf(gateQ.title)} (${questProgress(gateQ)}/${gateQ.goal.target})` : '';
+      unlockBanner = `<div class="map-unlock-banner">🔒 ${ruleTxt}${progTxt}</div>`;
+    } else {
+      unlockBanner = `<div class="map-unlock-banner">${I().t('allAreasUnlocked')}</div>`;
+    }
 
     const fishTags = normals.map(f => {
       const tTag = f.time === 'day' ? I().t('timeDay') : f.time === 'night' ? I().t('timeNight') : I().t('timeAll');
       return `<span class="fish-pill">${I().nameOf(f.name)} <small>${tTag}</small></span>`;
     }).join('');
 
-    box.innerHTML = modalHeader('🗺 ' + I().t('worldMap') + ' · ' + I().t('expeditionTag')) + `
-      <div class="world-map-board">${pins}</div>
-      <div class="spot-preview">
-        <div class="sp-head-row">
-          <img src="${window.ICE_ASSETS.getSpotBgUrl(sel.id)}" alt="" class="sp-thumb px-img">
-          <div class="sp-head-info">
-            <div class="sp-title"><strong>${sel.order}. ${I().nameOf(sel.name)}</strong> <span class="badge">${sel.tempC}°C</span> <span class="badge">${sel.mm}mm (DEF ${sel.def})</span>${sel.order >= (B().SURVIVAL.HIGH_SPOT_START_ORDER || 7) ? ` <span class="badge cold-warn-badge">${I().t('warmthPackNeedBadge')}</span>` : ''}</div>
-            <p class="sp-desc">${I().nameOf(sel.desc)}</p>
-          </div>
+    box.innerHTML = modalHeader('🗺 ' + I().t('worldMap')) + `
+      <div class="m-scroll">
+        ${unlockBanner}
+        <div class="world-map-board v07-map">
+          <img class="wm-base-img" src="assets/v07/worldmap/worldmap_final4_clean.webp${V}" alt="" draggable="false">
+          ${fogHtml}
+          ${pins}
         </div>
-        <div class="sp-sub">${I().t('normalResidents')}:</div>
-        <div class="fish-pills">${fishTags}</div>
-        <div class="m-actions">
-          <button class="px-btn" data-mact="spot_info" data-id="${sel.id}">ℹ ${I().t('spotInfo')}</button>
-          <button class="px-btn primary" data-mact="enter_spot" data-id="${sel.id}">
-            ${locked ? I().t('gateDeniedBadge', { tier: sel.reqTent }) : '❄ ' + I().t('enterSpot')}
-          </button>
+        <div class="spot-preview">
+          <div class="sp-head-row">
+            <img src="${window.ICE_ASSETS.getSpotBgUrl(sel.id)}" alt="" class="sp-thumb px-img">
+            <div class="sp-head-info">
+              <div class="sp-title"><strong>${sel.order}. ${I().nameOf(sel.name)}</strong> <span class="badge">${sel.tempC}°C</span> <span class="badge">${sel.mm}mm (DEF ${sel.def})</span>${sel.order >= (B().SURVIVAL.HIGH_SPOT_START_ORDER || 7) ? ` <span class="badge cold-warn-badge">${I().t('warmthPackNeedBadge')}</span>` : ''}</div>
+              <p class="sp-desc">${I().nameOf(sel.desc)}</p>
+            </div>
+          </div>
+          <div class="sp-sub">${I().t('normalResidents')}:</div>
+          <div class="fish-pills">${fishTags}</div>
+          <div class="m-actions">
+            <button class="px-btn" data-mact="spot_info" data-id="${sel.id}">ℹ ${I().t('spotInfo')}</button>
+            <button class="px-btn primary" data-mact="enter_spot" data-id="${sel.id}" ${locked ? 'disabled' : ''}>
+              ${locked ? '🔒 ' + I().t('mapAreaLocked') : '❄ ' + I().t('enterSpot')}
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -3771,19 +3947,31 @@ window.ICE_ENGINE = (function () {
   function renderQuestsModal(box) {
     let body = '';
     if (activeQuestTab === 'main') {
-      body = Q().MAIN.map(q => {
+      const unlockedMax = isDevMode() ? 10 : Math.max(1, st.unlockedMaxOrder || 1);
+      const visibleQuests = Q().MAIN.filter(q => {
+        const sp = S().find(x => x.id === q.spot);
+        return !sp || sp.order <= unlockedMax;
+      });
+      body = visibleQuests.map(q => {
         const claimed = !!st.claimedQuests[q.id];
-        const prog = questProgress(q);
-        const done = prog >= q.goal.target;
+        const stepOpen = isQuestUnlocked(q);
+        const prog = stepOpen ? questProgress(q) : 0;
+        const done = stepOpen && prog >= q.goal.target;
         const npcUrl = window.ICE_ASSETS.getNpcUrl(q.spot);
-        return `<div class="q-card ${claimed ? 'done' : ''}">
+        const spObj = S().find(x => x.id === q.spot);
+        const spTag = spObj ? (spObj.order + '-' + (q.step || 1)) : q.spot.toUpperCase();
+        const bossHint = (q.isBossQuest && stepOpen && !claimed && !done)
+          ? `<div style="font-size:10px;color:#fca5a5;margin-top:2px">🔴 ${I().t('bossQuestNeedAccept')}</div>` : '';
+        return `<div class="q-card ${claimed ? 'done' : ''} ${!stepOpen && !claimed ? 'locked-step' : ''}">
           ${npcUrl ? `<img src="${npcUrl}" alt="" class="npc-ava px-img">` : ''}
-          <div class="q-info"><strong>[${q.spot.toUpperCase()}] ${I().nameOf(q.title)}</strong> <small>(${I().nameOf(q.npc)})</small>
+          <div class="q-info"><strong>[${spTag}] ${q.isBossQuest ? '<span class="q-boss-badge">BOSS</span>' : ''}${I().nameOf(q.title)}</strong> <small>(${I().nameOf(q.npc)})</small>
           <p>${I().nameOf(q.desc)}</p>
+          ${bossHint}
           <small>${I().t('progressLabel')}: ${prog}/${q.goal.target} · ${I().t('rewardLabel')}: ${q.rewardGold.toLocaleString()}G / ${q.rewardExp} EXP</small></div>
           <div class="q-btns">
             <button class="px-btn sm" data-mact="talk_q" data-id="${q.id}">💬</button>
             ${claimed ? `<span class="eq-tag">${I().t('completed')}</span>`
+              : !stepOpen ? `<span class="prog-tag">🔒 ${I().t('questStepLocked')}</span>`
               : done ? `<button class="px-btn primary sm" data-mact="claim_q" data-id="${q.id}">${I().t('claimReward')}</button>`
               : `<span class="prog-tag">${I().t('inProgress')}</span>`}
           </div>
@@ -4079,29 +4267,20 @@ window.ICE_ENGINE = (function () {
     if (act === 'enter_spot') {
       const sp = S().find(x => x.id === id);
       if (sp) {
-        // reqTent >= 3 지역: 너구리가 막고 입장 거부 (해당 텐트 업그레이드 전 입장 불가)
-        if (!isDevMode() && sp.reqTent >= 3 && (st.tentTier || 1) < sp.reqTent) {
-          openRaccoonTentDialogue(sp, true);
+        if (spotLocked(sp)) {
+          showToast('🔒 ' + I().t('mapAreaLocked'), 2200);
           return;
         }
         const moved = st.spotId !== sp.id;
         st.spotId = sp.id;
-        // v0.61.8: 지역 진입 시 배경 NPC 애니메이션 시트를 배경과 함께 미리 받는다
         try { if (R().preloadSpotAnims) R().preloadSpotAnims(sp.id); } catch (e) {}
         resetHoleForSpot(sp);
         screen = 'above';
-        // 지역 이동 시 첫 5분 체온 유지 버프 자동 적용 (체온 100% 회복은 텐트 휴식 전용 → 이동 꼼수 방지)
         if (moved) { st.tempBuffSec = B().SURVIVAL.TEMP_BUFF_SEC || 300; coldArrowUntil = 0; }
         ST().save(st);
         closeModal();
+        updateHud();
         showToast(`❄ ${I().nameOf(sp.name)}` + (moved && sp.order >= 3 ? ' · ' + I().t('moveBuffToast') : ''));
-        // 3지역 첫 입장: 목수 너구리 체온·허기 튜토리얼 (1회)
-        if (sp.id === 's3' && maybeS3SurvivalIntro(sp)) {
-          // 튜토리얼 대화 표시
-        } else if (sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < 2) {
-          // 3지역은 열려 있음: 도착 후 T2 미보유 시 와와 추위 호소 + 너구리 T2 업그레이드(2지역 보스 증표+골드) 제안
-          openRaccoonTentDialogue(sp, false);
-        }
       }
       return;
     }
@@ -4411,12 +4590,26 @@ window.ICE_ENGINE = (function () {
     }
     if (act === 'claim_q') {
       const q = Q().MAIN.find(x => x.id === id);
-      if (q && !st.claimedQuests[id] && questProgress(q) >= q.goal.target) {
+      if (q && !st.claimedQuests[id] && isQuestUnlocked(q) && questProgress(q) >= q.goal.target) {
         st.claimedQuests[id] = true;
         st.gold += q.rewardGold;
         gainExp(q.rewardExp);
+        if (q.unlocksNextSpot) {
+          const sp = S().find(x => x.id === q.spot);
+          const nextOrder = sp ? Math.min(10, sp.order + 1) : 1;
+          if (nextOrder > (st.unlockedMaxOrder || 1)) {
+            st.unlockedMaxOrder = nextOrder;
+            const nextSp = S().find(x => x.order === nextOrder);
+            if (nextSp) {
+              showToast(I().t('spotUnlockedToast').replace('{name}', nextSp.order + '. ' + I().nameOf(nextSp.name)), 4200);
+            }
+          }
+        } else if (q.isFinalQuest) {
+          showToast(I().t('finalQuestClearToast'), 4500);
+        }
         A().sfx('gold_crown');
         ST().save(st);
+        updateHud();
         renderQuestsModal(document.getElementById('modalBody'));
       }
       return;
@@ -4448,11 +4641,7 @@ window.ICE_ENGINE = (function () {
         enterCatchStandby();
         showToast(I().t('tankPutDone'), 2000);
         updateHud();
-        if ((pca.fish.id === 'greenland_shark' || pca.fish.id === 'h_colossal_squid') && !st.stats.seenFinaleCookie) {
-          st.stats.seenFinaleCookie = true;
-          ST().save(st);
-          openModal('dialogue', { npcId: 'kimura', speaker: I().t('kimuraEndingTitle'), text: I().t('kimuraCookie') });
-        }
+        /* v0.7: old finale cookie disabled */
         return;
       }
       const pc = pendingCatch;
@@ -4471,11 +4660,7 @@ window.ICE_ENGINE = (function () {
       closeModal();
       enterCatchStandby();
       // 최종 보스(고대 그린란드 빙하상어) 또는 진 희귀(심연의 대왕오징어) 첫 포획 시 기무라 2부 바다낚시 쿠키 엔딩!
-      if ((pc.fish.id === 'greenland_shark' || pc.fish.id === 'h_colossal_squid') && !st.stats.seenFinaleCookie) {
-        st.stats.seenFinaleCookie = true;
-        ST().save(st);
-        openModal('dialogue', { npcId: 'kimura', speaker: I().t('kimuraEndingTitle'), text: I().t('kimuraCookie') });
-      }
+      /* v0.7: old finale cookie disabled */
       return;
     }
   }
@@ -4565,20 +4750,16 @@ window.ICE_ENGINE = (function () {
         const nRect = R().npcRectFor ? R().npcRectFor(sp) : R().NPC_RECT;
         const bearHere = !(sp.id === 's1' && bearInHut());
         if (!sp.hasKimura && bearHere && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
-          if (sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < 2) {
-            openRaccoonTentDialogue(sp, false);
-            return;
-          }
-          const q = Q().MAIN.find(item => item.spot === sp.id);
-          if (q) {
-            const txt = q.dialogueKey ? I().t(q.dialogueKey) : I().nameOf(q.dialogue);
-            openModal('dialogue', {
-              npcId: sp.id,
-              speaker: I().nameOf(q.npc),
-              text: txt
-            });
-            return;
-          }
+          const q = activeQuestForSpot(sp.id);
+          const fallbackQ = spotQuests(sp.id)[0];
+          const speaker = q ? I().nameOf(q.npc) : (fallbackQ ? I().nameOf(fallbackQ.npc) : I().nameOf(sp.name));
+          const txt = q ? (q.dialogueKey ? I().t(q.dialogueKey) : I().nameOf(q.dialogue)) : I().t('npcPostQuest');
+          openModal('dialogue', {
+            npcId: sp.id,
+            speaker,
+            text: txt
+          });
+          return;
         }
         const h = R().holeRectFor ? R().holeRectFor(curSpot()) : R().HOLE_RECT;
         if (lx >= h.x - 16 && lx <= h.x + h.w + 16 && ly >= h.y - 24 && ly <= h.y + h.h + 18) {
@@ -4638,6 +4819,8 @@ window.ICE_ENGINE = (function () {
     document.getElementById('btnNavShop').addEventListener('click', () => openModal('shop'));
     document.getElementById('btnNavMap').addEventListener('click', () => { selectedMapSpotId = st.spotId; openModal('map'); });
     document.getElementById('btnNavQuests').addEventListener('click', () => openModal('quests'));
+    const hqBtn = document.getElementById('hudQuestBar');
+    if (hqBtn) hqBtn.addEventListener('click', () => openModal('quests'));
     document.getElementById('btnNavBox').addEventListener('click', () => openModal('icebox'));
     document.getElementById('btnNavDex').addEventListener('click', () => { aquaPick = null; aquaListOpen = false; openModal('aqua'); });
 
@@ -4919,6 +5102,40 @@ window.ICE_ENGINE = (function () {
         try { A().ensure(); A().playLandingSfx(g); } catch (e) {}
         updateHud();
         return true;
+      },
+      unlockNextSpot: (openMapAfter) => {
+        if (!st) return false;
+        const cur = Math.max(1, Math.min(10, st.unlockedMaxOrder || 1));
+        if (cur < 10) {
+          st.revealedMapMax = cur;
+          st.unlockedMaxOrder = cur + 1;
+          selectedMapSpotId = 's' + (cur + 1);
+          ST().save(st, true);
+          updateHud();
+        }
+        if (openMapAfter) openModal('map');
+        return st.unlockedMaxOrder;
+      },
+      unlockAllSpots: (openMapAfter) => {
+        if (!st) return false;
+        st.unlockedMaxOrder = 10;
+        st.revealedMapMax = 10;
+        ST().save(st, true);
+        updateHud();
+        if (openMapAfter) openModal('map');
+        return 10;
+      },
+      resetSpotsToS1: (openMapAfter) => {
+        if (!st) return false;
+        st.unlockedMaxOrder = 1;
+        st.revealedMapMax = 1;
+        st.spotId = 's1';
+        selectedMapSpotId = 's1';
+        resetHoleForSpot(curSpot());
+        ST().save(st, true);
+        updateHud();
+        if (openMapAfter) openModal('map');
+        return 1;
       }
     },
     _debug: () => ({ get screen() { return screen; }, get st() { return st; }, get uw() { return uw; }, get fight() { return fight; }, get haul() { return haul; }, enterUnderwater, startFight, finishCatch, handleCounter, openModal, closeModal, updateHud })
