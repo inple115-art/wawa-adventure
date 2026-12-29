@@ -552,12 +552,19 @@ html, body {
   border-radius: 4px;
 }
 .catch-stage.gold {
-  background: radial-gradient(circle, rgba(250,204,21,0.38) 0%, rgba(250,204,21,0.04) 72%);
-  box-shadow: 0 0 18px rgba(250,204,21,0.45);
   animation: goldGlow 1.2s steps(3, end) infinite;
 }
-.catch-stage.silver {
-  background: radial-gradient(circle, rgba(203,213,225,0.32) 0%, rgba(203,213,225,0.03) 72%);
+.catch-stage.gold::before {
+  content: '';
+  position: absolute; left: 50%; top: 0;
+  width: max(100%, calc(300 * var(--px, 1px)));
+  height: 100%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse closest-side at 50% 55%,
+    rgba(250,204,21,0.38) 0%, rgba(250,204,21,0.27) 25%,
+    rgba(250,204,21,0.13) 50%, rgba(250,204,21,0.04) 75%,
+    rgba(250,204,21,0) 100%);
+  pointer-events: none;
 }
 .catch-card.is-boss { border-color: #ef4444; box-shadow: 0 0 18px rgba(239,68,68,0.4); }
 .catch-card.is-hidden { border-color: #facc15; box-shadow: 0 0 18px rgba(250,204,21,0.45); }
@@ -1461,6 +1468,33 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .catch-crown i:nth-child(2) { right: -3px; top: 8px; animation-delay: 0.3s; }
 .catch-crown i:nth-child(3) { left: 16px; top: -4px; animation-delay: 0.55s; }
 .catch-crown.gold i { background: #fef9c3; box-shadow: 0 0 5px #facc15; }
+.catch-name .catch-crown.silver {
+  position: relative; left: auto; top: auto;
+  display: inline-block; flex: 0 0 22px;
+  width: 22px; height: 18px;
+  background:
+    linear-gradient(#c5ced6, #c5ced6) 1px 10px / 20px 5px no-repeat,
+    linear-gradient(#c5ced6, #c5ced6) 1px 5px / 4px 8px no-repeat,
+    linear-gradient(#c5ced6, #c5ced6) 9px 2px / 4px 11px no-repeat,
+    linear-gradient(#c5ced6, #c5ced6) 17px 5px / 4px 8px no-repeat,
+    linear-gradient(#c5ced6, #c5ced6) 5px 7px / 4px 6px no-repeat,
+    linear-gradient(#c5ced6, #c5ced6) 13px 7px / 4px 6px no-repeat;
+}
+.catch-name .catch-crown.silver::before {
+  content: '';
+  position: absolute; left: 50%; top: 50%;
+  width: 52px; height: 44px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse closest-side,
+    rgba(226,232,240,0.42) 0%, rgba(226,232,240,0.20) 40%,
+    rgba(226,232,240,0.05) 75%, rgba(226,232,240,0) 100%);
+  animation: silverNameGlow 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes silverNameGlow {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
 @keyframes crownSparkle {
   0%, 100% { filter: brightness(1) drop-shadow(0 0 1px rgba(226,232,240,0.4)); }
   50% { filter: brightness(1.55) drop-shadow(0 0 6px rgba(226,232,240,0.95)); }

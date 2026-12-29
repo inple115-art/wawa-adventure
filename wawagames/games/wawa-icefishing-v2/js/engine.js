@@ -4661,8 +4661,8 @@ window.ICE_ENGINE = (function () {
     box.innerHTML = `
       <div class="catch-card ${crown} ${isBoss ? 'is-boss' : fish.type === 'hidden' ? 'is-hidden' : ''}">
         <h3>${I().t('caughtTitle')}</h3>
-        <div class="catch-stage ${crown}">${crownMark}${catchHangHtml(fish, url)}${markHtml}</div>
-        <div class="catch-name">${I().nameOf(fish.name)} ${gradeHtml}</div>
+        <div class="catch-stage ${crown}">${crown === 'silver' ? '' : crownMark}${catchHangHtml(fish, url)}${markHtml}</div>
+        <div class="catch-name">${crown === 'silver' ? crownMark : ''}${I().nameOf(fish.name)} ${gradeHtml}</div>
         ${gotToken ? `<div class="crown-banner gold">${I().t('bossTokenGot').replace('{name}', I().nameOf(fish.name))}</div>` : ''}
         <div class="catch-meta">📏 <strong>${cm} cm</strong> · 🪙 ${gold.toLocaleString()}G · ✨ +${exp} EXP</div>
         <p class="catch-desc">${I().nameOf(fish.desc)}</p>
