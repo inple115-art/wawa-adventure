@@ -161,10 +161,27 @@ window.ICE_ENGINE = (function () {
     return st.lv < (reqLv || 1);
   }
   // 세이브 마이그레이션: 삭제된 스킬 SP 환불, 액티브 1회 제한 환불, 도감 TOP3, 보스 증표, 단축바
+  // 포획 보상 누락 버그로 NaN이 된 골드·경험치와 아이스박스·수조 물고기 가격을 되돌린다.
+  function repairNaNRewards(s) {
+    const bad = (v) => v === null || v === undefined || typeof v !== 'number' || !Number.isFinite(v);
+    if (bad(s.gold)) s.gold = defaultState().gold;
+    if (bad(s.exp)) s.exp = 0;
+    const fixItem = (it) => {
+      if (!it || !bad(it.gold)) return;
+      const fish = F().BY_ID ? F().BY_ID[it.fishId] : null;
+      const base = fish && Number.isFinite(fish.baseGold) ? fish.baseGold : 10;
+      const C = B().CROWN;
+      const m = it.crown === 'gold' ? C.GOLD_VALUE_MULT : it.crown === 'silver' ? C.SILVER_VALUE_MULT : 1.0;
+      it.gold = Math.round(base * m);
+    };
+    if (Array.isArray(s.icebox)) s.icebox.forEach(fixItem);
+    if (Array.isArray(s.aquarium)) s.aquarium.forEach(fixItem);
+  }
   function migrateState(s) {
     if (!s.bossTokens) s.bossTokens = {};
     if (!Array.isArray(s.aquarium)) s.aquarium = [];
     migrateGearV2(s);
+    repairNaNRewards(s);
     return migrateRest(s);
   }
   // v0.3.7 낚싯대·릴 개편: 옛 낚싯대 5종 / 낚싯줄 5종 보유를 새 8단계로 옮긴다
@@ -2006,7 +2023,6 @@ window.ICE_ENGINE = (function () {
     const hudBox = document.getElementById('hudBox');
     const hudDex = document.getElementById('hudDex');
     const btnHudDex = document.getElementById('btnHudDex');
-    if (hudGearSeg) hudGearSeg.hidden = isFishing;
     if (hudRod) hudRod.textContent = (V07_ROD_SHORT[curLang] || V07_ROD_SHORT.ko)[rodTier - 1] || I().nameOf(curRod().name);
     if (hudReel) hudReel.textContent = (V07_REEL_SHORT[curLang] || V07_REEL_SHORT.ko)[reelTier - 1] || I().nameOf(curReel().name);
     if (hudReelIco) hudReelIco.src = 'assets/baitreel_rl' + reelTier + '.png';
@@ -2810,6 +2826,7 @@ window.ICE_ENGINE = (function () {
     ov.hidden = false;
     A().sfx('click');
     box.classList.toggle('skills-modal', type === 'skills');
+    box.classList.toggle('catch-modal', type === 'catch');
     ov.classList.toggle('map-full-overlay', type === 'map');
     box.classList.toggle('map-full-box', type === 'map');
     ov.classList.toggle('vn-overlay', type === 'dialogue');
@@ -4465,7 +4482,7 @@ window.ICE_ENGINE = (function () {
         <div class="catch-meta">📏 <strong>${cm} cm</strong> · 🪙 ${gold.toLocaleString()}G · ✨ +${exp} EXP</div>
         <p class="catch-desc">${I().nameOf(fish.desc)}</p>
         ${full ? `<div class="warn-txt">${I().t('boxFull')}</div>` : ''}
-        <div class="m-actions">
+        <div class="m-actions catch-actions">
           ${!full ? `<button class="px-btn primary" data-mact="catch_keep">🧊 ${I().t('keepFish')}</button>` : ''}
           <button class="px-btn warn" data-mact="catch_sell">🪙 ${I().t('sell')} (+${gold}G)</button>
           <button class="px-btn" data-mact="catch_release">🍀 ${I().t('release')}</button>

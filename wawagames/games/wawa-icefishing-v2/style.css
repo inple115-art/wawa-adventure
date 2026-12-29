@@ -64,8 +64,7 @@ html, body {
   height: var(--fit-h, 100%);
   display: block;
   object-fit: fill; /* v0.3.13 캔버스 상자 자체를 360:540으로 맞춰 두므로 늘림 없음. cover는 비율이 다르면 좌우/상하를 잘라 냄 */
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 
 .px-img {
@@ -2723,8 +2722,10 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
 /* LP Fever Activation Banner (top-center, crisp outlines over bright sky/snow) */
 .lp-fever-banner {
   position: absolute;
-  left: 50%; top: calc(188 * var(--px));
-  transform: translateX(-50%);
+  /* 스테이지가 아니라 게임 화면(캐비닛) 전체 높이의 33%에 배너 중심을 둔다 */
+  position: fixed;
+  left: 50%; top: 33dvh;
+  transform: translate(-50%, -50%);
   z-index: 38;
   pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--px));
@@ -2770,8 +2771,8 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
     0 0 calc(12 * var(--px)) rgba(126, 249, 255, 0.55);
 }
 @keyframes v07BannerIn {
-  0% { opacity: 0; transform: translate(-50%, calc(-14 * var(--px))) scale(0.92); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  0% { opacity: 0; transform: translate(-50%, calc(-50% - 14 * var(--px))) scale(0.92); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 /* Quests overlay below gauges */
@@ -3042,4 +3043,33 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
   border: 1px solid rgba(235, 206, 146, 0.65);
   border-radius: 5px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+
+/* 포획 성공 창: 아래로 길게, 버튼 묶음은 창 아래쪽에 고정, 버튼 4개 같은 크기 2x2 */
+.modal-box.catch-modal {
+  min-height: 78%;
+  padding: calc(22 * var(--px)) calc(20 * var(--px)) calc(24 * var(--px));
+}
+.modal-box.catch-modal .catch-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.modal-box.catch-modal .catch-name { margin-top: calc(30 * var(--px)); }
+.modal-box.catch-modal .catch-actions {
+  margin-top: auto;
+  padding-top: calc(28 * var(--px));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(12 * var(--px));
+}
+.modal-box.catch-modal .catch-actions .px-btn {
+  width: 100%;
+  height: calc(76 * var(--px));
+  padding: 0 calc(8 * var(--px));
+  font-size: calc(24 * var(--px));
+  display: flex; align-items: center; justify-content: center;
+  white-space: nowrap;
 }

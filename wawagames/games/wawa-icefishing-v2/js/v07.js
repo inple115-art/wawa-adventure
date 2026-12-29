@@ -212,6 +212,9 @@ window.ICE_V07 = (function () {
     ctx.restore();
   }
 
+  let lastIdleTip = null;
+  // 낚싯대별 실제 초리 끝 (그립에서 축 방향 거리, 모듈 px)
+  const ROD_TIP_A = { 1: 637.7, 2: 631.0, 3: 629.9, 4: 630.7, 5: 642.4, 6: 645.2, 7: 638.8, 8: 636.0 };
   // ===== 모듈형 와와 (대기 화면) =====
   // 기존 스프라이트(238x168, 발바닥 y=162)와 같은 위치에 발을 맞춘다.
   const idleCache = {};
@@ -235,16 +238,23 @@ window.ICE_V07 = (function () {
     const ms = ds * (148 / 712); // 기존 몸 높이(148px)에 맞춤
     const dx = ndx + 92 * ds - 443 * ms;
     const dy = ndy + 162 * ds - 781 * ms;
-    breathFn(comp, dx, dy, 1152 * ms, 864 * ms, lift, (864 - 600) / 864);
     const bend = Math.max(0, bendAmt || 0) * 120;
-    if (bend > 1) {
-      // 입질 등으로 살짝 휠 때는 합성본 대신 레이어를 다시 그려 대를 휜다
-      ctx.save();
-      ctx.clearRect; // no-op guard
-      ctx.restore();
-    }
     const gripDst = [dx + GRIP[0] * ms, dy + GRIP[1] * ms];
-    rodEffect(ctx, tier, gripDst, 0, 0, ms, time);
+    let tip;
+    const tipA = ROD_TIP_A[tier] || TIP_LEN;
+    if (bend > 1 && ok(BODY) && ok(PAWS)) {
+      // 입질·파이팅으로 휠 때는 합성본 대신 몸 + 휜 낚싯대 + 앞발을 따로 그린다.
+      breathFn(BODY, dx, dy, 1152 * ms, 864 * ms, lift, (864 - 600) / 864);
+      drawRodBent(ctx, tier, gripDst, bend, 0, ms);
+      tip = bendPoint(tipA, bend, 0, gripDst, ms);
+      breathFn(PAWS, dx, dy, 1152 * ms, 864 * ms, lift, (864 - 600) / 864);
+    } else {
+      breathFn(comp, dx, dy, 1152 * ms, 864 * ms, lift, (864 - 600) / 864);
+      tip = bendPoint(tipA, 0, 0, gripDst, ms);
+    }
+    rodEffect(ctx, tier, gripDst, bend > 1 ? bend : 0, 0, ms, time);
+    // drawBreathSprite 가 dx, dy 를 반올림하므로 같은 보정을 초리 끝에도 준다.
+    lastIdleTip = { x: tip[0] + (Math.round(dx) - dx), y: tip[1] + (Math.round(dy) - dy), bent: bend > 1 };
     return true;
   }
 
@@ -526,5 +536,5 @@ window.ICE_V07 = (function () {
     return l.map(x => BASE + x + V);
   }
 
-  return { drawIdleWawa, drawLanding, duration, drawRodBent, rodEffect, rodTierOf, preloadList, creak, pang, SHEET };
+  return { drawIdleWawa, getIdleTip: () => lastIdleTip, drawLanding, duration, drawRodBent, rodEffect, rodTierOf, preloadList, creak, pang, SHEET };
 })();

@@ -144,28 +144,52 @@ window.ICE_RENDERER = (function () {
   const WARMTH_RECT = { x: 96, y: 416, w: 60, h: 66 }; // T2+ 화로대: 와와 가까이 배치
   const HOLE_RECT = { x: 186, y: 374, w: 96, h: 66 };
 
+  // 논리 좌표(360 x H)는 그대로 두고, 캔버스 실제 해상도만 최소 2배(720x1280), 고해상도 화면은 devicePixelRatio만큼 최대 3배로 올린다.
+  let viewScale = 2;
+  function pickViewScale() {
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    return Math.min(3, Math.max(2, dpr));
+  }
+  function applyCanvasResolution() {
+    if (!canvas) return;
+    viewScale = pickViewScale();
+    const bw = Math.round(W * viewScale);
+    const bh = Math.round(H * viewScale);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+      ctx = canvas.getContext('2d');
+    }
+    // 백킹 스토어를 바꾸면 변환이 초기화되므로 매번 논리 좌표 기준으로 다시 건다.
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  }
+  // v0.7 고해상도 에셋(720px 이상 원본)은 부드럽게, 예전 저해상도 도트는 그대로 또렷하게
+  function smoothFor(img) {
+    const w = img ? (img.naturalWidth || img.width || 0) : 0;
+    const hi = w >= 700;
+    ctx.imageSmoothingEnabled = hi;
+    if (hi) ctx.imageSmoothingQuality = 'high';
+  }
+
   function init(canvasEl) {
     // v0.61.7: 배경 에셋과 함께 배경 NPC 애니메이션 시트도 초기 로딩 때 미리 받는다
     try { preloadAllSpotAnims(); } catch (e) {}
     canvas = canvasEl;
-    canvas.width = W;
-    canvas.height = H;
     ctx = canvas.getContext('2d');
+    applyCanvasResolution();
     ctx.imageSmoothingEnabled = false;
   }
 
   // 스테이지가 360:540보다 길면 논리 높이를 늘려 위·아래 빈 띠를 없앤다. 장면 좌표는 그대로 두고 topPad만큼 내린다.
   function setViewHeight(logicalH) {
     const next = Math.max(BASE_H, Math.round(logicalH) || BASE_H);
-    if (next === H && canvas && canvas.height === next) return false;
+    if (next === H && canvas && canvas.height === Math.round(next * pickViewScale())) return false;
     H = next;
     const extra = H - BASE_H;
     topPad = Math.floor(extra / 2);
     botPad = extra - topPad;
     if (canvas) {
-      canvas.width = W;
-      canvas.height = H;
-      ctx = canvas.getContext('2d');
+      applyCanvasResolution();
       ctx.imageSmoothingEnabled = false;
     }
     return true;
@@ -562,7 +586,7 @@ window.ICE_RENDERER = (function () {
   }
   function drawBreathSprite(im, dx, dy, dw, dh, lift, footFrac) {
     dx = Math.round(dx); dy = Math.round(dy);
-    ctx.imageSmoothingEnabled = false;
+    smoothFor(im);
     // 기본 자세 그대로 (발 포함)
     ctx.drawImage(im, dx, dy, dw, dh);
     if (!lift) return;
@@ -612,6 +636,7 @@ window.ICE_RENDERER = (function () {
   function drawWawa(x, y, scale = 1, rodBend = 0, idleRodId = 0, idleReelId = 0) {
     const winterIm = window.ICE_ASSETS.getChar('wawaWinter');
     const im = winterIm || window.ICE_ASSETS.getChar('wawa');
+    let drawnV07 = false;
     // 코끝 바로 앞. 기본값은 예전 오프셋이고, 스프라이트를 그리면 그 스프라이트의 코 위치로 바꾼다.
     let mouthX = x + 18 * scale;
     let mouthY = y - 12 * scale;
@@ -624,13 +649,16 @@ window.ICE_RENDERER = (function () {
     if (im) {
       ctx.imageSmoothingEnabled = false;
       const rodIm = idleRodId ? HOLD_BASE : null;
-      if (rodIm && rodIm.complete && rodIm.naturalWidth && winterIm) {
+      // v07 모듈 와와는 예전 대체 스프라이트(HOLD_BASE) 로드 여부와 상관없이 쓴다.
+      const v07Ready = !!(idleRodId && winterIm && window.ICE_V07);
+      if (v07Ready || (rodIm && rodIm.complete && rodIm.naturalWidth && winterIm)) {
         const ds = drawW / 160;
         const ndx = x - drawW / 2;
         const ndy = y - drawH / 2 - 8 * ds;
         // v2: 모듈형 와와 (빈손 바디 + 장착 낚싯대 + 앞발 오버레이) + 상위 3종 라이브 이펙트
         const v07ok = window.ICE_V07 && window.ICE_V07.drawIdleWawa(ctx, ndx, ndy, ds, idleRodId, breathLift(1.7), drawBreathSprite, animTime, rodBend > 0.08 ? rodBend : 0);
         if (v07ok) {
+          drawnV07 = true;
           // v07 합성본(1152x864)에서 코끝은 대략 (625, 322). 그 바로 앞.
           const ms = ds * (148 / 712);
           const dx = ndx + 92 * ds - 443 * ms;
@@ -671,7 +699,8 @@ window.ICE_RENDERER = (function () {
       ctx.fillRect(px + 4 + grow, py - 3, 4 + grow, 3 + grow);
       ctx.restore();
     }
-    if (winterIm && rodBend > 0.08) {
+    // 예전 도트 휨 덧그림: v07 와와가 그려졌으면 겹쳐 그리지 않는다.
+    if (winterIm && rodBend > 0.08 && !drawnV07) {
       const tipX = Math.round(x + drawW * 0.42);
       const tipY = Math.round(y - drawH * 0.05);
       ctx.strokeStyle = '#7c4c26';
@@ -1648,11 +1677,12 @@ window.ICE_RENDERER = (function () {
   function drawTimedBackground(img, spot, clockSec, dx, dy, dw, dh) {
     const pack = timeVariants(spot, img);
     if (!pack) {
+      smoothFor(img);
       ctx.drawImage(img, dx, dy, dw, dh);
       return;
     }
     const bl = timeBlend(clockSec);
-    ctx.imageSmoothingEnabled = false;
+    smoothFor(pack[bl.a] || img);
     ctx.drawImage(pack[bl.a], dx, dy, dw, dh);
     if (bl.t > 0.001 && bl.a !== bl.b) {
       ctx.save();
@@ -1670,7 +1700,7 @@ window.ICE_RENDERER = (function () {
   function renderTitle(dt) {
     const bg = window.ICE_ASSETS.getScene('bg_title');
     if (bg) {
-      ctx.imageSmoothingEnabled = false;
+      smoothFor(bg);
       // 승인된 인트로는 9:16. 화면 전체를 덮도록 가운데를 맞춰 그린다. 그림 속 와와가 있으므로 따로 그리지 않는다.
       const iw = bg.naturalWidth || bg.width;
       const ih = bg.naturalHeight || bg.height;
@@ -2074,6 +2104,59 @@ window.ICE_RENDERER = (function () {
   }
 
   // ===== 4. 1:2 수중 단면 (입질 대기 & 4표정 힘겨루기) — 삼각 광원 없음! =====
+  const UW_NEW_WAWA_Y = 93;
+  let bobberIm = null;
+  function bobberImage() {
+    if (!bobberIm) { bobberIm = new Image(); bobberIm.src = 'assets/v07/fishing/bobber_v07.png?v=2.3.1'; }
+    return bobberIm;
+  }
+  const baitImgs = {};
+  function baitImage(id) {
+    if (!baitImgs[id]) { const im = new Image(); im.src = 'assets/items/bait_' + id + '.png'; baitImgs[id] = im; }
+    return baitImgs[id];
+  }
+  // 바늘 + 장착 미끼(b1~b6) 실제 아이템 이미지. 미끼가 없으면 빈 바늘만.
+  function drawHookAndBait(hookX, hookY, st, biting) {
+    const id = st && st.baitId;
+    const count = st && st.baits ? (st.baits[id] || 0) : 0;
+    const im = id && count > 0 ? baitImage(id) : null;
+    ctx.save();
+    if (im && im.complete && im.naturalWidth) {
+      const sz = 11;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(im, hookX - sz / 2, hookY - 1, sz, sz);
+    }
+    // 작은 바늘: 줄 끝에서 아래로 내려가 J자로 휜다
+    ctx.strokeStyle = biting ? '#fef3c7' : '#d6dde6';
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hookX, hookY - 3);
+    ctx.lineTo(hookX, hookY + 2);
+    ctx.quadraticCurveTo(hookX, hookY + 5, hookX - 2.6, hookY + 4.2);
+    ctx.lineTo(hookX - 3.2, hookY + 2.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 곧게 편 낚싯대 끝의 논리 좌표. ICE_V07.drawIdleWawa 와 같은 배치·같은 초리 끝 기준.
+  const UW_ROD_TIP_A = { 1: 637.7, 2: 631.0, 3: 629.9, 4: 630.7, 5: 642.4, 6: 645.2, 7: 638.8, 8: 636.0 };
+  function uwRodTip(x, y, scale, tier) {
+    const drawW = Math.round(96 * scale);
+    const drawH = Math.round(96 * scale);
+    const ds = drawW / 160;
+    const ndx = x - drawW / 2;
+    const ndy = y - drawH / 2 - 8 * ds;
+    const ms = ds * (148 / 712);
+    const dx = ndx + 92 * ds - 443 * ms;
+    const dy = ndy + 162 * ds - 781 * ms;
+    const L = Math.hypot(1110 - 560, 191 - 529);
+    const a = UW_ROD_TIP_A[tier] || L;
+    const tx = 560 + (1110 - 560) * a / L;
+    const ty = 529 + (191 - 529) * a / L;
+    return { x: Math.round(dx) + tx * ms, y: Math.round(dy) + ty * ms };
+  }
+
   function renderUnderwater(dt, st, spot, uw, fight) {
     const splitY = 176; // 720x1280 기준 얼음 아랫면 y≈452 ((176+50)*2=452)
     const pal = getSkyPalette(st.clockSec);
@@ -2082,7 +2165,7 @@ window.ICE_RENDERER = (function () {
       ? (window.ICE_ASSETS.getScene('bg_underwater_s1_v2') || window.ICE_ASSETS.getScene('bg_underwater_spot1'))
       : window.ICE_ASSETS.getScene('bg_underwater_spot1');
     if (bgU && useNewUw) {
-      ctx.imageSmoothingEnabled = false;
+      smoothFor(bgU);
       ctx.fillStyle = '#182428';
       ctx.fillRect(0, -topPad, W, H);
       ctx.drawImage(bgU, 0, S1_NEW.top, W, S1_NEW.h);
@@ -2112,8 +2195,12 @@ window.ICE_RENDERER = (function () {
     const bend = fight ? Math.min(1, fight.tension / 90 + (fight.reeling ? 0.25 : 0)) : (uw.biting ? 0.45 : 0);
     const uwRodTier = Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1));
     const uwReelTier = Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1));
+    let uwWawaX = 128;
     if (useNewUw) {
-      drawWawa(128, 108, 0.72, bend, uwRodTier, uwReelTier);
+      // 시안처럼 발이 눈 덮인 얼음 윗면 위에 서도록 15 논리px 올린다.
+      // 가로 위치: 곧게 편 낚싯대 끝이 구멍 중심(x=180)에 오도록 낚싯대별로 맞춘다.
+      uwWawaX = 128 + (180 - uwRodTip(128, UW_NEW_WAWA_Y, 0.72, uwRodTier).x);
+      drawWawa(uwWawaX, UW_NEW_WAWA_Y, 0.72, bend, uwRodTier, uwReelTier);
     } else {
       drawWawa(124, 96, 0.64, bend, uwRodTier, uwReelTier);
     }
@@ -2155,9 +2242,16 @@ window.ICE_RENDERER = (function () {
     const lineOut = !fight && uw.linePhase === 'standby';
     if (!lineOut) {
     ctx.strokeStyle = fight && fight.tension > 75 ? '#ef4444' : (pulling || uw.biting) ? '#fde047' : '#e2f2ff';
-    ctx.lineWidth = (pulling || uw.biting) ? 3 : 2;
+    ctx.lineWidth = useNewUw ? ((pulling || uw.biting) ? 1 : 0.8) : ((pulling || uw.biting) ? 3 : 2);
     ctx.beginPath();
-    ctx.moveTo(useNewUw ? 180 : 156, (useNewUw ? 84 : 94) + bend * 14);
+    if (useNewUw) {
+      // 줄은 실제로 그려진 낚싯대 끝에서 시작한다(입질·파이팅으로 휘어도 따라간다).
+      const drawnTip = window.ICE_V07 && window.ICE_V07.getIdleTip ? window.ICE_V07.getIdleTip() : null;
+      const tip = drawnTip || uwRodTip(uwWawaX, UW_NEW_WAWA_Y, 0.72, uwRodTier);
+      ctx.moveTo(tip.x, tip.y);
+    } else {
+      ctx.moveTo(156, 94 + bend * 14);
+    }
     ctx.lineTo(180, splitY);
     ctx.lineTo(hookX, hookY);
     ctx.stroke();
@@ -2181,10 +2275,21 @@ window.ICE_RENDERER = (function () {
       ctx.restore();
     }
     const bobDip = uw.biting ? 9 + Math.round(Math.sin(animTime * 28) * 2) : (uw.hookTwitch > 0 ? 3 : 0);
-    ctx.fillStyle = uw.biting ? '#ef4444' : '#f97316';
-    ctx.fillRect(176, splitY - 6 + bobDip, 8, 12);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(176, splitY - 6 + bobDip, 8, 5);
+    const bobIm = useNewUw ? bobberImage() : null;
+    if (bobIm && bobIm.complete && bobIm.naturalWidth) {
+      // 새 하이비트 찌 (위치·움직임은 그대로)
+      const bh = 15, bw = bh * bobIm.naturalWidth / bobIm.naturalHeight;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bobIm, 180 - bw / 2, splitY - 7 + bobDip, bw, bh);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = uw.biting ? '#ef4444' : '#f97316';
+      ctx.fillRect(176, splitY - 6 + bobDip, 8, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(176, splitY - 6 + bobDip, 8, 5);
+    }
     }
 
     if (!fight) {
@@ -2204,10 +2309,14 @@ window.ICE_RENDERER = (function () {
       }
       for (const s of uw.silhouettes) drawSilhouette(s, hookX, hookY);
       if (!lineOut) {
-      ctx.fillStyle = uw.biting ? '#fde047' : '#f87171';
-      ctx.fillRect(Math.round(hookX - 3), Math.round(hookY - 3), 6, 6);
-      ctx.fillStyle = '#1b120c';
-      ctx.fillRect(Math.round(hookX - 1), Math.round(hookY + 3), 2, 3);
+      if (useNewUw) {
+        drawHookAndBait(hookX, hookY, st, uw.biting);
+      } else {
+        ctx.fillStyle = uw.biting ? '#fde047' : '#f87171';
+        ctx.fillRect(Math.round(hookX - 3), Math.round(hookY - 3), 6, 6);
+        ctx.fillStyle = '#1b120c';
+        ctx.fillRect(Math.round(hookX - 1), Math.round(hookY + 3), 2, 3);
+      }
       }
       if (uw.biting) {
         // 입질 표시: 버튼처럼 보이는 사각 패널 없이 빨간 글씨 'HIT ! !'만
@@ -3311,6 +3420,7 @@ window.ICE_RENDERER = (function () {
   function render(dt, engineState) {
     if (!ctx) return;
     animTime += dt;
+    applyCanvasResolution();
     ctx.save();
     paintViewPads(engineState.screen, engineState.spot, (engineState.st && typeof engineState.st.clockSec === "number") ? engineState.st.clockSec : (engineState.clockSec || 0));
     ctx.translate(0, topPad);
