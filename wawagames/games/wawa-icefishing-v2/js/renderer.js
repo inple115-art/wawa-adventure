@@ -2557,10 +2557,7 @@ window.ICE_RENDERER = (function () {
     ctx.fillStyle = '#3b2414'; ctx.fillRect(lx - tw, ly + 1, tw, 2);
     ctx.fillStyle = dropping ? '#ffe07a' : '#fbe7bf';
     ctx.fillText(label, lx - 5, ly);
-    if (uw.linePhase === 'waiting') {
-      ctx.fillStyle = 'rgba(251, 231, 191, 0.22)';
-      for (let x = 8; x < lx - tw - 4; x += 10) ctx.fillRect(x, Math.round(yRef), 5, 1);
-    }
+    // 수심에 맞춘 가로 점선은 진규 요청으로 제거 (수심 바·숫자·낚싯줄은 그대로)
   }
 
   // 수중 실루엣 스프라이트 (T-199): 소형(가늘고 작은 빙어형) / 중형(통통한 붕어·배스형) / 대형(길고 묵직한 가물치·연어형)
@@ -2586,6 +2583,52 @@ window.ICE_RENDERER = (function () {
   let silBossDetectorCheck = null;
   let silBigCheck = null;
 
+  // 대어 반짝임: 실루엣 안쪽 픽셀 위에만 작은 십자 반짝임을 그린 프레임을 캐시한다.
+  const silSparkCache = new Map();
+  function silSparkMask(kind, frame, im, fw, fh) {
+    const step = Math.floor(animTime * 6);
+    const key = kind + ':' + frame + ':' + (step % 12);
+    if (silSparkCache.has(key)) return silSparkCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = fw; c.height = fh;
+    const g = c.getContext('2d');
+    g.drawImage(im, frame * fw, 0, fw, fh, 0, 0, fw, fh);
+    const data = g.getImageData(0, 0, fw, fh).data;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < fw && y < fh && data[(y * fw + x) * 4 + 3] > 200
+      && x > 0 && y > 0 && x < fw - 1 && y < fh - 1
+      && data[(y * fw + x - 1) * 4 + 3] > 200 && data[(y * fw + x + 1) * 4 + 3] > 200
+      && data[((y - 1) * fw + x) * 4 + 3] > 200 && data[((y + 1) * fw + x) * 4 + 3] > 200;
+    g.clearRect(0, 0, fw, fh);
+    // 몸통 구간(꼬리 제외) 안에서 프레임마다 다른 위치 2~3개
+    const spots = kind === 'small' ? 2 : 3;
+    const seed = (step % 12);
+    for (let i = 0; i < spots; i++) {
+      const fx = 0.34 + ((seed * 7 + i * 23 + frame * 3) % 50) / 100; // 0.34~0.83
+      const fy = 0.36 + ((seed * 11 + i * 17 + frame * 5) % 28) / 100; // 0.36~0.63
+      let px = Math.round(fx * fw), py = Math.round(fy * fh);
+      if (!inside(px, py)) {
+        let found = false;
+        for (let r = 1; r <= 4 && !found; r++) {
+          for (const [ox, oy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+            if (inside(px + ox, py + oy)) { px += ox; py += oy; found = true; break; }
+          }
+        }
+        if (!found) continue;
+      }
+      const bright = ((seed + i) % 3) !== 0;
+      g.fillStyle = bright ? 'rgba(255, 252, 230, 0.95)' : 'rgba(255, 244, 190, 0.55)';
+      g.fillRect(px, py, 1, 1);
+      if (bright) {
+        g.fillStyle = 'rgba(255, 250, 220, 0.7)';
+        g.fillRect(px - 1, py, 1, 1); g.fillRect(px + 1, py, 1, 1);
+        g.fillRect(px, py - 1, 1, 1); g.fillRect(px, py + 1, 1, 1);
+      }
+    }
+    silSparkCache.set(key, c);
+    if (silSparkCache.size > 200) silSparkCache.clear();
+    return c;
+  }
+
   function drawSilhouette(s, hookX, hookY) {
     const baseW = s.sil === 'large' ? 54 : s.sil === 'weird' ? 48 : s.sil === 'mid' ? 44 : 36;
     const baseH = s.sil === 'large' ? 19 : s.sil === 'weird' ? 17 : s.sil === 'mid' ? 16 : 13;
@@ -2593,10 +2636,12 @@ window.ICE_RENDERER = (function () {
     const isBoss = s.fish.type === 'boss' || !!s.fish.bossStage;
     const isHidden = s.fish.type === 'hidden';
     const isJackpot = s.fish.type === 'jackpot';
-    // 대물(일반 어종): 랜딩 landGrade === 'big' 과 같은 판정(희귀·보스 제외). 1.2배는 한 번만.
+    // 크기: 승인된 실루엣 크기 그대로 (기존 1.2배 규칙 유지)
     const isBig = !isBoss && !isHidden && !!(silBigCheck && silBigCheck(s.fish, s.crown));
     const bigMult = (isBoss || isHidden) ? (isGold ? 1.2 : 1.0) : (isBig ? 1.2 : 1.0);
     const sizeMult = (s.sizeVar || 1) * bigMult;
+    // 대어: 금관(crown === 'gold') 개체만 실루엣 반짝임
+    const isDae = isGold;
     const w = Math.round(baseW * sizeMult);
     const h = Math.round(baseH * sizeMult);
 
@@ -2655,6 +2700,16 @@ window.ICE_RENDERER = (function () {
       ctx.globalAlpha *= bodyAlpha;
       ctx.drawImage(im, frame * fw, 0, fw, fh, dx, dy, dw, dh);
       ctx.restore();
+      // 대어: 몸 위로 작은 픽셀 반짝임이 차례로 지나간다 (테두리가 아니라 몸 안쪽 점)
+      if (isDae) {
+        const spark = silSparkMask(kind, frame, im, fw, fh);
+        if (spark) {
+          ctx.save();
+          ctx.globalAlpha *= 0.9;
+          ctx.drawImage(spark, frame * fw, 0, fw, fh, dx, dy, dw, dh);
+          ctx.restore();
+        }
+      }
       ctx.imageSmoothingEnabled = prevSmooth;
     }
 
@@ -2671,19 +2726,30 @@ window.ICE_RENDERER = (function () {
       ctx.fillRect(Math.round(bhw), -2, 3, 3);
     }
 
-    // 눈빛 색상 규칙 (진규 재확정):
+    // 눈빛 색상 규칙 (대어는 자기 등급 눈 색 유지):
     // - 보스: 빨간 눈 + 빨간 테두리
     // - 희귀: 노란 눈 + 얇은 노란 테두리
-    // - 대물(일반 어종의 월척·대물): 노란 눈, 테두리 없음
-    // - 일반(은관 포함): 밝은 파란 눈, 테두리 없음
-    const eyeCol = isBoss ? '#ef4444' : (isHidden || isBig) ? '#fde047' : '#5cc8ff';
+    // - 일반: 하늘빛이 살짝 도는 에메랄드/아쿠아 눈, 은은한 빛
+    const eyeCol = isBoss ? '#ef4444' : isHidden ? '#fde047' : '#4fe3c8';
     const ex = Math.round(bhw - Math.max(5, bodyW * 0.20));
     const ey = Math.round(-bhh * 0.22);
     const es = kind === 'small' ? 2 : 3;
+    if (!isBoss && !isHidden) {
+      // 은은한 아쿠아 빛: 눈 둘레 1px 옅은 하늘빛
+      const glow = 0.28 + 0.12 * Math.sin(animTime * 2.2 + (s.y || 0) * 0.1);
+      ctx.fillStyle = 'rgba(125, 230, 220, ' + glow.toFixed(3) + ')';
+      ctx.fillRect(ex - 1, ey, 1, es);
+      ctx.fillRect(ex + es, ey, 1, es);
+      ctx.fillRect(ex, ey - 1, es, 1);
+      ctx.fillRect(ex, ey + es, es, 1);
+    }
     ctx.fillStyle = eyeCol;
     ctx.fillRect(ex, ey, es, es);
-    if (isBoss || isHidden || isBig) {
+    if (isBoss || isHidden) {
       ctx.fillStyle = isBoss ? '#fecaca' : '#fffbeb';
+      ctx.fillRect(ex, ey, 1, 1);
+    } else {
+      ctx.fillStyle = '#d8fff6';
       ctx.fillRect(ex, ey, 1, 1);
     }
     ctx.restore();
