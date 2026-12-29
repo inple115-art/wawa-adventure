@@ -1,21 +1,79 @@
 /* ==========================================================================
-   《와와의 얼음낚시》 v0.7 63어종 DB (현실 냉수·민물 60종 + 개그 대박 3종)
-   - 제외 19종(해수·판타지·온수어) 삭제, 신규 냉수·얼음낚시 16종 추가
-   - 전 10개 지역 보스(붉은 눈 돌연변이) 배치 완료
+   《와와의 얼음낚시》 v0.7 어종 DB (1~5지역 v0.7 신규 30종/33항목 + 6~10지역 유지 + 개그 대박 3종)
    ========================================================================== */
 window.ICE_FISH_DB = (function () {
   const LIST = [
   {
-    "id": "smelt",
+    "id": "paradise_fish",
     "lv": 1,
     "spots": [
       "s1"
     ],
     "type": "normal",
     "time": "all",
+    "avgCm": 6,
+    "baseGold": 16,
+    "baseExp": 11,
+    "sil": "small",
+    "spriteKey": "paradise_fish",
+    "palette": [
+      "#7f8b64",
+      "#c5ba8e",
+      "#4d563c"
+    ],
+    "name": {
+      "ko": "버들붕어",
+      "en": "Paradise Fish",
+      "ja": "タイワンキンギョ"
+    },
+    "desc": {
+      "ko": "아가미 옆 작은 반점과 줄무늬가 특징인 소형 민물고기. (평균 6cm)",
+      "en": "Small striped freshwater fish with a dark spot behind the gill. (Avg 6cm)",
+      "ja": "エラの後ろの斑点と横縞が特徴の小型淡水魚。(平均6cm)"
+    }
+  },
+  {
+    "id": "stone_moroko",
+    "lv": 2,
+    "spots": [
+      "s1",
+      "s2",
+      "s3"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 8,
+    "baseGold": 19,
+    "baseExp": 13,
+    "sil": "small",
+    "spriteKey": "stone_moroko",
+    "palette": [
+      "#6d847c",
+      "#d8e4dc",
+      "#2d3b46"
+    ],
+    "name": {
+      "ko": "참붕어",
+      "en": "Stone Moroko",
+      "ja": "モツゴ"
+    },
+    "desc": {
+      "ko": "옆구리에 짙은 가로줄이 선명한 작은 민물고기. (평균 8cm)",
+      "en": "Slender minnow marked with a bold dark lateral stripe. (Avg 8cm)",
+      "ja": "体側に濃い黒帯が走る小さな川魚。(平均8cm)"
+    }
+  },
+  {
+    "id": "smelt",
+    "lv": 2,
+    "spots": [
+      "s1"
+    ],
+    "type": "normal",
+    "time": "all",
     "avgCm": 12,
-    "baseGold": 18,
-    "baseExp": 12,
+    "baseGold": 22,
+    "baseExp": 14,
     "sil": "small",
     "spriteKey": "smelt",
     "palette": [
@@ -35,7 +93,7 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "minnow",
+    "id": "pale_chub",
     "lv": 3,
     "spots": [
       "s1",
@@ -43,15 +101,15 @@ window.ICE_FISH_DB = (function () {
     ],
     "type": "normal",
     "time": "day",
-    "avgCm": 14,
-    "baseGold": 24,
-    "baseExp": 15,
+    "avgCm": 13,
+    "baseGold": 26,
+    "baseExp": 16,
     "sil": "small",
-    "spriteKey": "minnow",
+    "spriteKey": "pale_chub",
     "palette": [
-      "#8ea48c",
-      "#dce6d8",
-      "#60785e"
+      "#82b4a0",
+      "#f0b8c4",
+      "#547c6e"
     ],
     "name": {
       "ko": "피래미",
@@ -59,25 +117,112 @@ window.ICE_FISH_DB = (function () {
       "ja": "オイカワ"
     },
     "desc": {
-      "ko": "맑은 낮 수면 아래를 재빠르게 헤엄치는 민물고기. (평균 14cm)",
-      "en": "Nimble daytime freshwater chub. (Avg 14cm)",
-      "ja": "昼の澄んだ水面を素早く泳ぐ川魚。(平均14cm)"
+      "ko": "맑은 낮 수면 아래를 재빠르게 헤엄치는 민물고기. (평균 13cm)",
+      "en": "Nimble daytime freshwater chub with pastel flanks. (Avg 13cm)",
+      "ja": "昼の澄んだ水面を素早く泳ぐ美しい川魚。(平均13cm)"
     }
   },
   {
-    "id": "sleeper",
-    "lv": 4,
+    "id": "frost_smelt",
+    "lv": 6,
     "spots": [
-      "s1",
+      "s1"
+    ],
+    "type": "hidden",
+    "time": "all",
+    "avgCm": 15,
+    "baseGold": 180,
+    "baseExp": 75,
+    "sil": "small",
+    "spriteKey": "frost_smelt",
+    "palette": [
+      "#9ad8ff",
+      "#ffffff",
+      "#4aa3df"
+    ],
+    "name": {
+      "ko": "서리빙어",
+      "en": "Frost Smelt",
+      "ja": "霜ワカサギ"
+    },
+    "desc": {
+      "ko": "【1지역 희귀】 서리처럼 푸른빛이 감돌며 반짝이는 희귀 빙어. (평균 15cm)",
+      "en": "[Area 1 Rare] Shimmering ice-blue rare smelt. (Avg 15cm)",
+      "ja": "【1番レア】霜のように青く輝く希少なワカサギ。(平均15cm)"
+    }
+  },
+  {
+    "id": "boss_s1_catfish",
+    "lv": 7,
+    "spots": [
+      "s1"
+    ],
+    "type": "boss",
+    "time": "all",
+    "avgCm": 40,
+    "baseGold": 220,
+    "baseExp": 90,
+    "sil": "mid",
+    "spriteKey": "catfish",
+    "palette": [
+      "#6c5b3e",
+      "#cbb078",
+      "#3a3122"
+    ],
+    "name": {
+      "ko": "메기",
+      "en": "Amur Catfish",
+      "ja": "ナマズ"
+    },
+    "desc": {
+      "ko": "【1지역 보스】 낚시가게 낚시터 바닥을 주름잡는 묵직한 메기. (평균 40cm)",
+      "en": "[Area 1 Boss] Heavy whiskered catfish ruling the Tackle Shop Pier floor. (Avg 40cm)",
+      "ja": "【1番ボス】釣具屋の釣り場の底を支配する重厚なナマズ。(平均40cm)"
+    }
+  },
+  {
+    "id": "bluegill",
+    "lv": 6,
+    "spots": [
+      "s2",
+      "s3"
+    ],
+    "type": "normal",
+    "time": "day",
+    "avgCm": 20,
+    "baseGold": 54,
+    "baseExp": 30,
+    "sil": "small",
+    "spriteKey": "bluegill",
+    "palette": [
+      "#4a7496",
+      "#e4a24a",
+      "#2b465c"
+    ],
+    "name": {
+      "ko": "블루길",
+      "en": "Bluegill",
+      "ja": "ブルーギル"
+    },
+    "desc": {
+      "ko": "푸른 아가미와 둥근 체형을 가진 활발한 소류지 어종. (평균 20cm)",
+      "en": "Feisty round-bodied sunfish with a dark blue gill flap. (Avg 20cm)",
+      "ja": "青いエラ蓋と丸い体型の活発な淡水魚。(平均20cm)"
+    }
+  },
+  {
+    "id": "dark_sleeper",
+    "lv": 7,
+    "spots": [
       "s2"
     ],
     "type": "normal",
     "time": "night",
-    "avgCm": 15,
-    "baseGold": 30,
-    "baseExp": 18,
+    "avgCm": 20,
+    "baseGold": 68,
+    "baseExp": 36,
     "sil": "small",
-    "spriteKey": "sleeper",
+    "spriteKey": "dark_sleeper",
     "palette": [
       "#7a6248",
       "#c4ae8c",
@@ -89,147 +234,205 @@ window.ICE_FISH_DB = (function () {
       "ja": "ドンコ"
     },
     "desc": {
-      "ko": "밤에 바위 바닥에서 활발히 움직이는 먹보 어종. (평균 15cm)",
-      "en": "Nocturnal bottom-dwelling freshwater sleeper. (Avg 15cm)",
-      "ja": "夜に岩陰で活発になる底生魚。(平均15cm)"
+      "ko": "바위와 바닥 틈에 숨어 있다가 미끼를 덮치는 먹보 어종. (평균 20cm)",
+      "en": "Bottom-dwelling ambush fish lurking among rocks. (Avg 20cm)",
+      "ja": "岩陰や底に潜んでエサを狙う底生魚。(平均20cm)"
     }
   },
   {
-    "id": "coreoperca",
-    "lv": 6,
+    "id": "korean_bullhead",
+    "lv": 9,
     "spots": [
-      "s2",
-      "s3"
+      "s2"
     ],
     "type": "normal",
-    "time": "day",
-    "avgCm": 18,
-    "baseGold": 42,
-    "baseExp": 24,
-    "sil": "mid",
-    "spriteKey": "coreoperca",
+    "time": "night",
+    "avgCm": 22,
+    "baseGold": 84,
+    "baseExp": 44,
+    "sil": "small",
+    "spriteKey": "korean_bullhead",
     "palette": [
-      "#6b8e58",
-      "#cfd8a8",
-      "#3f5c34"
+      "#8e7e46",
+      "#d8c67a",
+      "#4a4224"
     ],
     "name": {
-      "ko": "꺽지",
-      "en": "Korean Perch",
-      "ja": "コウライオヤニラミ"
+      "ko": "빠가사리",
+      "en": "Korean Bullhead",
+      "ja": "ギギ"
     },
     "desc": {
-      "ko": "아가미에 선명한 눈알 무늬가 있는 텃세 강한 어종. (평균 18cm)",
-      "en": "Territorial perch with distinct gill spots. (Avg 18cm)",
-      "ja": "エラに目玉模様がある縄張り意識の強い魚。(平均18cm)"
+      "ko": "노란빛 줄무늬와 튼튼한 가시를 지닌 야행성 동자개. (평균 22cm)",
+      "en": "Nocturnal yellow-striped bullhead with sturdy fin spines. (Avg 22cm)",
+      "ja": "黄色い帯模様と鋭いトゲを持つ夜行性のナマズ類。(平均22cm)"
     }
   },
   {
-    "id": "h_white_smelt",
-    "lv": 6,
+    "id": "redgill",
+    "lv": 10,
     "spots": [
-      "s1"
+      "s2"
+    ],
+    "type": "hidden",
+    "time": "day",
+    "avgCm": 22,
+    "baseGold": 280,
+    "baseExp": 115,
+    "sil": "small",
+    "spriteKey": "redgill",
+    "palette": [
+      "#d9483b",
+      "#f8c06e",
+      "#7c1f1a"
+    ],
+    "name": {
+      "ko": "레드길",
+      "en": "Redgill",
+      "ja": "レッドギル"
+    },
+    "desc": {
+      "ko": "【2지역 희귀】 붉은빛으로 물든 화려한 변이 블루길. (평균 22cm)",
+      "en": "[Area 2 Rare] Vivid crimson-tinted rare bluegill variant. (Avg 22cm)",
+      "ja": "【2番レア】鮮やかな赤色に染まった希少なブルーギル。(平均22cm)"
+    }
+  },
+  {
+    "id": "spiny_crucian",
+    "lv": 11,
+    "spots": [
+      "s2"
     ],
     "type": "hidden",
     "time": "all",
-    "avgCm": 16,
-    "baseGold": 180,
-    "baseExp": 75,
+    "avgCm": 24,
+    "baseGold": 320,
+    "baseExp": 135,
     "sil": "small",
-    "spriteKey": "h_white_smelt",
+    "spriteKey": "spiny_crucian",
     "palette": [
-      "#e8f6ff",
-      "#ffffff",
-      "#98d4f0"
+      "#a09474",
+      "#ece2c4",
+      "#5c523c"
     ],
     "name": {
-      "ko": "백빙어",
-      "en": "Albino Ice Smelt",
-      "ja": "白ワカサギ"
+      "ko": "가시붕어",
+      "en": "Spiny Crucian",
+      "ja": "トゲフナ"
     },
     "desc": {
-      "ko": "【1번 희귀】 눈처럼 순백으로 빛나는 희귀 빙어. (평균 16cm)",
-      "en": "[Spot 1 Rare] Pure snow-white rare smelt. (Avg 16cm)",
-      "ja": "【1番レア】雪のように純白に輝く希少ワカサギ。(平均16cm)"
+      "ko": "【2지역 희귀】 뾰족한 지느러미 가시가 돋친 희귀 붕어. (평균 24cm)",
+      "en": "[Area 2 Rare] Rare crucian carp crowned with sharp fin spines. (Avg 24cm)",
+      "ja": "【2番レア】鋭い背びれのトゲを備えた希少なフナ。(平均24cm)"
     }
   },
   {
-    "id": "boss_s1_frost_smelt",
-    "lv": 7,
+    "id": "boss_s2_smallmouth_bass",
+    "lv": 13,
     "spots": [
-      "s1"
+      "s2"
     ],
     "type": "boss",
     "time": "all",
-    "avgCm": 28,
-    "baseGold": 220,
-    "baseExp": 90,
+    "avgCm": 55,
+    "baseGold": 420,
+    "baseExp": 175,
     "sil": "mid",
-    "spriteKey": "boss_s1_frost_smelt",
+    "spriteKey": "smallmouth_bass",
     "palette": [
-      "#7fa9c6",
-      "#eef8ff",
-      "#9fd0ea"
+      "#6a7844",
+      "#c6c48a",
+      "#384224"
     ],
     "name": {
-      "ko": "서리 대왕빙어",
-      "en": "Frost Giant Smelt",
-      "ja": "霜の大王ワカサギ"
+      "ko": "작은입배스",
+      "en": "Smallmouth Bass",
+      "ja": "スモールマウスバス"
     },
     "desc": {
-      "ko": "낚시 가게 앞 나루터의 보스. 보통 빙어보다 훨씬 묵직한 몸으로 얼음 결정 지느러미를 펼치는 은청빛 대왕빙어. (평균 28cm)",
-      "en": "Boss of the Shopfront Pier. A silver-blue giant smelt, far heavier than a common smelt, spreading ice-crystal fins. (Avg 28cm)",
-      "ja": "釣具店前の桟橋のボス。普通のワカサギよりずっと重厚な体で、氷の結晶のひれを広げる銀青色の大王ワカサギ。(平均28cm)"
+      "ko": "【2지역 보스】 소류지 얼음 아래를 호령하는 강인한 작은입배스. (평균 55cm)",
+      "en": "[Area 2 Boss] Fierce smallmouth bass dominating Small Pond. (Avg 55cm)",
+      "ja": "【2番ボス】小溜池の氷下を制する力強いスモールマウスバス。(平均55cm)"
     }
   },
   {
-    "id": "yellow_perch",
-    "lv": 8,
+    "id": "bitterling",
+    "lv": 10,
     "spots": [
-      "s2",
       "s3"
     ],
     "type": "normal",
     "time": "day",
-    "avgCm": 26,
-    "baseGold": 72,
-    "baseExp": 38,
+    "avgCm": 12,
+    "baseGold": 92,
+    "baseExp": 48,
     "sil": "small",
-    "spriteKey": "yellow_perch",
+    "spriteKey": "bitterling",
     "palette": [
-      "#d6a828",
-      "#3b421c",
-      "#d44a20"
+      "#7aa89e",
+      "#e8c4d4",
+      "#446c64"
     ],
     "name": {
-      "ko": "노랑농어",
-      "en": "Yellow Perch",
-      "ja": "イエローパーチ"
+      "ko": "납자루",
+      "en": "Bitterling",
+      "ja": "タナゴ"
     },
     "desc": {
-      "ko": "선명한 황금빛 몸통에 짙은 세로 줄무늬와 주황색 지느러미를 지닌 인기 얼음낚시 어종.",
-      "en": "Bright golden-yellow schooling fish with bold dark vertical bars and reddish-orange lower fins.",
-      "ja": "鮮やかな黄金の体に濃い縦縞とオレンジ色のヒレを持つ人気の氷釣り魚。"
+      "ko": "납작하고 은은한 무지갯빛이 감도는 수초지대 소형어. (평균 12cm)",
+      "en": "Flat-bodied reed-bed minnow with subtle iridescent sheen. (Avg 12cm)",
+      "ja": "平たい体と淡い虹色が美しい水草帯の小魚。(平均12cm)"
+    }
+  },
+  {
+    "id": "japanese_crucian",
+    "lv": 11,
+    "spots": [
+      "s3",
+      "s4"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 32,
+    "baseGold": 108,
+    "baseExp": 55,
+    "sil": "mid",
+    "spriteKey": "japanese_crucian",
+    "palette": [
+      "#8e9688",
+      "#dce0d4",
+      "#50564c"
+    ],
+    "name": {
+      "ko": "떡붕어",
+      "en": "Japanese Crucian Carp",
+      "ja": "ヘラブナ"
+    },
+    "desc": {
+      "ko": "체고가 높고 두툼해 묵직한 손맛을 주는 중형 붕어. (평균 32cm)",
+      "en": "Deep-bodied crucian carp prized for its steady pull. (Avg 32cm)",
+      "ja": "体高があり厚みのある手応え抜群のヘラブナ。(平均32cm)"
     }
   },
   {
     "id": "catfish",
-    "lv": 9,
+    "lv": 12,
     "spots": [
-      "s2",
-      "s3"
+      "s3",
+      "s4",
+      "s5"
     ],
     "type": "normal",
     "time": "night",
-    "avgCm": 42,
-    "baseGold": 82,
-    "baseExp": 42,
+    "avgCm": 35,
+    "baseGold": 118,
+    "baseExp": 60,
     "sil": "mid",
     "spriteKey": "catfish",
     "palette": [
-      "#4c5042",
-      "#a8a48c",
-      "#2e3228"
+      "#6c5b3e",
+      "#cbb078",
+      "#3a3122"
     ],
     "name": {
       "ko": "메기",
@@ -237,39 +440,533 @@ window.ICE_FISH_DB = (function () {
       "ja": "ナマズ"
     },
     "desc": {
-      "ko": "긴 수염으로 밤물 속 먹이를 찾는 묵직한 바닥 어종. (평균 42cm)",
-      "en": "Whiskered nocturnal ambush catfish. (Avg 42cm)",
-      "ja": "長いヒゲで夜に獲物を探す底魚。(平均42cm)"
+      "ko": "긴 수염으로 수초 바닥을 더듬으며 먹이를 찾는 야행성 어종. (평균 35cm)",
+      "en": "Nocturnal whiskered catfish patrolling weedy bottoms. (Avg 35cm)",
+      "ja": "長いヒゲで水草の底を探る夜行性のナマズ。(平均35cm)"
     }
   },
   {
-    "id": "crucian",
-    "lv": 9,
+    "id": "asian_swamp_eel",
+    "lv": 13,
     "spots": [
-      "s2",
       "s3"
     ],
     "type": "normal",
-    "time": "all",
-    "avgCm": 24,
-    "baseGold": 82,
-    "baseExp": 42,
+    "time": "night",
+    "avgCm": 40,
+    "baseGold": 132,
+    "baseExp": 66,
     "sil": "mid",
-    "spriteKey": "crucian_carp",
+    "spriteKey": "asian_swamp_eel",
     "palette": [
-      "#a88c52",
-      "#e8d8a0",
-      "#7a6234"
+      "#7c6438",
+      "#d4b46c",
+      "#42341a"
     ],
     "name": {
-      "ko": "붕어",
-      "en": "Crucian Carp",
-      "ja": "フナ"
+      "ko": "드렁허리",
+      "en": "Asian Swamp Eel",
+      "ja": "タウナギ"
     },
     "desc": {
-      "ko": "30cm를 넘기면 진짜 월척이라 불리는 낚시꾼의 로망. (평균 24cm)",
-      "en": "Beloved carp; over 30cm is a true trophy. (Avg 24cm)",
-      "ja": "30cm超えで尺ブナと呼ばれる釣り人の憧れ。(平均24cm)"
+      "ko": "길쭉하고 미끈한 몸으로 수초 사이를 누비는 바닥 어종. (평균 40cm)",
+      "en": "Long, slippery swamp eel weaving through frozen reeds. (Avg 40cm)",
+      "ja": "細長く滑らかな体で水草の間を縫うタウナギ。(平均40cm)"
+    }
+  },
+  {
+    "id": "h_s3_dark_sleeper",
+    "lv": 13,
+    "spots": [
+      "s3"
+    ],
+    "type": "hidden",
+    "time": "night",
+    "avgCm": 15,
+    "baseGold": 340,
+    "baseExp": 145,
+    "sil": "small",
+    "spriteKey": "dark_sleeper",
+    "palette": [
+      "#8e704c",
+      "#e4cfa4",
+      "#4a3822"
+    ],
+    "name": {
+      "ko": "동사리",
+      "en": "Korean Dark Sleeper",
+      "ja": "ドンコ"
+    },
+    "desc": {
+      "ko": "【3지역 희귀】 수초지대 깊은 곳에 드물게 나타나는 영롱한 동사리. (평균 15cm)",
+      "en": "[Area 3 Rare] Elusive dark sleeper rarely seen in the frozen reeds. (Avg 15cm)",
+      "ja": "【3番レア】水草帯の奥に稀に現れる希少なドンコ。(平均15cm)"
+    }
+  },
+  {
+    "id": "silk_crucian",
+    "lv": 14,
+    "spots": [
+      "s3"
+    ],
+    "type": "hidden",
+    "time": "all",
+    "avgCm": 36,
+    "baseGold": 390,
+    "baseExp": 165,
+    "sil": "mid",
+    "spriteKey": "silk_crucian",
+    "palette": [
+      "#e07854",
+      "#fff0d6",
+      "#9c3c24"
+    ],
+    "name": {
+      "ko": "비단붕어",
+      "en": "Silk Crucian",
+      "ja": "錦ブナ"
+    },
+    "desc": {
+      "ko": "【3지역 희귀】 비단결처럼 고운 비늘이 반짝이는 희귀 붕어. (평균 36cm)",
+      "en": "[Area 3 Rare] Rare crucian carp gleaming with silk-like scales. (Avg 36cm)",
+      "ja": "【3番レア】絹のように美しい鱗が輝く希少なフナ。(平均36cm)"
+    }
+  },
+  {
+    "id": "boss_s3_snakehead",
+    "lv": 14,
+    "spots": [
+      "s3"
+    ],
+    "type": "boss",
+    "time": "all",
+    "avgCm": 70,
+    "baseGold": 480,
+    "baseExp": 200,
+    "sil": "large",
+    "spriteKey": "snakehead",
+    "palette": [
+      "#5a6846",
+      "#b2be8c",
+      "#2d3622"
+    ],
+    "name": {
+      "ko": "가물치",
+      "en": "Northern Snakehead",
+      "ja": "ライギョ"
+    },
+    "desc": {
+      "ko": "【3지역 보스】 수초지대의 최상위 포식자로 군림하는 대형 가물치. (평균 70cm)",
+      "en": "[Area 3 Boss] Apex giant snakehead ruling the Frozen Weed Bed. (Avg 70cm)",
+      "ja": "【3番ボス】凍った水草帯の頂点に立つ大型ライギョ。(平均70cm)"
+    }
+  },
+  {
+    "id": "largemouth_bass",
+    "lv": 15,
+    "spots": [
+      "s4",
+      "s5"
+    ],
+    "type": "normal",
+    "time": "day",
+    "avgCm": 40,
+    "baseGold": 165,
+    "baseExp": 82,
+    "sil": "mid",
+    "spriteKey": "largemouth_bass",
+    "palette": [
+      "#587c4a",
+      "#c8d8a8",
+      "#2f4826"
+    ],
+    "name": {
+      "ko": "큰입배스",
+      "en": "Largemouth Bass",
+      "ja": "ラージマウスバス"
+    },
+    "desc": {
+      "ko": "큰 입으로 미끼를 단번에 덮치는 저수지의 인기 어종. (평균 40cm)",
+      "en": "Aggressive reservoir predator famous for its explosive strike. (Avg 40cm)",
+      "ja": "大きな口でエサを一気に飲み込む貯水池のハンター。(平均40cm)"
+    }
+  },
+  {
+    "id": "common_carp",
+    "lv": 16,
+    "spots": [
+      "s4"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 42,
+    "baseGold": 190,
+    "baseExp": 94,
+    "sil": "mid",
+    "spriteKey": "common_carp",
+    "palette": [
+      "#b6884a",
+      "#ead09a",
+      "#6c4e24"
+    ],
+    "name": {
+      "ko": "잉어",
+      "en": "Common Carp",
+      "ja": "コイ"
+    },
+    "desc": {
+      "ko": "단단한 체격과 묵직한 힘으로 버티는 저수지의 대표 어종. (평균 42cm)",
+      "en": "Stout freshwater carp known for long, steady runs. (Avg 42cm)",
+      "ja": "がっしりした体格と粘り強い引きが魅力のコイ。(平均42cm)"
+    }
+  },
+  {
+    "id": "mirror_carp",
+    "lv": 17,
+    "spots": [
+      "s4"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 48,
+    "baseGold": 215,
+    "baseExp": 108,
+    "sil": "mid",
+    "spriteKey": "mirror_carp",
+    "palette": [
+      "#a0784e",
+      "#e0c49a",
+      "#5c4226"
+    ],
+    "name": {
+      "ko": "향어",
+      "en": "Mirror Carp",
+      "ja": "カガミゴイ"
+    },
+    "desc": {
+      "ko": "등줄기에 큰 비늘이 돋아난 두툼한 체형의 향어. (평균 48cm)",
+      "en": "Thick-bodied mirror carp lined with large glossy scales. (Avg 48cm)",
+      "ja": "背中沿いに大きな鱗が並ぶ肉厚なカガミゴイ。(平均48cm)"
+    }
+  },
+  {
+    "id": "snakehead",
+    "lv": 18,
+    "spots": [
+      "s4",
+      "s5"
+    ],
+    "type": "normal",
+    "time": "day",
+    "avgCm": 50,
+    "baseGold": 235,
+    "baseExp": 118,
+    "sil": "mid",
+    "spriteKey": "snakehead",
+    "palette": [
+      "#5a6846",
+      "#b2be8c",
+      "#2d3622"
+    ],
+    "name": {
+      "ko": "가물치",
+      "en": "Northern Snakehead",
+      "ja": "ライギョ"
+    },
+    "desc": {
+      "ko": "얼룩무늬와 강한 턱 힘으로 거칠게 저항하는 민물 포식자. (평균 50cm)",
+      "en": "Mottled freshwater predator with powerful jaws and fierce runs. (Avg 50cm)",
+      "ja": "まだら模様と強い顎で激しく抵抗する肉食淡水魚。(平均50cm)"
+    }
+  },
+  {
+    "id": "snow_koi",
+    "lv": 18,
+    "spots": [
+      "s4"
+    ],
+    "type": "hidden",
+    "time": "all",
+    "avgCm": 32,
+    "baseGold": 640,
+    "baseExp": 260,
+    "sil": "mid",
+    "spriteKey": "snow_koi",
+    "palette": [
+      "#f2f6fa",
+      "#e65042",
+      "#9ab4c8"
+    ],
+    "name": {
+      "ko": "눈꽃 비단잉어",
+      "en": "Snow Koi",
+      "ja": "雪花錦鯉"
+    },
+    "desc": {
+      "ko": "【4지역 희귀】 눈처럼 하얀 몸에 붉은 무늬가 빛나는 귀한 비단잉어. (평균 32cm)",
+      "en": "[Area 4 Rare] Snow-white ornamental koi accented with crimson patterns. (Avg 32cm)",
+      "ja": "【4番レア】雪のように白い体に紅模様が映える希少な錦鯉。(平均32cm)"
+    }
+  },
+  {
+    "id": "golden_mirror_carp",
+    "lv": 19,
+    "spots": [
+      "s4"
+    ],
+    "type": "hidden",
+    "time": "all",
+    "avgCm": 45,
+    "baseGold": 720,
+    "baseExp": 290,
+    "sil": "mid",
+    "spriteKey": "golden_mirror_carp",
+    "palette": [
+      "#eab308",
+      "#fef08a",
+      "#a16207"
+    ],
+    "name": {
+      "ko": "금빛 향어",
+      "en": "Golden Mirror Carp",
+      "ja": "黄金カガミゴイ"
+    },
+    "desc": {
+      "ko": "【4지역 희귀】 온몸이 황금빛으로 반짝이는 전설적인 향어. (평균 45cm)",
+      "en": "[Area 4 Rare] Mirror carp gleaming head-to-tail in pure gold. (Avg 45cm)",
+      "ja": "【4番レア】全身が黄金色に輝く希少なカガミゴイ。(平均45cm)"
+    }
+  },
+  {
+    "id": "boss_s4_tyrant_bass",
+    "lv": 19,
+    "spots": [
+      "s4"
+    ],
+    "type": "boss",
+    "time": "all",
+    "avgCm": 60,
+    "baseGold": 680,
+    "baseExp": 275,
+    "sil": "large",
+    "spriteKey": "tyrant_bass",
+    "palette": [
+      "#3a5a34",
+      "#9ec488",
+      "#1e301a"
+    ],
+    "name": {
+      "ko": "폭군 대왕배스",
+      "en": "Tyrant Giant Bass",
+      "ja": "暴君オオクチバス"
+    },
+    "desc": {
+      "ko": "【4지역 보스】 저수지 심층을 지배하는 거대하고 흉포한 대왕배스. (평균 60cm)",
+      "en": "[Area 4 Boss] Colossal, ferocious tyrant bass ruling the Reservoir. (Avg 60cm)",
+      "ja": "【4番ボス】貯水池の深層を支配する凶暴な巨大バス。(平均60cm)"
+    }
+  },
+  {
+    "id": "korean_splendid_dace",
+    "lv": 18,
+    "spots": [
+      "s5"
+    ],
+    "type": "normal",
+    "time": "day",
+    "avgCm": 15,
+    "baseGold": 240,
+    "baseExp": 120,
+    "sil": "small",
+    "spriteKey": "korean_splendid_dace",
+    "palette": [
+      "#d8b83c",
+      "#7468c0",
+      "#7c681c"
+    ],
+    "name": {
+      "ko": "쉬리",
+      "en": "Korean Splendid Dace",
+      "ja": "ヤガタムギツク"
+    },
+    "desc": {
+      "ko": "황금빛 몸에 보라색 띠가 선명한 맑은 여울의 보석. (평균 15cm)",
+      "en": "Golden stream dace adorned with a vivid violet stripe. (Avg 15cm)",
+      "ja": "金色の体に紫の帯が映える清流の宝石。(平均15cm)"
+    }
+  },
+  {
+    "id": "ayu",
+    "lv": 19,
+    "spots": [
+      "s5"
+    ],
+    "type": "normal",
+    "time": "day",
+    "avgCm": 20,
+    "baseGold": 265,
+    "baseExp": 132,
+    "sil": "small",
+    "spriteKey": "ayu",
+    "palette": [
+      "#7e9858",
+      "#e8ecc4",
+      "#4a5c32"
+    ],
+    "name": {
+      "ko": "은어",
+      "en": "Sweetfish",
+      "ja": "アユ"
+    },
+    "desc": {
+      "ko": "아가미 뒤 노란 반점과 은은한 수박향이 특징인 맑은 강 어종. (평균 20cm)",
+      "en": "Clean-river sweetfish marked with a bright yellow gill spot. (Avg 20cm)",
+      "ja": "エラ後ろの黄色い斑点が目印の清流魚アユ。(平均20cm)"
+    }
+  },
+  {
+    "id": "big_scaled_redfin",
+    "lv": 21,
+    "spots": [
+      "s5"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 33,
+    "baseGold": 305,
+    "baseExp": 152,
+    "sil": "mid",
+    "spriteKey": "big_scaled_redfin",
+    "palette": [
+      "#c4cdd0",
+      "#f05828",
+      "#6c7a80"
+    ],
+    "name": {
+      "ko": "황어",
+      "en": "Big-scaled Redfin",
+      "ja": "ウグイ"
+    },
+    "desc": {
+      "ko": "붉은 지느러미와 주황빛 혼인색이 돋보이는 힘찬 강 어종. (평균 33cm)",
+      "en": "Energetic river dace flashing vivid orange-red fins. (Avg 33cm)",
+      "ja": "赤いヒレと鮮やかな朱色の帯が映える元気なウグイ。(平均33cm)"
+    }
+  },
+  {
+    "id": "skin_carp",
+    "lv": 22,
+    "spots": [
+      "s5"
+    ],
+    "type": "normal",
+    "time": "all",
+    "avgCm": 38,
+    "baseGold": 345,
+    "baseExp": 172,
+    "sil": "mid",
+    "spriteKey": "skin_carp",
+    "palette": [
+      "#9e9478",
+      "#dfd6be",
+      "#5c5442"
+    ],
+    "name": {
+      "ko": "누치",
+      "en": "Barbel Steed",
+      "ja": "コウライニゴイ"
+    },
+    "desc": {
+      "ko": "긴 주둥이와 강인한 지느러미로 여울을 거슬러 오르는 중형어. (평균 38cm)",
+      "en": "Streamlined river steed built to surge through fast currents. (Avg 38cm)",
+      "ja": "鋭い吻と力強いヒレで流れを遡る中型魚。(平均38cm)"
+    }
+  },
+  {
+    "id": "golden_ayu",
+    "lv": 22,
+    "spots": [
+      "s5"
+    ],
+    "type": "hidden",
+    "time": "day",
+    "avgCm": 25,
+    "baseGold": 860,
+    "baseExp": 355,
+    "sil": "small",
+    "spriteKey": "golden_ayu",
+    "palette": [
+      "#f5c438",
+      "#fff5b8",
+      "#a87c14"
+    ],
+    "name": {
+      "ko": "금빛 은어",
+      "en": "Golden Sweetfish",
+      "ja": "黄金アユ"
+    },
+    "desc": {
+      "ko": "【5지역 희귀】 햇살을 머금은 듯 눈부신 황금빛 은어. (평균 25cm)",
+      "en": "[Area 5 Rare] Radiant golden sweetfish glowing like sunlight on ice. (Avg 25cm)",
+      "ja": "【5番レア】陽光のように眩しく輝く黄金のアユ。(平均25cm)"
+    }
+  },
+  {
+    "id": "white_whisker_catfish",
+    "lv": 23,
+    "spots": [
+      "s5"
+    ],
+    "type": "hidden",
+    "time": "night",
+    "avgCm": 40,
+    "baseGold": 920,
+    "baseExp": 380,
+    "sil": "mid",
+    "spriteKey": "white_whisker_catfish",
+    "palette": [
+      "#2d3c56",
+      "#eef6ff",
+      "#161e2e"
+    ],
+    "name": {
+      "ko": "흰수염메기",
+      "en": "White-Whisker Catfish",
+      "ja": "白ヒゲナマズ"
+    },
+    "desc": {
+      "ko": "【5지역 희귀】 짙은 밤색 몸에 긴 백발 수염을 휘날리는 희귀 메기. (평균 40cm)",
+      "en": "[Area 5 Rare] Midnight-blue catfish trailing long snow-white whiskers. (Avg 40cm)",
+      "ja": "【5番レア】深い藍色の体に長い白ヒゲをなびかせる希少ナマズ。(平均40cm)"
+    }
+  },
+  {
+    "id": "boss_s5_white_snakehead",
+    "lv": 24,
+    "spots": [
+      "s5"
+    ],
+    "type": "boss",
+    "time": "all",
+    "avgCm": 95,
+    "baseGold": 1020,
+    "baseExp": 415,
+    "sil": "large",
+    "spriteKey": "white_snakehead",
+    "palette": [
+      "#dce4ec",
+      "#ffffff",
+      "#8896a8"
+    ],
+    "name": {
+      "ko": "백사 가물치",
+      "en": "Albino White Snakehead",
+      "ja": "白蛇ライギョ"
+    },
+    "desc": {
+      "ko": "【5지역 보스】 눈처럼 하얀 비늘과 붉은 눈을 지닌 얼음강 하류의 거대 보스. (평균 95cm)",
+      "en": "[Area 5 Boss] Ghost-white giant snakehead with crimson eyes ruling the lower river. (Avg 95cm)",
+      "ja": "【5番ボス】雪白い鱗と赤い目を持つ氷川下流の巨大ボス。(平均95cm)"
     }
   },
   {
@@ -311,308 +1008,9 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "h_gold_minnow",
-    "lv": 10,
-    "spots": [
-      "s2"
-    ],
-    "type": "hidden",
-    "time": "day",
-    "avgCm": 18,
-    "baseGold": 280,
-    "baseExp": 115,
-    "sil": "small",
-    "spriteKey": "h_gold_minnow",
-    "palette": [
-      "#f2c848",
-      "#fff4b0",
-      "#c88c18"
-    ],
-    "name": {
-      "ko": "황금 피래미",
-      "en": "Golden Pale Chub",
-      "ja": "黄金オイカワ"
-    },
-    "desc": {
-      "ko": "【2번 희귀】 햇살을 머금은 듯 황금빛으로 반짝이는 피래미. (평균 18cm)",
-      "en": "[Spot 2 Rare] Sun-kissed golden chub. (Avg 18cm)",
-      "ja": "【2番レア】陽光を纏う黄金のオイカワ。(平均18cm)"
-    }
-  },
-  {
-    "id": "crappie",
-    "lv": 10,
-    "spots": [
-      "s2",
-      "s3",
-      "s4"
-    ],
-    "type": "normal",
-    "time": "all",
-    "avgCm": 28,
-    "baseGold": 88,
-    "baseExp": 46,
-    "sil": "small",
-    "spriteKey": "crappie",
-    "palette": [
-      "#7e8a6b",
-      "#b8bfa4",
-      "#2c3326"
-    ],
-    "name": {
-      "ko": "크래피",
-      "en": "Crappie",
-      "ja": "クラッピー"
-    },
-    "desc": {
-      "ko": "납작하고 넓은 몸에 얼룩무늬가 흩뿌려진 팬피시. 겨울철 무리 지어 유영한다.",
-      "en": "Deep-bodied speckled panfish that schools beneath winter ice around weeds and drop-offs.",
-      "ja": "平たく広い体にまだら模様が散るパンフィッシュ。冬は群れで泳ぐ。"
-    }
-  },
-  {
-    "id": "bullhead",
-    "lv": 11,
-    "spots": [
-      "s3",
-      "s4"
-    ],
-    "type": "normal",
-    "time": "night",
-    "avgCm": 22,
-    "baseGold": 110,
-    "baseExp": 56,
-    "sil": "mid",
-    "spriteKey": "bullhead",
-    "palette": [
-      "#8e7838",
-      "#d4c278",
-      "#5c4a20"
-    ],
-    "name": {
-      "ko": "빠가사리",
-      "en": "Korean Bullhead",
-      "ja": "ギギ"
-    },
-    "desc": {
-      "ko": "잡히면 '빠각빠각' 소리를 내는 노란빛 야행성 물고기. (평균 22cm)",
-      "en": "Yellowish nocturnal bullhead that grunts when caught. (Avg 22cm)",
-      "ja": "釣り上げると鳴く夜行性の魚。(平均22cm)"
-    }
-  },
-  {
-    "id": "h_silk_carp",
-    "lv": 11,
-    "spots": [
-      "s2",
-      "s3"
-    ],
-    "type": "hidden",
-    "time": "all",
-    "avgCm": 32,
-    "baseGold": 320,
-    "baseExp": 135,
-    "sil": "mid",
-    "spriteKey": "h_silk_carp",
-    "palette": [
-      "#e85848",
-      "#fff4e8",
-      "#d89838"
-    ],
-    "name": {
-      "ko": "비단 붕어",
-      "en": "Brocade Crucian",
-      "ja": "錦ブナ"
-    },
-    "desc": {
-      "ko": "햇살 호수가의 보스. 홍백 비단 무늬를 두르고 호숫가를 지키는 비단 붕어. (평균 32cm)",
-      "en": "Boss of the Sunlit Lakeshore. A brocade crucian guarding the shore in crimson-and-white patterns. (Avg 32cm)",
-      "ja": "日差し湖畔のボス。紅白の錦模様をまとい、湖畔を守る錦ブナ。(平均32cm)"
-    }
-  },
-  {
-    "id": "snakehead",
-    "lv": 12,
-    "spots": [
-      "s3",
-      "s4"
-    ],
-    "type": "normal",
-    "time": "day",
-    "avgCm": 72,
-    "baseGold": 125,
-    "baseExp": 62,
-    "sil": "large",
-    "spriteKey": "snakehead",
-    "palette": [
-      "#4c5a3c",
-      "#b8c098",
-      "#2c3822"
-    ],
-    "name": {
-      "ko": "가물치",
-      "en": "Northern Snakehead",
-      "ja": "ライギョ"
-    },
-    "desc": {
-      "ko": "1m를 넘기면 괴물로 불리는 얼음 밑 최상위 포식자. (평균 72cm)",
-      "en": "Ferocious apex ambush predator; 100cm+ is monstrous. (Avg 72cm)",
-      "ja": "1m超えは怪物級の獰猛な捕食者。(平均72cm)"
-    }
-  },
-  {
-    "id": "walleye",
-    "lv": 12,
-    "spots": [
-      "s2",
-      "s4"
-    ],
-    "type": "normal",
-    "time": "night",
-    "avgCm": 52,
-    "baseGold": 115,
-    "baseExp": 58,
-    "sil": "medium",
-    "spriteKey": "walleye",
-    "palette": [
-      "#8b7a38",
-      "#c9b458",
-      "#1e1810"
-    ],
-    "name": {
-      "ko": "월아이",
-      "en": "Walleye",
-      "ja": "ウォールアイ"
-    },
-    "desc": {
-      "ko": "어둠 속에서 빛을 반사하는 유리 같은 눈을 지닌 북미 대표 야행성 얼음낚시 어종.",
-      "en": "Iconic nocturnal ice-fishing predator with glassy light-reflecting eyes and a white lower tail tip.",
-      "ja": "暗闇で光を反射するガラスのような目を持つ北米定番の夜行性氷釣り魚。"
-    }
-  },
-  {
-    "id": "bluegill",
-    "lv": 13,
-    "spots": [
-      "s2",
-      "s4"
-    ],
-    "type": "normal",
-    "time": "day",
-    "avgCm": 20,
-    "baseGold": 138,
-    "baseExp": 68,
-    "sil": "small",
-    "spriteKey": "bluegill",
-    "palette": [
-      "#4c6c84",
-      "#d49844",
-      "#2e4458"
-    ],
-    "name": {
-      "ko": "블루길",
-      "en": "Bluegill",
-      "ja": "ブルーギル"
-    },
-    "desc": {
-      "ko": "둥글납작한 몸매로 낮에 떼 지어 몰려드는 녀석. (평균 20cm)",
-      "en": "Flat-bodied panfish that schools aggressively by day. (Avg 20cm)",
-      "ja": "昼間に群れで食いつく丸い体型の魚。(平均20cm)"
-    }
-  },
-  {
-    "id": "boss_s2_gold_mirror",
-    "lv": 13,
-    "spots": [
-      "s2"
-    ],
-    "type": "boss",
-    "time": "all",
-    "avgCm": 62,
-    "baseGold": 420,
-    "baseExp": 175,
-    "sil": "large",
-    "spriteKey": "boss_s2_gold_mirror",
-    "palette": [
-      "#c4963a",
-      "#e8c878",
-      "#8a5a22"
-    ],
-    "name": {
-      "ko": "금빛 향어",
-      "en": "Golden Mirror Carp",
-      "ja": "金色カガミゴイ"
-    },
-    "desc": {
-      "ko": "【3번 희귀】 큰 금빛 거울비늘이 빛을 받아 번쩍이는 수초지대의 금빛 향어. (평균 62cm)",
-      "en": "[Spot 3 Rare] Golden mirror carp of the weed bed, its large golden mirror scales flashing in the light. (Avg 62cm)",
-      "ja": "【3番レア】大きな金色の鏡鱗が光を受けて輝く、水草帯の金色カガミゴイ。(平均62cm)"
-    }
-  },
-  {
-    "id": "barbel",
-    "lv": 14,
-    "spots": [
-      "s4",
-      "s5"
-    ],
-    "type": "normal",
-    "time": "all",
-    "avgCm": 38,
-    "baseGold": 138,
-    "baseExp": 68,
-    "sil": "mid",
-    "spriteKey": "barbel",
-    "palette": [
-      "#9ea89e",
-      "#dce4dc",
-      "#6c786c"
-    ],
-    "name": {
-      "ko": "누치",
-      "en": "Barbel Steed",
-      "ja": "ニゴイ"
-    },
-    "desc": {
-      "ko": "힘이 좋아 릴을 꽤 당기게 만드는 날렵한 중형어. (평균 38cm)",
-      "en": "Strong-fighting slender freshwater steed. (Avg 38cm)",
-      "ja": "引きが強く手応えのある中型魚。(平均38cm)"
-    }
-  },
-  {
-    "id": "boss_s3_moss_crucian",
-    "lv": 14,
-    "spots": [
-      "s3"
-    ],
-    "type": "boss",
-    "time": "all",
-    "avgCm": 52,
-    "baseGold": 480,
-    "baseExp": 200,
-    "sil": "large",
-    "spriteKey": "boss_s3_moss_crucian",
-    "palette": [
-      "#b08a3e",
-      "#f0dca0",
-      "#4a7c36"
-    ],
-    "name": {
-      "ko": "이끼 대물붕어",
-      "en": "Mossy Giant Crucian",
-      "ja": "苔むした大物ブナ"
-    },
-    "desc": {
-      "ko": "얼어붙은 수초지대의 보스. 수초를 이끼처럼 두른 묵직한 5짜급 토종 대물붕어. (평균 52cm)",
-      "en": "Boss of the Frozen Weed Bed. A heavy native crucian over 50cm, draped in water weeds like moss. (Avg 52cm)",
-      "ja": "凍った水草帯のボス。水草を苔のようにまとった重厚な尺半級の在来大物ブナ。(平均52cm)"
-    }
-  },
-  {
     "id": "bass",
     "lv": 16,
     "spots": [
-      "s4",
       "s7"
     ],
     "type": "normal",
@@ -639,97 +1037,9 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "mirror_carp",
-    "lv": 17,
-    "spots": [
-      "s4"
-    ],
-    "type": "normal",
-    "time": "all",
-    "avgCm": 48,
-    "baseGold": 220,
-    "baseExp": 112,
-    "sil": "large",
-    "spriteKey": "mirror_carp",
-    "palette": [
-      "#9c7648",
-      "#e2c898",
-      "#6e4e2a"
-    ],
-    "name": {
-      "ko": "향어",
-      "en": "Mirror Carp",
-      "ja": "カガミゴイ"
-    },
-    "desc": {
-      "ko": "체고가 높고 육중한 무게감으로 낚싯대를 휘게 만든다. (평균 48cm)",
-      "en": "Deep-bodied heavy carp that bends rods hard. (Avg 48cm)",
-      "ja": "体高が高く重厚な引きを誇る大型鯉。(平均48cm)"
-    }
-  },
-  {
-    "id": "boss_s4_silver_carp",
-    "lv": 18,
-    "spots": [
-      "s4"
-    ],
-    "type": "boss",
-    "time": "all",
-    "avgCm": 78,
-    "baseGold": 620,
-    "baseExp": 250,
-    "sil": "large",
-    "spriteKey": "boss_s4_silver_carp",
-    "palette": [
-      "#b8bcc0",
-      "#ece6d4",
-      "#7a7e84"
-    ],
-    "name": {
-      "ko": "은빛 대두어",
-      "en": "Silver Bighead Carp",
-      "ja": "銀色ハクレン"
-    },
-    "desc": {
-      "ko": "【4번 희귀】 넓은 은빛 몸으로 저수지 깊은 물을 가르는 희귀 대두어. (평균 78cm)",
-      "en": "[Spot 4 Rare] Rare silver bighead carp cutting through deep reservoir waters. (Avg 78cm)",
-      "ja": "【4番レア】広い銀色の体で貯水池の深い水を裂く希少ハクレン。(平均78cm)"
-    }
-  },
-  {
-    "id": "sky_gazer",
-    "lv": 18,
-    "spots": [
-      "s5"
-    ],
-    "type": "normal",
-    "time": "day",
-    "avgCm": 34,
-    "baseGold": 240,
-    "baseExp": 120,
-    "sil": "mid",
-    "spriteKey": "sky_gazer",
-    "palette": [
-      "#8ea4b8",
-      "#dce8f2",
-      "#566c80"
-    ],
-    "name": {
-      "ko": "끄리",
-      "en": "Korean Piscivorous Chub",
-      "ja": "ハス"
-    },
-    "desc": {
-      "ko": "입이 뾰족하고 사냥 본능이 강한 낮 시간의 추격자. (평균 34cm)",
-      "en": "Swift daytime predator with a sharp jaw. (Avg 34cm)",
-      "ja": "鋭い口で獲物を追う昼のハンター。(平均34cm)"
-    }
-  },
-  {
     "id": "cisco",
     "lv": 18,
     "spots": [
-      "s4",
       "s7"
     ],
     "type": "normal",
@@ -756,39 +1066,9 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "h_gold_perch",
-    "lv": 19,
-    "spots": [
-      "s4"
-    ],
-    "type": "hidden",
-    "time": "all",
-    "avgCm": 24,
-    "baseGold": 700,
-    "baseExp": 285,
-    "sil": "mid",
-    "spriteKey": "h_gold_perch",
-    "palette": [
-      "#b8242e",
-      "#f0585e",
-      "#5e1018"
-    ],
-    "name": {
-      "ko": "붉은 꺽지",
-      "en": "Crimson Perch",
-      "ja": "紅オヤニラミ"
-    },
-    "desc": {
-      "ko": "저수지 중앙의 보스. 진홍빛 몸에 어두운 붉은 줄무늬를 두르고 바위틈 깊은 곳을 지키는 붉은 꺽지. (평균 24cm)",
-      "en": "Boss of the Reservoir Center. A crimson perch with dark red bands guarding the deep rock crevices. (Avg 24cm)",
-      "ja": "貯水池中央のボス。深紅の体に暗い赤の縞をまとい、岩の裂け目の奥を守る紅オヤニラミ。(平均24cm)"
-    }
-  },
-  {
     "id": "dace",
     "lv": 20,
     "spots": [
-      "s5",
       "s6"
     ],
     "type": "normal",
@@ -818,7 +1098,6 @@ window.ICE_FISH_DB = (function () {
     "id": "lake_whitefish",
     "lv": 20,
     "spots": [
-      "s4",
       "s7"
     ],
     "type": "normal",
@@ -848,7 +1127,6 @@ window.ICE_FISH_DB = (function () {
     "id": "cherry_salmon",
     "lv": 21,
     "spots": [
-      "s5",
       "s6"
     ],
     "type": "normal",
@@ -878,7 +1156,6 @@ window.ICE_FISH_DB = (function () {
     "id": "brook_trout",
     "lv": 21,
     "spots": [
-      "s5",
       "s6"
     ],
     "type": "normal",
@@ -905,39 +1182,9 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "h_crimson_salmon",
-    "lv": 22,
-    "spots": [
-      "s5"
-    ],
-    "type": "hidden",
-    "time": "all",
-    "avgCm": 34,
-    "baseGold": 880,
-    "baseExp": 360,
-    "sil": "mid",
-    "spriteKey": "h_crimson_salmon",
-    "palette": [
-      "#d83848",
-      "#ffd0d4",
-      "#901828"
-    ],
-    "name": {
-      "ko": "붉은 산천어",
-      "en": "Crimson Cherry Salmon",
-      "ja": "紅ヤマメ"
-    },
-    "desc": {
-      "ko": "【5번 희귀】 단풍처럼 붉게 타오르는 절벽 아래 환상어. (평균 34cm)",
-      "en": "[Spot 5 Rare] Autumn-crimson phantom cherry salmon. (Avg 34cm)",
-      "ja": "【5番レア】紅葉のように紅く燃える幻のヤマメ。(平均34cm)"
-    }
-  },
-  {
     "id": "brown_trout",
     "lv": 22,
     "spots": [
-      "s5",
       "s6"
     ],
     "type": "normal",
@@ -964,39 +1211,9 @@ window.ICE_FISH_DB = (function () {
     }
   },
   {
-    "id": "boss_s5_black_salmon",
-    "lv": 23,
-    "spots": [
-      "s5"
-    ],
-    "type": "boss",
-    "time": "day",
-    "avgCm": 48,
-    "baseGold": 980,
-    "baseExp": 400,
-    "sil": "mid",
-    "spriteKey": "boss_s5_black_salmon",
-    "palette": [
-      "#33486a",
-      "#9fb2c8",
-      "#b8202c"
-    ],
-    "name": {
-      "ko": "흑비늘 왕산천어",
-      "en": "Blackscale King Masu",
-      "ja": "黒鱗の王ヤマメ"
-    },
-    "desc": {
-      "ko": "바위 계곡의 보스. 검푸른 비늘에 진홍빛 무늬가 선명한 계곡 최상위 포식자. (평균 48cm)",
-      "en": "Boss of the Rocky Valley. The valley's apex predator, with dark blue-black scales and vivid crimson markings. (Avg 48cm)",
-      "ja": "岩の渓谷のボス。黒ずんだ青い鱗に深紅の模様が鮮やかな、渓谷の頂点捕食者。(平均48cm)"
-    }
-  },
-  {
     "id": "mandarin",
     "lv": 24,
     "spots": [
-      "s5",
       "s6"
     ],
     "type": "normal",
@@ -1085,7 +1302,6 @@ window.ICE_FISH_DB = (function () {
     "id": "burbot",
     "lv": 26,
     "spots": [
-      "s5",
       "s7",
       "s8"
     ],
@@ -1205,7 +1421,6 @@ window.ICE_FISH_DB = (function () {
     "id": "carp",
     "lv": 29,
     "spots": [
-      "s4",
       "s7"
     ],
     "type": "normal",
@@ -1294,7 +1509,6 @@ window.ICE_FISH_DB = (function () {
     "id": "sockeye_salmon",
     "lv": 31,
     "spots": [
-      "s5",
       "s8"
     ],
     "type": "normal",
@@ -1382,7 +1596,6 @@ window.ICE_FISH_DB = (function () {
     "id": "sky_carp",
     "lv": 33,
     "spots": [
-      "s5",
       "s8"
     ],
     "type": "normal",
@@ -1889,19 +2102,19 @@ window.ICE_FISH_DB = (function () {
   const BY_ID = {};
   for (const f of LIST) BY_ID[f.id] = f;
 
-  // 스테이지별 보스 매핑 (1~10 전 지역, 모두 붉은 눈 보스)
+  // 스테이지별 보스 매핑 (1~10 전 지역)
   const STAGE_BOSSES = {
-  "s1": "boss_s1_frost_smelt",
-  "s2": "boss_s2_gold_mirror",
-  "s3": "boss_s3_moss_crucian",
-  "s4": "boss_s4_silver_carp",
-  "s5": "boss_s5_black_salmon",
-  "s6": "boss_s6_rock_catfish",
-  "s7": "boss_s7_tyrant_bass",
-  "s8": "boss_s10_glacier_char",
-  "s9": "tiger_muskie",
-  "s10": "white_sturgeon"
-};
+    "s1": "boss_s1_catfish",
+    "s2": "boss_s2_smallmouth_bass",
+    "s3": "boss_s3_snakehead",
+    "s4": "boss_s4_tyrant_bass",
+    "s5": "boss_s5_white_snakehead",
+    "s6": "boss_s6_rock_catfish",
+    "s7": "boss_s7_tyrant_bass",
+    "s8": "boss_s10_glacier_char",
+    "s9": "tiger_muskie",
+    "s10": "white_sturgeon"
+  };
   for (const [stId, fid] of Object.entries(STAGE_BOSSES)) {
     if (BY_ID[fid]) BY_ID[fid].bossStage = stId;
   }
