@@ -2059,14 +2059,9 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   will-change: transform;
 }
 .reel-body.winding img { animation: none; }
-.reel-body.crank-fwd #imgReelHandle { animation: reelCrankFwd 0.42s linear infinite; }
-.reel-body.crank-rev #imgReelHandle { animation: reelCrankRev 0.48s linear infinite; }
-@keyframes reelCrankFwd { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes reelCrankRev { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .reel-body.crank-fwd #imgReelHandle,
-  .reel-body.crank-rev #imgReelHandle { animation-duration: 1.2s; }
-}
+/* 정면 베이트릴: 몸통 고정, 손잡이는 가로 축 기준 앞뒤 회전(engine.js reelCrankLoop가 scaleY로 구동) */
+#imgReelHandle { animation: none !important; }
+#reelSpoolFx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 /* ===== v2 타이틀: 원래 송어 로고 + 언어 버튼 우측 상단 ===== */
 .title-overlay .title-logo-wrap {
   top: 7.5%;
@@ -2641,13 +2636,13 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
 }
 .v07-bars .fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width .22s ease; }
 .v07-bars .fill::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(3 * var(--px)); background: rgba(255, 255, 255, .30); }
-.v07-bars .temp .fill { background: linear-gradient(180deg, #7fd3ff 0 40%, #2f9be0 40% 100%); border-radius: 999px 0 0 999px; }
+.v07-bars .temp .fill { background: linear-gradient(180deg, #7fd3ff 0 40%, #2f9be0 40% 100%); border-radius: 0; }
 .v07-bars .full .fill { background: linear-gradient(180deg, #ffe07a 0 40%, #f2b32e 40% 100%); }
 .v07-bars .lp .fill { background: linear-gradient(180deg, #f6d365 0 40%, #d99a1c 40% 100%); }
 
 /* Temperature capsule + frost art overlays */
 .v07-bars .twrap { position: relative; flex: 1 1 0; min-width: calc(40 * var(--px)); height: calc(16 * var(--px)); display: flex; }
-.v07-bars .twrap .track { width: 100%; border-radius: 999px; border: 0; background: rgba(6, 10, 18, .82); box-shadow: none; overflow: hidden; }
+.v07-bars .twrap .track { width: 100%; border-radius: 0; border: 2px solid #0b0b0d; background: rgba(6, 10, 18, .82); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); overflow: hidden; box-sizing: border-box; }
 .v07-bars .twrap .frame { position: absolute; pointer-events: none; z-index: 2; max-width: none; }
 .v07-bars .frost { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease; overflow: visible; z-index: 3; }
 .v07-bars .frost img { position: absolute; pointer-events: none; max-width: none; }
@@ -2795,20 +2790,19 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
 .v07-quests .q .c { color: #ffe066; font-variant-numeric: tabular-nums; }
 .v07-quests .q.done .c { color: #86efac; }
 
-/* Stop Fishing button outside shared HUD */
+/* Stop Fishing button: top-right, just left of Pause, same height/style */
 .v07-stop {
-  position: absolute;
-  right: calc(16 * var(--px));
-  top: calc(170 * var(--px));
-  z-index: 22;
-  height: calc(38 * var(--px));
+  position: relative;
+  flex: none;
+  height: calc(50 * var(--px));
+  white-space: nowrap;
   padding: 0 calc(14 * var(--px));
   display: flex; align-items: center;
-  font-size: calc(19 * var(--px)); color: #fff;
-  background: linear-gradient(180deg, #c8403a, #a8281f 60%, #861a14);
+  font-size: calc(20 * var(--px)); color: #fff4d6;
+  background: linear-gradient(180deg, #7a4e2c, #6a4327 55%, #553420);
   border: calc(3 * var(--px)) solid #1b120c;
-  box-shadow: inset 0 calc(3 * var(--px)) 0 #e8706a, inset 0 calc(-3 * var(--px)) 0 #5e100c, 0 calc(3 * var(--px)) 0 rgba(0,0,0,.45);
-  text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 #4a0c08;
+  box-shadow: inset 0 calc(3 * var(--px)) 0 #9a6840, inset 0 calc(-3 * var(--px)) 0 #3a2214, 0 calc(3 * var(--px)) 0 rgba(0,0,0,.45);
+  text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 #1b120c;
   cursor: pointer; pointer-events: auto;
 }
 .v07-stop:active { transform: translateY(calc(1 * var(--px))); }
@@ -2909,7 +2903,8 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
 }
 
 /* Keep underwater reelRig positioned cleanly above fishing actionBar */
-.reel-rig { bottom: calc(88 * var(--px)); }
+/* fighting too: the shared rule above sets .reel-rig.fighting to 22px, which sank the reel behind the bottom bar */
+.reel-rig, .reel-rig.fighting { bottom: calc(88 * var(--px)); }
 
 /* ===== v0.7 Collection / Dex Modal (5 tabs + 6-column vertical region grid) ===== */
 .dex-tabs-5 {
@@ -3073,3 +3068,198 @@ svg.v07-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointe
   display: flex; align-items: center; justify-content: center;
   white-space: nowrap;
 }
+
+/* 도감 스크롤바: 창의 나무·크림 톤에 맞춤 */
+.dex-scroll-v, .dex-scroll-v .m-scroll, #modalBody .m-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9a6a3c #2a1a10;
+}
+.dex-scroll-v::-webkit-scrollbar, #modalBody .m-scroll::-webkit-scrollbar { width: 10px; }
+.dex-scroll-v::-webkit-scrollbar-track, #modalBody .m-scroll::-webkit-scrollbar-track { background: #2a1a10; border: 1px solid #1b120c; }
+.dex-scroll-v::-webkit-scrollbar-thumb, #modalBody .m-scroll::-webkit-scrollbar-thumb { background: #9a6a3c; border: 2px solid #2a1a10; }
+.dex-scroll-v::-webkit-scrollbar-thumb:hover, #modalBody .m-scroll::-webkit-scrollbar-thumb:hover { background: #c08a4e; }
+
+/* 1~2지역 대기 화면: 구멍을 가리키는 안내 (새 HUD 톤: 나무·크림·꿀색) */
+.hole-touch-arrow2 { display: none; }
+.hole-touch-cue.v07-cue {
+  flex-direction: column; /* 화살표는 문구 아래, 구멍을 가리킴 */
+  gap: 3px;
+  padding: 0;
+  animation: holeCueBob 1.3s ease-in-out infinite;
+}
+.hole-touch-cue.v07-cue .hole-touch-arrow {
+  display: none;
+}
+.hole-touch-cue.v07-cue .hole-touch-arrow2 {
+  display: block;
+  width: 18px;
+  height: 22px;
+  background: #f2a33a;
+  clip-path: polygon(32% 0, 68% 0, 68% 52%, 100% 52%, 50% 100%, 0 52%, 32% 52%);
+  filter: drop-shadow(0 0 1px #1b120c) drop-shadow(1.5px 0 0 #1b120c) drop-shadow(-1.5px 0 0 #1b120c) drop-shadow(0 1.5px 0 #1b120c) drop-shadow(0 -1.5px 0 #1b120c);
+}
+.hole-touch-cue.v07-cue .hole-touch-label {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #fbe7bf;
+  padding: 2px 7px;
+  background: rgba(42, 26, 16, 0.88);
+  border: 2px solid #1b120c;
+  box-shadow: 0 0 0 1px #9a6a3c, 0 2px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 1px 1px 0 #1b120c;
+}
+@keyframes holeCueBob {
+  0%, 100% { transform: translate(-50%, -100%); }
+  50% { transform: translate(-50%, calc(-100% - 6px)); }
+}
+
+/* 지도 위에 뜨는 지역 정보 창 */
+#modalBody.map-full-box { position: relative; }
+.map-info-pop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 520px);
+  max-height: 82%;
+  overflow-y: auto;
+  z-index: 30;
+  background: #3b2414;
+  border: 3px solid #1b120c;
+  box-shadow: 0 0 0 2px #9a6a3c, 0 8px 24px rgba(0, 0, 0, 0.55);
+  padding: 8px;
+  color: #fbe7bf;
+}
+.spot-fish-icon.unknown { background: rgba(8, 14, 26, 0.9); }
+.spot-fish-icon img.sil-unknown {
+  filter: brightness(0) drop-shadow(0 0 1px #dbeafe) drop-shadow(0 0 1.5px #93c5fd);
+  opacity: 0.95;
+}
+.spot-fish-icon .sil-q {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 9px;
+  font-weight: 900;
+  color: #fbe7bf;
+  text-shadow: 1px 1px 0 #1b120c;
+}
+.fish-pill.unknown { color: #cbd5e1; letter-spacing: 1px; background: rgba(8, 14, 26, 0.75); }
+
+/* 힘겨루기 PULL/TENS 창: v0.7 HUD와 같은 나무·먹선·각진 바 스타일, 컴팩트 */
+.fight-bars {
+  margin-top: calc(4 * var(--px));
+  padding: calc(4 * var(--px)) calc(8 * var(--px)) calc(5 * var(--px));
+  width: calc(250 * var(--px));
+  max-width: 62%;
+  background: rgba(42, 26, 16, 0.9);
+  border: calc(2 * var(--px)) solid #1b120c;
+  border-radius: 0;
+  box-shadow: 0 0 0 calc(1 * var(--px)) #9a6a3c, 0 calc(2 * var(--px)) 0 rgba(0, 0, 0, 0.4);
+  font-family: inherit;
+}
+.fight-expr {
+  font-size: calc(15 * var(--px));
+  font-weight: 800;
+  color: #fbe7bf;
+  text-align: left;
+  margin-bottom: calc(2 * var(--px));
+  text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 #1b120c;
+}
+.fb-row {
+  gap: calc(6 * var(--px));
+  font-size: calc(13 * var(--px));
+  font-weight: 800;
+  color: #fbe7bf;
+  margin-top: calc(3 * var(--px));
+  text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 #1b120c;
+}
+.fb-row span { width: calc(40 * var(--px)); }
+.fight-bars .g-track {
+  border-radius: 0;
+  border: calc(2 * var(--px)) solid #0b0b0d;
+  box-shadow: 0 0 0 calc(1 * var(--px)) rgba(255, 255, 255, 0.18);
+  background: rgba(6, 10, 18, 0.82);
+  height: calc(12 * var(--px));
+  overflow: hidden;
+}
+.fight-bars .g-fill { border-radius: 0; }
+button.v07-gear-seg {
+  background: none; border: 0; padding: 0; margin: 0;
+  color: inherit; font: inherit; line-height: 1;
+  cursor: pointer; pointer-events: auto;
+}
+
+/* 수조: 지도처럼 전체 화면 */
+.aqua-layout.aqua-full {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr auto;
+  gap: 8px; padding: 8px;
+}
+.aqua-full .aqua-canvas { width: 100%; height: 100%; min-height: 0; image-rendering: auto; border: 2px solid #1b120c; }
+.aqua-full .aqua-side { display: flex; gap: 8px; }
+.aqua-full .aqua-side .px-btn { flex: 1 1 0; }
+
+/* ===== v0.7 공용 모달 스타일: 새 HUD와 어울리는 차분한 색, 깔끔한 테두리, Jua ===== */
+.modal-box {
+  font-family: "Jua", "Gothic A1", "Noto Sans KR", "Noto Sans JP", sans-serif;
+  background: #243140;
+  border: 2px solid #1b120c;
+  box-shadow: 0 0 0 1px #6f7f8f, 0 6px 18px rgba(0, 0, 0, 0.45);
+  border-radius: 0;
+  color: #eef3f7;
+}
+.modal-box .m-head { border-bottom: 1px solid rgba(201, 163, 106, 0.45); }
+.modal-box .m-head h3 { color: #fbe7bf; font-weight: 400; }
+.modal-box .px-btn {
+  font-family: inherit; font-weight: 400;
+  color: #f3efe6;
+  background: #3b4a5a;
+  border: 2px solid #1b120c;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.modal-box .px-btn.primary { background: #2f6f9e; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 0 rgba(0,0,0,.35); }
+.modal-box .px-btn.warn { background: #b8863a; color: #1b120c; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 0 rgba(0,0,0,.35); }
+.modal-box .px-btn.danger { background: #9e3b36; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 2px 0 rgba(0,0,0,.35); }
+.modal-box .m-head .px-btn.sm { min-width: 32px; }
+.modal-box .tab-btn {
+  font-family: inherit; font-weight: 400;
+  background: #2f3d4c; color: #dbe4ec;
+  border: 1px solid #1b120c; border-radius: 0;
+  box-shadow: none;
+}
+.modal-box .tab-btn.on { background: #c9a36a; color: #1b120c; }
+.modal-box, .modal-box * { scrollbar-width: thin; scrollbar-color: #8a9bab #1b2530; }
+.modal-box ::-webkit-scrollbar { width: 8px; }
+.modal-box ::-webkit-scrollbar-track { background: #1b2530; }
+.modal-box ::-webkit-scrollbar-thumb { background: #8a9bab; border: 2px solid #1b2530; }
+
+/* 상점 · 캐릭터 · 스킬 · 도감 내부 */
+.modal-box .shop-row, .modal-box .shop-card, .modal-box .shop-item,
+.modal-box .char-stat-box, .modal-box .char-slot, .modal-box .equip-slot, .modal-box .gear-slot,
+.modal-box .shop-detail-card, .modal-box .sk-node, .modal-box .sk-detail, .modal-box .sk-tip,
+.modal-box .dex-card, .modal-box .dex-slot, .modal-box .dex-detail-card, .modal-box .dex-info-cell,
+.modal-box .quest-card, .modal-box .catch-card {
+  background: #2c3a49;
+  border: 1px solid #4d5f70;
+  border-radius: 0;
+  box-shadow: none;
+  color: #eef3f7;
+}
+.modal-box .sk-node.locked, .modal-box .dex-card.unk, .modal-box .dex-slot.unk { background: #222d39; }
+
+/* 상단 HUD 알약: 글씨·숫자·아이콘·구분점을 같은 세로 중앙선에 */
+.v07-pill, .v07-dexbtn, .v07-gear-seg, .v07-boxbtn { align-items: center; }
+.v07-pill > span, .v07-gear-seg > span, .v07-boxbtn > span, .v07-dexbtn > span {
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1;
+  transform: translateY(calc(-1 * var(--px)));
+}
+.v07-pill .dot { transform: translateY(calc(-2 * var(--px))); }
+.v07-pill svg, .v07-pill img.eq, .v07-dexbtn svg, .v07-boxbtn svg { align-self: center; display: block; }
+.v07-pill { gap: calc(8 * var(--px)); }
+.v07-gear-seg { gap: calc(8 * var(--px)); }

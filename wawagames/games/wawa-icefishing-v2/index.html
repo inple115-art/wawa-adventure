@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>와와 얼음낚시 v2 · WAWA GAMES</title>
   <style>[hidden] { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=2.3.1">
+  <link rel="stylesheet" href="style.css?v=2.3.2">
 </head>
 <body>
   <svg class="v07-defs" aria-hidden="true"><defs>
@@ -39,7 +39,7 @@
       <!-- 스테이지 위 오버레이 버튼 (가운데 HIT 아래 HOOKING ! / 좌우 화살표 반격) -->
       <div class="stage-ctrls" id="stageCtrls">
         <button type="button" class="px-btn danger pulse stage-hook-btn" id="btnStageHook" hidden>HOOKING !</button>
-        <button type="button" class="hole-touch-cue" id="holeTouchCue" hidden aria-label="Touch"><span class="hole-touch-label">Touch</span><span class="hole-touch-arrow" aria-hidden="true">▼</span></button>
+        <button type="button" class="hole-touch-cue" id="holeTouchCue" hidden aria-label="Touch"><span class="hole-touch-label">Touch</span><span class="hole-touch-arrow" aria-hidden="true">▼</span><span class="hole-touch-arrow2" aria-hidden="true"></span></button>
         <button type="button" class="px-btn warn big stage-start-btn" id="btnBreakIce" data-act="break_ice" hidden></button>
       </div>
 
@@ -51,13 +51,15 @@
             <div class="v07-time v07-ol"><span id="hudDay">Day 1</span><span id="hudClock">07:00</span><svg aria-hidden="true"><use id="hudPhaseIco" href="#v07_sun"/></svg><span id="hudPhase">낮</span></div>
           </div>
           <div class="v07-right">
+            <!-- 낚시 중지 버튼 (일시정지 바로 왼쪽, 낚시 화면 전용) -->
+            <button type="button" class="v07-stop" id="btnStopFish" hidden>낚시 중지</button>
             <button type="button" class="v07-btn" id="btnPause" aria-label="Pause"><svg aria-hidden="true"><use href="#v07_pause"/></svg></button>
           </div>
         </div>
         <div class="v07-pills">
           <div class="v07-pill" id="hudStatPill"><span id="hudLv">Lv.1</span><span class="dot">·</span><span id="hudGold">150G</span><span class="dot">·</span><span id="hudSp">SP 1</span></div>
           <div class="v07-pill" id="toolpill">
-            <span class="v07-gear-seg" id="hudGearSeg"><svg class="rodico" aria-hidden="true"><use href="#v07_rodico"/></svg><span id="hudRod">대나무</span><span class="dot">·</span><img class="eq" id="hudReelIco" src="assets/baitreel_rl1.png" alt=""><span id="hudReel">입문용</span><span class="dot">·</span></span>
+            <button type="button" class="v07-gear-seg" id="hudGearSeg" aria-label="Character"><svg class="rodico" aria-hidden="true"><use href="#v07_rodico"/></svg><span id="hudRod">대나무</span><span class="dot">·</span><img class="eq" id="hudReelIco" src="assets/baitreel_rl1.png" alt=""><span id="hudReel">입문용</span><span class="dot">·</span></button>
             <button type="button" class="v07-boxbtn" id="btnHudBox" aria-label="Icebox"><svg aria-hidden="true"><use href="#v07_icebox"/></svg><span id="hudBox">0/5</span></button>
           </div>
           <button type="button" class="v07-dexbtn" id="btnHudDex" title="현재 지역 도감"><svg aria-hidden="true"><use href="#v07_dexico"/></svg><span id="hudDex">0/6</span></button>
@@ -67,10 +69,9 @@
             <span class="l v07-ol" id="lbl_temp">체온</span>
             <div class="twrap" id="tempWrap">
               <div class="track"><div class="fill" id="gTemp" style="width:100%"></div></div>
-              <img class="frame" id="tempFrame" src="assets/v07/hud/frame_clear.png" alt="">
-              <div class="frost thin" id="fr1"><img src="assets/v07/hud/ice_thin.png" alt=""></div>
-              <div class="frost stuck" id="fr2"><img src="assets/v07/hud/ice_stuck.png" alt=""></div>
-              <div class="frost frozen" id="fr3"><img src="assets/v07/hud/ice_frozen_v5.png" alt=""></div>
+              <div class="frost thin" id="fr1"><img src="assets/v07/hud/square/ice_thin_square.png" alt=""></div>
+              <div class="frost stuck" id="fr2"><img src="assets/v07/hud/square/ice_stuck_square.png" alt=""></div>
+              <div class="frost frozen" id="fr3"><img src="assets/v07/hud/square/ice_frozen_square.png" alt=""></div>
             </div>
           </div>
           <div class="buff" id="tempBuffTimer" hidden><svg aria-hidden="true"><use href="#v07_flame"/></svg><span id="tempBuffSec">300초</span></div>
@@ -90,8 +91,6 @@
         </div>
       </header>
 
-      <!-- 낚시 중지 버튼 (공용 HUD 바깥, 낚시 화면 전용) -->
-      <button type="button" class="v07-stop" id="btnStopFish" hidden>낚시 중지</button>
 
       <!-- LP 피버 수동 발동 배너 -->
       <div class="lp-fever-banner" id="lpFeverBanner" hidden aria-live="polite">
@@ -132,7 +131,7 @@
         <div class="dart-glow glow-right" aria-hidden="true"></div>
         <button type="button" class="dot-btn counter-btn left" id="btnCounterLeft" hidden aria-label="Counter Left"><span class="px-arrow px-arrow-left" aria-hidden="true"></span></button>
         <button type="button" class="dot-btn counter-btn right" id="btnCounterRight" hidden aria-label="Counter Right"><span class="px-arrow px-arrow-right" aria-hidden="true"></span></button>
-        <button type="button" class="reel-body" id="btnReelBody" aria-label="Reel"><img id="imgReelBody" src="assets/v07/reel_body_rl1_nohandle.webp?v=2.0.1" alt="" draggable="false"><img id="imgReelHandle" class="reel-handle" src="assets/v07/reel_handle_rl1.webp?v=2.0.1" alt="" draggable="false"></button>
+        <button type="button" class="reel-body" id="btnReelBody" aria-label="Reel"><img id="imgReelBody" src="assets/v07/reel_body_rl1_nohandle.webp?v=2.0.1" alt="" draggable="false"><canvas id="reelSpoolFx" aria-hidden="true"></canvas><img id="imgReelHandle" class="reel-handle" src="assets/v07/reel_handle_rl1.webp?v=2.0.1" alt="" draggable="false"></button>
         <button type="button" class="dot-btn reel-side-btn reel-raise-btn" id="btnReelRaise" data-reel="raise"><img class="reel-side-img" id="imgReelRaise" src="assets/v07/reel_up_rl1.webp?v=2.0.0" alt="" draggable="false"></button>
         <button type="button" class="dot-btn reel-side-btn reel-drop-btn" id="btnReelDrop" data-reel="drop"><img class="reel-side-img" id="imgReelDrop" src="assets/v07/reel_down_rl1.webp?v=2.0.0" alt="" draggable="false"></button>
         <button type="button" class="dot-btn reel-pull-btn v2-pull" id="btnReelPull" hidden><span class="pull-spin" aria-hidden="true"></span><img class="reel-pull-img" id="imgReelPull" src="assets/v07/reel_pull_rl1.webp?v=2.0.0" alt="" draggable="false"></button>
@@ -190,21 +189,21 @@
   <!-- 와와게임즈 공통 계정/클라우드 동기화 -->
   <script src="../../common/wawa-account.js?v=0.61.11"></script>
   <!-- 모듈형 코어 & DB -->
-  <script src="js/balance.js?v=2.3.1"></script>
-  <script src="js/i18n.js?v=2.3.1"></script>
-  <script src="js/data/fish_db.js?v=2.3.1"></script>
-  <script src="js/data/spots_db.js?v=2.3.1"></script>
-  <script src="js/data/gear_db.js?v=2.3.1"></script>
-  <script src="js/data/skills_db.js?v=2.3.1"></script>
-  <script src="js/data/quests_db.js?v=2.3.1"></script>
-  <script src="js/assets_manifest.js?v=2.3.1"></script>
-  <script src="js/data/fight_bgm_data.js?v=2.3.1"></script>
-  <script src="js/audio.js?v=2.3.1"></script>
-  <script src="js/storage.js?v=2.3.1"></script>
-  <script src="js/v07.js?v=2.3.1"></script>
-  <script src="js/renderer.js?v=2.3.1"></script>
-  <script src="js/engine.js?v=2.3.1"></script>
-  <script src="js/loading.js?v=2.3.1"></script>
-  <script src="js/v2test.js?v=2.3.1"></script>
+  <script src="js/balance.js?v=2.3.2"></script>
+  <script src="js/i18n.js?v=2.3.2"></script>
+  <script src="js/data/fish_db.js?v=2.3.2"></script>
+  <script src="js/data/spots_db.js?v=2.3.2"></script>
+  <script src="js/data/gear_db.js?v=2.3.2"></script>
+  <script src="js/data/skills_db.js?v=2.3.2"></script>
+  <script src="js/data/quests_db.js?v=2.3.2"></script>
+  <script src="js/assets_manifest.js?v=2.3.2"></script>
+  <script src="js/data/fight_bgm_data.js?v=2.3.2"></script>
+  <script src="js/audio.js?v=2.3.2"></script>
+  <script src="js/storage.js?v=2.3.2"></script>
+  <script src="js/v07.js?v=2.3.2"></script>
+  <script src="js/renderer.js?v=2.3.2"></script>
+  <script src="js/engine.js?v=2.3.2"></script>
+  <script src="js/loading.js?v=2.3.2"></script>
+  <script src="js/v2test.js?v=2.3.2"></script>
 </body>
 </html>

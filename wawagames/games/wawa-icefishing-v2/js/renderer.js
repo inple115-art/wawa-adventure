@@ -2105,6 +2105,13 @@ window.ICE_RENDERER = (function () {
 
   // ===== 4. 1:2 수중 단면 (입질 대기 & 4표정 힘겨루기) — 삼각 광원 없음! =====
   const UW_NEW_WAWA_Y = 93;
+  // 새 수중 배경: 눈 덮인 지면 앞 가장자리 (화면 y≈356 → 논리 128)
+  const SNOW_GROUND_EDGE_Y = 128;
+  let hitLogoIm = null, biteLogoStart = -1, biteLogoLast = -1;
+  function hitLogoImage() {
+    if (!hitLogoIm) { hitLogoIm = new Image(); hitLogoIm.src = 'assets/v07/fishing/hit_logo_v07.png?v=2.3.2'; }
+    return hitLogoIm;
+  }
   let bobberIm = null;
   function bobberImage() {
     if (!bobberIm) { bobberIm = new Image(); bobberIm.src = 'assets/v07/fishing/bobber_v07.png?v=2.3.1'; }
@@ -2117,8 +2124,9 @@ window.ICE_RENDERER = (function () {
   }
   // 바늘 + 장착 미끼(b1~b6) 실제 아이템 이미지. 미끼가 없으면 빈 바늘만.
   function drawHookAndBait(hookX, hookY, st, biting) {
-    const id = st && st.baitId;
-    const count = st && st.baits ? (st.baits[id] || 0) : 0;
+    const castId = window.ICE_CAST_BAIT;
+    const id = castId || (st && st.baitId);
+    const count = castId ? 1 : (st && st.baits ? (st.baits[id] || 0) : 0);
     const im = id && count > 0 ? baitImage(id) : null;
     ctx.save();
     if (im && im.complete && im.naturalWidth) {
@@ -2319,18 +2327,33 @@ window.ICE_RENDERER = (function () {
       }
       }
       if (uw.biting) {
-        // 입질 표시: 버튼처럼 보이는 사각 패널 없이 빨간 글씨 'HIT ! !'만
-        const pulse = 1 + Math.sin(animTime * 16) * 0.06;
+        // 입질 표시: 새로 그린 'HIT ! !' 로고 이미지, 튀어나오는 연출
+        if (biteLogoStart < 0 || animTime < biteLogoLast - 0.2) biteLogoStart = animTime;
+        biteLogoLast = animTime;
+        const age = Math.max(0, animTime - biteLogoStart);
+        let pop;
+        if (age < 0.12) pop = 0.2 + (age / 0.12) * 1.15;
+        else if (age < 0.22) pop = 1.35 - ((age - 0.12) / 0.10) * 0.45;
+        else if (age < 0.32) pop = 0.9 + ((age - 0.22) / 0.10) * 0.1;
+        else pop = 1;
+        const pulse = 1 + Math.sin(animTime * 14) * 0.04;
+        const logo = hitLogoImage();
         ctx.save();
-        ctx.translate(180, splitY + 78);
-        ctx.scale(pulse, pulse);
-        ctx.font = 'bold 40px monospace'; ctx.textAlign = 'center';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3; ctx.strokeStyle = '#2a0808'; ctx.strokeText('HIT ! !', 0, 10);
-        ctx.fillStyle = '#ef1d1d'; ctx.fillText('HIT ! !', 0, 10);
+        ctx.translate(180, splitY + 84);
+        ctx.scale(pop * pulse, pop * pulse);
+        if (logo.complete && logo.naturalWidth) {
+          const lw = 118, lh = lw * logo.naturalHeight / logo.naturalWidth;
+          const prev = ctx.imageSmoothingEnabled;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(logo, -lw / 2, -lh / 2, lw, lh);
+          ctx.imageSmoothingEnabled = prev;
+        }
         ctx.restore();
+      } else {
+        biteLogoStart = -1;
       }
-      drawDepthGauge(uw);
+      drawDepthGauge(uw, spot, hookY);
     } else {
       const fish = fight.fish;
       const pullDir = fight.state === 'dart_l' ? -1 : fight.state === 'dart_r' ? 1 : 0;
@@ -2437,7 +2460,8 @@ window.ICE_RENDERER = (function () {
 
       // 째기 중: DART 배지 대신 물고기 바로 위에 빨간 방향 삼각형 (흰 테두리 없음)
       // 째기는 화살표만 추가. 기존 FIGHT 표시는 그대로 둔다.
-      drawFightExpression(fx, fy - sz / 2 - 14, fight);
+      // 상태 글씨·네모 박스 제거. 물고기가 버티는(angry) 동안에만 옆에 화난 아이콘.
+      if (fight.state === 'angry') drawAngryIcon(fx, fy, sz);
       if (pulling) drawDartTriangle(fx, fy - sz / 2 - 32, fight.state === 'dart_l' ? -1 : 1);
 
       // 보스/희귀 마크 (왕관과 절대 중첩 금지)
@@ -2482,33 +2506,59 @@ window.ICE_RENDERER = (function () {
       }
     }
 
-    drawSnowAndParticles(dt, splitY, 1);
+    // 눈은 눈 덮인 지면 윗면 위에서만. 얼음 단면·물속에는 내리지 않는다.
+    drawSnowAndParticles(dt, useNewUw ? SNOW_GROUND_EDGE_Y : splitY - 46, 1);
   }
 
-  function drawDepthGauge(uw) {
-    const D = (window.ICE_BALANCE && window.ICE_BALANCE.DEPTH) || { HOOK_TOP_Y: 194, HOOK_BOTTOM_Y: 492, MAX_DEPTH_M: 12 };
+  function drawDepthGauge(uw, spot, baitY) {
+    // 새 스타일 수심 바: 나무·먹선 프레임. 바 시작 = 0m(미끼 최상단), 끝 = 최대 수심(미끼 최하단).
+    const base = (window.ICE_BALANCE && window.ICE_BALANCE.DEPTH) || { HOOK_TOP_Y: 194, HOOK_BOTTOM_Y: 492, MAX_DEPTH_M: 12 };
+    const newUw = isS1New(spot);
+    const D = newUw
+      ? { HOOK_TOP_Y: 186, HOOK_BOTTOM_Y: 423, MAX_DEPTH_M: base.MAX_DEPTH_M }
+      : Object.assign({}, base, { HOOK_BOTTOM_Y: base.HOOK_BOTTOM_Y + botPad });
     const I = window.ICE_I18N;
-    const gx = W - 26, gy0 = D.HOOK_TOP_Y, gy1 = D.HOOK_BOTTOM_Y + botPad;
-    const ratio = Math.max(0, Math.min(1, (uw.hookY - gy0) / (gy1 - gy0)));
-    ctx.fillStyle = 'rgba(8, 18, 34, 0.72)'; ctx.fillRect(gx - 4, gy0 - 4, 14, gy1 - gy0 + 8);
-    ctx.fillStyle = '#1e3a5f'; ctx.fillRect(gx, gy0, 6, gy1 - gy0);
-    ctx.fillStyle = uw.linePhase === 'dropping' ? '#fde047' : '#38bdf8';
-    ctx.fillRect(gx, gy0, 6, Math.round((gy1 - gy0) * ratio));
-    ctx.fillStyle = '#bae6fd';
-    for (let k = 0; k <= 4; k++) ctx.fillRect(gx - 3, Math.round(gy0 + (gy1 - gy0) * k / 4), 3, 1);
-    const my = Math.round(gy0 + (gy1 - gy0) * ratio);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 6, my - 1, 16, 3);
+    const gy0 = D.HOOK_TOP_Y, gy1 = D.HOOK_BOTTOM_Y;
+    const yRef = (typeof baitY === 'number') ? baitY : uw.hookY;
+    const ratio = Math.max(0, Math.min(1, (yRef - gy0) / (gy1 - gy0)));
+    const bw = 8;
+    const gx = W - 8 - bw;
+    const dropping = uw.linePhase === 'dropping';
+    ctx.fillStyle = '#1b120c'; ctx.fillRect(gx - 4, gy0 - 4, bw + 8, gy1 - gy0 + 8);
+    ctx.fillStyle = '#6a4327'; ctx.fillRect(gx - 3, gy0 - 3, bw + 6, gy1 - gy0 + 6);
+    ctx.fillStyle = '#9a6a3c'; ctx.fillRect(gx - 3, gy0 - 3, bw + 6, 1); ctx.fillRect(gx - 3, gy0 - 3, 1, gy1 - gy0 + 6);
+    ctx.fillStyle = '#4a2c18'; ctx.fillRect(gx - 3, gy1 + 2, bw + 6, 1); ctx.fillRect(gx + bw + 2, gy0 - 3, 1, gy1 - gy0 + 6);
+    ctx.fillStyle = '#0b1626'; ctx.fillRect(gx - 1, gy0 - 1, bw + 2, gy1 - gy0 + 2);
+    ctx.fillStyle = '#13263d'; ctx.fillRect(gx, gy0, bw, gy1 - gy0);
+    const fh = (gy1 - gy0) * ratio;
+    if (fh > 0) {
+      ctx.fillStyle = dropping ? '#f2b32e' : '#2f9be0'; ctx.fillRect(gx, gy0, bw, fh);
+      ctx.fillStyle = dropping ? '#ffe07a' : '#7fd3ff'; ctx.fillRect(gx, gy0, 2, fh);
+    }
+    for (let k = 0; k <= 4; k++) {
+      const ty = Math.round(gy0 + (gy1 - gy0) * k / 4);
+      ctx.fillStyle = '#fbe7bf'; ctx.fillRect(gx - 6, ty, 3, 1);
+    }
+    const my = gy0 + (gy1 - gy0) * ratio;
+    const mTop = Math.round(my) - 3;
+    ctx.fillStyle = '#1b120c'; ctx.fillRect(gx - 8, mTop, bw + 12, 6);
+    ctx.fillStyle = '#f2a33a'; ctx.fillRect(gx - 7, mTop + 1, bw + 10, 4);
+    ctx.fillStyle = '#fbe7bf'; ctx.fillRect(gx - 7, mTop + 1, bw + 10, 1);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 1, Math.round(my) - 1, bw + 2, 2);
     const m = (ratio * D.MAX_DEPTH_M).toFixed(1);
     const label = (I ? I.t('depthLabel') + ' ' : '') + m + (I ? I.t('depthUnit') : 'm');
     ctx.font = 'bold 11px monospace'; ctx.textAlign = 'right';
-    const tw = Math.ceil(ctx.measureText(label).width) + 8;
-    const ly = Math.max(gy0 + 12, Math.min(gy1 - 2, my + 4));
-    ctx.fillStyle = 'rgba(8, 18, 34, 0.82)'; ctx.fillRect(gx - 8 - tw, ly - 12, tw, 15);
-    ctx.fillStyle = uw.linePhase === 'dropping' ? '#fde047' : '#e0f2fe';
-    ctx.fillText(label, gx - 12, ly);
+    const tw = Math.ceil(ctx.measureText(label).width) + 10;
+    const ly = Math.max(gy0 + 12, Math.min(gy1 - 2, my + 5));
+    const lx = gx - 10;
+    ctx.fillStyle = '#1b120c'; ctx.fillRect(lx - tw - 1, ly - 13, tw + 2, 17);
+    ctx.fillStyle = '#6a4327'; ctx.fillRect(lx - tw, ly - 12, tw, 15);
+    ctx.fillStyle = '#3b2414'; ctx.fillRect(lx - tw, ly + 1, tw, 2);
+    ctx.fillStyle = dropping ? '#ffe07a' : '#fbe7bf';
+    ctx.fillText(label, lx - 5, ly);
     if (uw.linePhase === 'waiting') {
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
-      for (let x = 8; x < gx - 12 - tw; x += 10) ctx.fillRect(x, Math.round(uw.hookY), 5, 1);
+      ctx.fillStyle = 'rgba(251, 231, 191, 0.22)';
+      for (let x = 8; x < lx - tw - 4; x += 10) ctx.fillRect(x, Math.round(yRef), 5, 1);
     }
   }
 
@@ -2847,6 +2897,21 @@ window.ICE_RENDERER = (function () {
     p.y = Math.max(anchorY + 28, Math.min(330, p.y));
     const ang = Math.atan2(p.y - anchorY, p.x - anchorX) - Math.PI / 2;
     return { x: p.x, y: p.y, ang: Math.max(-0.9, Math.min(0.9, ang * 0.55)) };
+  }
+
+  let angryIm = null;
+  function drawAngryIcon(fx, fy, sz) {
+    if (!angryIm) { angryIm = new Image(); angryIm.src = 'assets/v07/fishing/angry_icon_v07.png?v=2.3.2'; }
+    if (!angryIm.complete || !angryIm.naturalWidth) return;
+    const beat = 1 + Math.sin(animTime * 9) * 0.09;
+    const iw = 20 * beat, ih = iw * angryIm.naturalHeight / angryIm.naturalWidth;
+    let ix = fx + sz / 2 + 4;
+    if (ix + iw > W - 30) ix = fx - sz / 2 - 4 - iw;
+    const iy = fy - sz / 2 - ih * 0.35;
+    const prev = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(angryIm, ix, iy, iw, ih);
+    ctx.imageSmoothingEnabled = prev;
   }
 
   function drawFightExpression(x, y, fight) {
@@ -3212,7 +3277,17 @@ window.ICE_RENDERER = (function () {
     const fishLen = isBoss ? 84 : grade === 'big' ? 62 : 44;
 
     // 구멍 속에서 머리부터 올라오게, 당기기 시작 직후부터 천천히 나온다.
-    const emergeStart = cfg.tPull;
+    // 와와가 낚싯대를 들어 올리는 프레임부터 물고기가 구멍에서 올라온다.
+    const LIFT_AT = { normal: 0.90, big: 1.24, boss: 2.22 };
+    const emergeStart = useV07Land ? (LIFT_AT[grade] !== undefined ? LIFT_AT[grade] : LIFT_AT.normal) : cfg.tEmerge;
+    if (t >= cfg.tPull && t < emergeStart) {
+      ctx.strokeStyle = '#e8f6ff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(tip[0], tip[1]);
+      ctx.lineTo(holeCx, holeCy + 2);
+      ctx.stroke();
+    }
     const riseDur = Math.max(0.7, (cfg.tHappy - emergeStart) * 0.72);
     if (t < emergeStart) {
       ctx.strokeStyle = '#e8f6ff';
@@ -3332,8 +3407,8 @@ window.ICE_RENDERER = (function () {
       }
 
       // 팽팽한 줄(살짝 관성 휨 포함)을 입 위치에 연결
-      const lineEndX = mouthY < holeCy ? mouthX : holeCx;
-      const lineEndY = mouthY < holeCy ? mouthY : holeCy + 2;
+      const lineEndX = mouthX;
+      const lineEndY = mouthY;
       const lineMidX = (tip[0] + lineEndX) * 0.5 + ph.vx * 0.035;
       const lineMidY = (tip[1] + lineEndY) * 0.5 + Math.max(0, -ph.vy * 0.02);
       ctx.strokeStyle = '#e8f6ff';
