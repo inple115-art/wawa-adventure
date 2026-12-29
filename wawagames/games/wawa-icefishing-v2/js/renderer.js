@@ -2563,17 +2563,28 @@ window.ICE_RENDERER = (function () {
     }
   }
 
-  function silhouetteShape(fish) {
-    const id = (fish && fish.id) || '';
-    if (id === 'swamp_eel' || id === 'lamprey') return 'eel';
-    if (id === 'ice_turtle') return 'turtle';
-    if (id === 'glacier_kingcrab') return 'crab';
-    if (id === 'sleeper' || id === 'bullhead' || id === 'goby') return 'flat';
-    if (id === 'bluegill' || id === 'crucian' || id === 'snow_rabbit' || id === 'frozen_bungeo') return 'round';
-    if (id === 'catfish' || id === 'giant_catfish' || id === 'h_colossal_squid') return 'deep';
-    if (fish && fish.sil === 'large') return 'deep';
-    return 'stream';
+  // 수중 실루엣 스프라이트 (T-199): 소형(가늘고 작은 빙어형) / 중형(통통한 붕어·배스형) / 대형(길고 묵직한 가물치·연어형)
+  // 가로 4프레임 시트, 꼬리만 살짝 흔들린다. 스프라이트 1px = 논리 0.5px (720 캔버스에서 1:1).
+  const SIL_SHEETS = {};
+  const SIL_FRAMES = 4;
+  const SIL_PAD = 4; // 시트 스프라이트 px 여백
+  function silSheet(kind) {
+    let e = SIL_SHEETS[kind];
+    if (!e) {
+      const im = new Image();
+      const edge = new Image(); edge.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge.png?v=2.3.6';
+      const edgeY = new Image(); edgeY.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge_yellow.png?v=2.3.6';
+      im.src = 'assets/v07/fishing/sil_swim_' + kind + '.png?v=2.3.6';
+      e = SIL_SHEETS[kind] = { im, edge, edgeY };
+    }
+    return e;
   }
+  // 크기 단계별 모양: 기존 크기 규칙(36/44/48/54)과 같은 분류를 따른다. 어종이 드러나지 않게 단계별 공통 모양만 쓴다.
+  function silhouetteKind(sil) {
+    return sil === 'large' ? 'large' : (sil === 'mid' || sil === 'weird') ? 'mid' : 'small';
+  }
+  let silBossDetectorCheck = null;
+  let silBigCheck = null;
 
   function drawSilhouette(s, hookX, hookY) {
     const baseW = s.sil === 'large' ? 54 : s.sil === 'weird' ? 48 : s.sil === 'mid' ? 44 : 36;
@@ -2582,7 +2593,10 @@ window.ICE_RENDERER = (function () {
     const isBoss = s.fish.type === 'boss' || !!s.fish.bossStage;
     const isHidden = s.fish.type === 'hidden';
     const isJackpot = s.fish.type === 'jackpot';
-    const sizeMult = (s.sizeVar || 1) * (isGold ? 1.2 : 1.0);
+    // 대물(일반 어종): 랜딩 landGrade === 'big' 과 같은 판정(희귀·보스 제외). 1.2배는 한 번만.
+    const isBig = !isBoss && !isHidden && !!(silBigCheck && silBigCheck(s.fish, s.crown));
+    const bigMult = (isBoss || isHidden) ? (isGold ? 1.2 : 1.0) : (isBig ? 1.2 : 1.0);
+    const sizeMult = (s.sizeVar || 1) * bigMult;
     const w = Math.round(baseW * sizeMult);
     const h = Math.round(baseH * sizeMult);
 
@@ -2590,10 +2604,6 @@ window.ICE_RENDERER = (function () {
     const isNibble = s.aiState === 'nibble';
     const x = isChomp ? Math.round((hookX || s.x) - s.dir * (w * 0.44)) : Math.round(s.x);
     const y = isChomp ? Math.round((hookY || s.y) + Math.sin(animTime * 34) * 3) : Math.round(s.y);
-
-    const wagSpeed = isChomp ? 34 : isNibble ? 14 : 7.5;
-    const wagAmp = isChomp ? 5 : 2.5;
-    const tailWag = Math.sin(animTime * wagSpeed + s.y * 0.2) * wagAmp;
 
     ctx.save();
     ctx.translate(x, y);
@@ -2603,155 +2613,84 @@ window.ICE_RENDERER = (function () {
 
     const hw = w * 0.5;
     const hh = h * 0.5;
-    const tailLen = Math.round(w * 0.26);
 
-    // 수중 실루엣: 카툰풍 둥근 몸통, 덜 뾰족한 꼬리, 어종 형태별 모양 차별화
-    const shape = silhouetteShape(s.fish);
-    const traceFishPath = () => {
-      ctx.beginPath();
-      if (shape === 'eel') {
-        ctx.moveTo(hw * 1.15, -hh * 0.18);
-        ctx.quadraticCurveTo(hw * 0.4, -hh * 0.62, -hw * 0.4, -hh * 0.42 + tailWag * 0.3);
-        ctx.quadraticCurveTo(-hw * 1.25, -hh * 0.30 + tailWag, -hw * 1.55, tailWag);
-        ctx.quadraticCurveTo(-hw * 1.25, hh * 0.34 + tailWag, -hw * 0.4, hh * 0.46 + tailWag * 0.3);
-        ctx.quadraticCurveTo(hw * 0.4, hh * 0.66, hw * 1.15, hh * 0.18);
-        ctx.quadraticCurveTo(hw * 1.32, 0, hw * 1.15, -hh * 0.18);
-      } else if (shape === 'round') {
-        ctx.ellipse(hw * 0.05, 0, hw * 0.78, hh * 1.12, 0, 0, Math.PI * 2);
-      } else if (shape === 'turtle') {
-        ctx.ellipse(-hw * 0.05, 0, hw * 0.86, hh * 1.05, 0, 0, Math.PI * 2);
-      } else if (shape === 'crab') {
-        ctx.ellipse(0, hh * 0.05, hw * 0.82, hh * 0.78, 0, 0, Math.PI * 2);
-      } else if (shape === 'flat') {
-        ctx.ellipse(0, 0, hw * 1.05, hh * 0.72, 0, 0, Math.PI * 2);
-      } else if (shape === 'deep') {
-        ctx.ellipse(hw * 0.02, 0, hw * 0.86, hh * 1.22, 0, 0, Math.PI * 2);
-      } else {
-        // 기본 유선형: 둥근 머리, 부드러운 꼬리자루
-        ctx.moveTo(hw * 0.98, 0);
-        ctx.quadraticCurveTo(hw * 0.55, -hh * 1.02, -hw * 0.05, -hh * 0.92);
-        ctx.quadraticCurveTo(-hw * 0.62, -hh * 0.62, -hw * 0.86, -hh * 0.28);
-        ctx.quadraticCurveTo(-hw * 0.95, 0, -hw * 0.86, hh * 0.28);
-        ctx.quadraticCurveTo(-hw * 0.62, hh * 0.66, -hw * 0.05, hh * 0.96);
-        ctx.quadraticCurveTo(hw * 0.55, hh * 1.04, hw * 0.98, 0);
+    // 새 실루엣: 전체 크기 약 75%, 단계 간 비율은 기존 그대로. 몸통은 고정, 꼬리만 시트 프레임으로 살짝 움직인다.
+    const SIL_SCALE = 0.75;
+    const kind = silhouetteKind(s.sil);
+    const sheet = silSheet(kind);
+    const im = sheet.im;
+    const ready = im && im.complete && im.naturalWidth > 0;
+    const fw = ready ? im.naturalWidth / SIL_FRAMES : 0;
+    const fh = ready ? im.naturalHeight : 0;
+    const contentW = (fw - SIL_PAD * 2) / 2; // 논리 px
+    const k = contentW ? (w * SIL_SCALE) / contentW : 1;
+    const dw = fw / 2 * k;
+    const dh = fh / 2 * k;
+    const bodyW = w * SIL_SCALE;
+    const bodyH = ready ? ((fh - SIL_PAD * 2) / 2) * k : h * SIL_SCALE;
+    const wagRate = isChomp ? 18 : isNibble ? 11 : (kind === 'small' ? 7 : kind === 'mid' ? 5.6 : 4.6);
+    const frame = Math.floor(animTime * wagRate + (s.y || 0) * 0.37) % SIL_FRAMES;
+
+    // 몸통 채우기 (보스는 보스답게 더 어둡게) — 기존 투명도로 물속 그림자 느낌 유지
+    const bodyAlpha = isBoss
+      ? (isChomp ? 0.97 : 0.94)
+      : isChomp ? 0.94 : isHidden ? 0.85 : 0.74;
+
+    if (ready) {
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      const dx = -dw / 2, dy = -dh / 2;
+      // 보스 실루엣: 붉은 테 + 작은 붉은 후광
+      if (isBoss && sheet.edge.complete && sheet.edge.naturalWidth > 0) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(239, 68, 68, 0.85)';
+        ctx.shadowBlur = 7;
+        ctx.drawImage(sheet.edge, frame * fw, 0, fw, fh, dx, dy, dw, dh);
+        ctx.restore();
+      } else if (isHidden && sheet.edgeY.complete && sheet.edgeY.naturalWidth > 0) {
+        // 희귀: 얇은 노란 테두리
+        ctx.drawImage(sheet.edgeY, frame * fw, 0, fw, fh, dx, dy, dw, dh);
       }
-      ctx.closePath();
-    };
-
-    const traceTailPath = () => {
-      ctx.beginPath();
-      if (shape === 'eel' || shape === 'crab') return;
-      const tx = shape === 'round' || shape === 'turtle' ? -hw * 0.62 : -hw * 0.78;
-      const spread = shape === 'deep' ? 0.95 : 0.78;
-      ctx.moveTo(tx, 0);
-      ctx.quadraticCurveTo(tx - tailLen * 0.7, -hh * spread + tailWag, tx - tailLen * 1.15, -hh * spread * 0.72 + tailWag);
-      ctx.quadraticCurveTo(tx - tailLen * 0.72, tailWag * 0.4, tx - tailLen * 1.15, hh * spread * 0.72 + tailWag);
-      ctx.quadraticCurveTo(tx - tailLen * 0.7, hh * spread + tailWag, tx, 0);
-      ctx.closePath();
-    };
-
-    const traceDorsalPath = () => {
-      ctx.beginPath();
-      if (shape === 'eel') {
-        ctx.moveTo(hw * 0.5, -hh * 0.42);
-        ctx.quadraticCurveTo(-hw * 0.2, -hh * 1.05, -hw * 1.1, -hh * 0.28 + tailWag * 0.4);
-        ctx.quadraticCurveTo(-hw * 0.2, -hh * 0.55, hw * 0.5, -hh * 0.42);
-      } else if (shape === 'crab') {
-        ctx.moveTo(hw * 0.55, -hh * 0.35);
-        ctx.quadraticCurveTo(hw * 1.15, -hh * 1.15, hw * 0.35, -hh * 0.85);
-        ctx.quadraticCurveTo(hw * 0.7, -hh * 0.55, hw * 0.55, -hh * 0.35);
-      } else if (shape === 'turtle') {
-        ctx.moveTo(hw * 0.7, -hh * 0.15);
-        ctx.quadraticCurveTo(hw * 1.15, -hh * 0.05, hw * 0.72, hh * 0.28);
-        ctx.closePath();
-        return;
-      } else {
-        ctx.moveTo(hw * 0.22, -hh * 0.78);
-        ctx.quadraticCurveTo(-hw * 0.02, -hh * 1.42, -hw * 0.34, -hh * 0.70);
-        ctx.quadraticCurveTo(-hw * 0.05, -hh * 0.86, hw * 0.22, -hh * 0.78);
-      }
-      ctx.closePath();
-    };
-
-    const tracePelvicPath = () => {
-      ctx.beginPath();
-      if (shape === 'eel' || shape === 'crab') return;
-      ctx.moveTo(hw * 0.08, hh * 0.72);
-      ctx.quadraticCurveTo(-hw * 0.10, hh * 1.28, -hw * 0.34, hh * 0.70);
-      ctx.closePath();
-    };
-
-    // 몸통 채우기 (보스는 보스답게 더 어둡게)
-    ctx.fillStyle = isBoss
-      ? (isChomp ? 'rgba(18, 8, 16, 0.97)' : 'rgba(6, 10, 20, 0.94)')
-      : isChomp
-        ? 'rgba(10, 30, 56, 0.94)'
-        : isHidden
-          ? 'rgba(16, 30, 54, 0.85)'
-          : 'rgba(10, 24, 46, 0.74)';
-
-    // 보스 실루엣: 붉은 테 + 작은 붉은 후광
-    if (isBoss) {
       ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.shadowColor = 'rgba(239, 68, 68, 0.85)';
-      ctx.shadowBlur = 7;
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.4;
-      traceTailPath(); ctx.fill(); ctx.stroke();
-      traceDorsalPath(); ctx.fill(); ctx.stroke();
-      tracePelvicPath(); ctx.fill(); ctx.stroke();
-      traceFishPath(); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha *= bodyAlpha;
+      ctx.drawImage(im, frame * fw, 0, fw, fh, dx, dy, dw, dh);
       ctx.restore();
-    } else {
-      traceTailPath(); ctx.fill();
-      traceDorsalPath(); ctx.fill();
-      tracePelvicPath(); ctx.fill();
-      traceFishPath(); ctx.fill();
+      ctx.imageSmoothingEnabled = prevSmooth;
     }
 
-    // 히든 물고기: 몸에 약간 반짝거림
-    if (isHidden) {
-      for (let i = 0; i < 4; i++) {
-        const phase = Math.sin(animTime * 6.5 + i * 1.9 + s.y * 0.1);
-        if (phase > 0.15) {
-          ctx.fillStyle = phase > 0.65 ? 'rgba(255, 255, 230, 0.92)' : 'rgba(254, 240, 138, 0.65)';
-          const sx = Math.round((-0.55 + i * 0.36) * hw);
-          const sy = Math.round(((i % 2 === 0 ? -0.25 : 0.22)) * hh);
-          ctx.fillRect(sx, sy, 2, 2);
-        }
-      }
-    }
+    const bhw = bodyW * 0.5;
+    const bhh = bodyH * 0.5;
 
     // 입질 / 콱! 이펙트
     if (isChomp) {
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(Math.round(hw - 1), -4, 5, 2);
-      ctx.fillRect(Math.round(hw - 1), 2, 5, 2);
+      ctx.fillRect(Math.round(bhw - 1), -4, 5, 2);
+      ctx.fillRect(Math.round(bhw - 1), 2, 5, 2);
     } else if (isNibble && s.nudgePulse > 0.3) {
       ctx.fillStyle = '#bae6fd';
-      ctx.fillRect(Math.round(hw), -2, 3, 3);
+      ctx.fillRect(Math.round(bhw), -2, 3, 3);
     }
 
-    // 눈빛 색상 규칙:
-    // - 보스 / 히든 / 월척(금관): 빨간색
-    // - 일반: 노란색
-    // - 대박(비금관): 기존 하늘색 유지
-    const isRedEye = isBoss || isHidden || isGold;
-    const eyeCol = isRedEye ? '#ef4444' : isJackpot ? '#7dd3fc' : '#fde047';
-    const ex = Math.round(hw - Math.max(7, w * 0.20));
-    const ey = Math.round(-hh * 0.22);
+    // 눈빛 색상 규칙 (진규 재확정):
+    // - 보스: 빨간 눈 + 빨간 테두리
+    // - 희귀: 노란 눈 + 얇은 노란 테두리
+    // - 대물(일반 어종의 월척·대물): 노란 눈, 테두리 없음
+    // - 일반(은관 포함): 밝은 파란 눈, 테두리 없음
+    const eyeCol = isBoss ? '#ef4444' : (isHidden || isBig) ? '#fde047' : '#5cc8ff';
+    const ex = Math.round(bhw - Math.max(5, bodyW * 0.20));
+    const ey = Math.round(-bhh * 0.22);
+    const es = kind === 'small' ? 2 : 3;
     ctx.fillStyle = eyeCol;
-    ctx.fillRect(ex, ey, 3, 3);
-    if (isRedEye) {
-      ctx.fillStyle = '#fecaca';
+    ctx.fillRect(ex, ey, es, es);
+    if (isBoss || isHidden || isBig) {
+      ctx.fillStyle = isBoss ? '#fecaca' : '#fffbeb';
       ctx.fillRect(ex, ey, 1, 1);
     }
     ctx.restore();
 
-    if (s.fish.type === 'boss') {
-      drawPixelBadge(x - 18, y - Math.round(h / 2) - 18, 'BOSS', '#dc2626', '#ffffff');
+    // BOSS 글자는 현재 지역 보스 탐지기 효과가 켜져 있을 때만 표시
+    if (s.fish.type === 'boss' && silBossDetectorCheck && silBossDetectorCheck()) {
+      drawPixelBadge(x - 18, y - Math.round(bodyH / 2) - 18, 'BOSS', '#dc2626', '#ffffff');
     }
   }
 
@@ -3523,7 +3462,9 @@ window.ICE_RENDERER = (function () {
   try { preloadAllSpotAnims(); } catch (e) {}
 
   return {
-    init, render, triggerShake, preloadSpotAnims, preloadAllSpotAnims, spotAnimPreloadStatus, spawnParticles, spawnFloatText, triggerSkillBanner, setViewHeight,
+    setSilBossDetectorCheck: (fn) => { silBossDetectorCheck = fn; },
+    setSilBigCheck: (fn) => { silBigCheck = fn; },
+        init, render, triggerShake, preloadSpotAnims, preloadAllSpotAnims, spotAnimPreloadStatus, spawnParticles, spawnFloatText, triggerSkillBanner, setViewHeight,
     TENT_RECT, tentRectFor, holeRectFor, warmthRectFor, KIMURA_RECT, NPC_RECT, npcRectFor, HOLE_RECT, HUT_RECT, WARMTH_RECT, W,
     get H() { return H; },
     get topPad() { return topPad; },
