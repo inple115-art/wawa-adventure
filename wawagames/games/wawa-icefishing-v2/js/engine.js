@@ -2570,6 +2570,8 @@ window.ICE_ENGINE = (function () {
     ov.hidden = false;
     A().sfx('click');
     box.classList.toggle('skills-modal', type === 'skills');
+    ov.classList.toggle('map-full-overlay', type === 'map');
+    box.classList.toggle('map-full-box', type === 'map');
     ov.classList.toggle('vn-overlay', type === 'dialogue');
     box.classList.toggle('vn-box', type === 'dialogue');
     if (type !== 'skills') hideSkillTip();
@@ -2609,6 +2611,8 @@ window.ICE_ENGINE = (function () {
     ov.classList.remove('vn-overlay');
     const mb = document.getElementById('modalBody');
     if (mb) mb.classList.remove('vn-box');
+    if (mb) mb.classList.remove('map-full-box');
+    ov.classList.remove('map-full-overlay');
     updateHud();
     if (was === 'catch') maybeBearLeaves();
   }
@@ -2694,14 +2698,12 @@ window.ICE_ENGINE = (function () {
       const isSel = s.id === sel.id;
       const hasQ = spotHasQuestMarker(s.id);
       const isNewRev = !!(mapRevealSession && s.order > mapRevealSession.from && s.order <= mapRevealSession.to);
-      const side = s.labelSide === 'left' ? 'side-left' : 'side-right';
-      return `<button class="v07-pin ${side} ${isCur ? 'cur' : ''} ${isSel ? 'sel' : ''} ${isNewRev ? 'newly-revealed' : ''}" style="left:${s.mapX}%;top:${s.mapY}%" data-mact="sel_spot" data-id="${s.id}" aria-label="${s.order}. ${I().nameOf(s.name)}">
-        <span class="v07-pin-num">${s.order}</span>
-        <span class="v07-pin-lbl">${I().nameOf(s.name)}${hasQ ? '<span class="q-bang">!</span>' : ''}</span>
+      return `<button class="v07-pin ${isCur ? 'cur' : ''} ${isSel ? 'sel' : ''} ${isNewRev ? 'newly-revealed' : ''}" style="left:${s.mapX}%;top:${s.mapY}%" data-mact="sel_spot" data-id="${s.id}" aria-label="${s.order}. ${I().nameOf(s.name)}">
+        <span class="v07-pin-num">${s.order}</span>${hasQ ? '<span class="q-bang" aria-hidden="true">!</span>' : ''}
       </button>`;
     }).join('');
 
-    const V = '?v=2.1.0';
+    const V = '?v=2.1.1';
     let fogHtml = '';
     if (unlockedMax < 10) {
       fogHtml += `<img class="wm-fog-img static" src="assets/v07/worldmap/fog_stage_${unlockedMax}.webp${V}" alt="" draggable="false">`;
@@ -2729,15 +2731,18 @@ window.ICE_ENGINE = (function () {
       return `<span class="fish-pill">${I().nameOf(f.name)} <small>${tTag}</small></span>`;
     }).join('');
 
-    box.innerHTML = modalHeader('🗺 ' + I().t('worldMap')) + `
-      <div class="m-scroll">
-        ${unlockBanner}
+    box.innerHTML = `<div class="m-head map-topbar"><h3>🗺 ${I().t('worldMap')}</h3><button class="px-btn sm map-close-btn" data-mact="close" aria-label="${I().t('close')}" title="${I().t('close')}">✕</button></div>` + `
+      <div class="map-full-body">
+        <div class="map-stage">
+        <img class="map-side-fill" src="assets/v07/worldmap/${unlockedMax < 10 ? 'fog_stage_' + unlockedMax : 'worldmap_final4_clean'}.webp${V}" alt="" draggable="false" aria-hidden="true">
         <div class="world-map-board v07-map">
           <img class="wm-base-img" src="assets/v07/worldmap/worldmap_final4_clean.webp${V}" alt="" draggable="false">
           ${fogHtml}
           ${pins}
         </div>
-        <div class="spot-preview">
+        </div>
+        <div class="spot-preview map-spot-preview">
+          ${unlockBanner}
           <div class="sp-head-row">
             <img src="${window.ICE_ASSETS.getSpotBgUrl(sel.id)}" alt="" class="sp-thumb px-img">
             <div class="sp-head-info">
@@ -2756,7 +2761,66 @@ window.ICE_ENGINE = (function () {
         </div>
       </div>
     `;
+    fitFullMap();
   }
+
+  // 전체화면 지도: 2:3 비율 유지, 남는 높이는 정보창이 채움 (스크롤 없음)
+  function fitFullMap() {
+    const box = document.getElementById('modalBody');
+    if (!box || !box.classList.contains('map-full-box')) return;
+    const body = box.querySelector('.map-full-body');
+    const stage = box.querySelector('.map-stage');
+    const board = box.querySelector('.world-map-board.v07-map');
+    const info = box.querySelector('.map-spot-preview');
+    if (!body || !stage || !board || !info) return;
+    const W = body.clientWidth;
+    const H = body.clientHeight;
+    if (!W || !H) return;
+    const needOf = () => {
+      const cs = getComputedStyle(info);
+      const kids = [...info.children].filter(ch => getComputedStyle(ch).display !== 'none');
+      let need = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+      need += Math.max(0, kids.length - 1) * (parseFloat(cs.rowGap) || 0);
+      for (const ch of kids) {
+        const c = getComputedStyle(ch);
+        need += ch.getBoundingClientRect().height + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
+      }
+      return Math.ceil(need) + 2;
+    };
+    const layout = (need) => {
+      let mapW = W;
+      let mapH = W * 1.5;
+      if (mapH + need > H) {
+        mapH = Math.max(60, H - need);
+        mapW = Math.min(W, mapH / 1.5);
+        mapH = mapW * 1.5;
+      }
+      board.style.width = Math.floor(mapW) + 'px';
+      stage.style.height = Math.ceil(mapH) + 'px';
+      info.style.height = Math.max(0, H - Math.ceil(mapH)) + 'px';
+    };
+    // 넓은 화면: 정보창을 원래 크기로 두고, 좁으면 정보창을 단계적으로 줄여 지도를 최대한 넓게
+    info.classList.remove('tight', 'tighter', 'roomy');
+    board.style.width = '';
+    info.style.height = '';
+    let need = needOf();
+    layout(need);
+    if (info.scrollHeight > info.clientHeight + 1) {
+      info.classList.add('tight');
+      need = needOf();
+      layout(need);
+    }
+    if (info.scrollHeight > info.clientHeight + 1) {
+      info.classList.add('tighter');
+      need = needOf();
+      layout(need);
+    }
+    if (!info.classList.contains('tight') && info.clientHeight - need > 18) {
+      info.classList.add('roomy');
+      if (info.scrollHeight > info.clientHeight + 1) info.classList.remove('roomy');
+    }
+  }
+  window.addEventListener('resize', () => { if (modalOpen === 'map') fitFullMap(); });
 
   // --- 상점 ---
   function hbBindCtrlHtml(type, id) { return ''; }
