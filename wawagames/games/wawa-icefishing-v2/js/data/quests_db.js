@@ -184,8 +184,8 @@ window.ICE_QUESTS_DB = {
     { id:"ch_dex15", title:{ko:"어류 박사 I (도감 15종)", en:"Ichthyologist I (15 species)", ja:"魚類博士 I (図鑑15種)"}, goal:{type:"dex_count", target:15}, rewardGold:900, rewardExp:300 },
     { id:"ch_dex35", title:{ko:"어류 박사 II (도감 35종)", en:"Ichthyologist II (35 species)", ja:"魚類博士 II (図鑑35種)"}, goal:{type:"dex_count", target:35}, rewardGold:3200, rewardExp:950 },
     { id:"ch_dex60", title:{ko:"북부 대도감 (도감 60종)", en:"Grand Compendium (60 species)", ja:"北部大図鑑 (図鑑60種)"}, goal:{type:"dex_count", target:60}, rewardGold:12000, rewardExp:3200 },
-    { id:"ch_silver5", title:{ko:"은관 사냥꾼 (은관 5종)", en:"Silver Hunter (5 Silver Crowns)", ja:"銀冠ハンター (銀冠5種)"}, goal:{type:"silver_count", target:5}, rewardGold:1200, rewardExp:380 },
-    { id:"ch_gold3", title:{ko:"월척의 제왕 (금관 3종)", en:"Gold Crown King (3 Gold Crowns)", ja:"大物の王者 (金冠3種)"}, goal:{type:"gold_count", target:3}, rewardGold:3800, rewardExp:1100 },
+    { id:"ch_silver5", title:{ko:"대어 사냥꾼 (금관 5종)", en:"Big Fish Hunter (5 Gold Crowns)", ja:"大物ハンター (金冠5種)"}, goal:{type:"gold_count", target:5}, rewardGold:1200, rewardExp:380 },
+    { id:"ch_gold3", title:{ko:"대어의 제왕 (금관 3종)", en:"Gold Crown King (3 Gold Crowns)", ja:"大物の王者 (金冠3種)"}, goal:{type:"gold_count", target:3}, rewardGold:3800, rewardExp:1100 },
     { id:"ch_hidden5", title:{ko:"희귀어 추적자 (희귀 5종)", en:"Rare Tracker (5 Rare species)", ja:"レア魚ハンター (レア5種)"}, goal:{type:"hidden_count", target:5}, rewardGold:2600, rewardExp:820 },
     { id:"ch_perfect15", title:{ko:"반격의 달인 (퍼펙트 15회)", en:"Counter Master (15 Perfects)", ja:"反撃の達人 (パーフェクト15回)"}, goal:{type:"perfect_counters", target:15}, rewardGold:1600, rewardExp:480 }
   ]

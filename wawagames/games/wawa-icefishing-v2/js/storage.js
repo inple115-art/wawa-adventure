@@ -35,21 +35,68 @@ window.ICE_STORAGE = (function () {
     toastTimer = setTimeout(() => saveToastEl.classList.remove('show'), 1400);
   }
 
+  // 기존 은관 기록을 금관으로 통합 (크기·보관 중인 물고기 가격·업적 수령 기록은 유지)
+  function migrateCrowns(s) {
+    if (!s || typeof s !== 'object') return s;
+    const hadSilver = s.dex && Object.values(s.dex).some(rec => rec && (rec.silver ||
+      (Array.isArray(rec.top3) && rec.top3.some(t => t && t.crown === 'silver'))));
+    if (s.dex && typeof s.dex === 'object') {
+      for (const [id, rec] of Object.entries(s.dex)) {
+        if (!rec || typeof rec !== 'object') continue;
+        const top = Array.isArray(rec.top3) ? rec.top3 : [];
+        if (rec.silver || top.some(t => t && t.crown === 'silver')) {
+          const stored = [].concat(Array.isArray(s.icebox) ? s.icebox : [], Array.isArray(s.aquarium) ? s.aquarium : [])
+            .filter(it => it && it.fishId === id && (it.crown === 'silver' || it.crown === 'gold'));
+          const sizes = top.filter(t => t && (t.crown === 'silver' || t.crown === 'gold'))
+            .concat(stored).map(t => Number(t.cm) || 0);
+          rec.goldMaxCm = Math.max(Number(rec.goldMaxCm) || 0, ...sizes) || Number(rec.maxCm) || 0;
+          rec.gold = true;
+        }
+        delete rec.silver;
+      }
+    }
+    const convert = (o) => {
+      if (!o || typeof o !== 'object') return;
+      if (o.crown === 'silver') o.crown = 'gold';
+      for (const v of Object.values(o)) if (v && typeof v === 'object') convert(v);
+    };
+    convert(s);
+    if (hadSilver || (s.metrics && ('silverCount' in s.metrics))) {
+      if (s.metrics) s.metrics = computeMetrics(s);
+    }
+    return s;
+  }
+
+  function migrateRankRow(r) {
+    if (!r || typeof r !== 'object') return r;
+    if (!('silverCount' in r)) return r;
+    const gold = Number(r.goldCount) || 0;
+    const silver = Number(r.silverCount) || 0;
+    // 기존 금관 기록은 silver와 gold가 함께 켜져 있었으므로 큰 값이 중복 없는 어종 수다.
+    const count = (silver || gold) ? Math.max(silver, gold) : (Number(r.crowns) || 0);
+    const next = { ...r, goldCount: count, crowns: count };
+    delete next.silverCount;
+    if (silver) {
+      const B = window.ICE_BALANCE.RANKING;
+      next.totalScore = Math.max(0, Math.min(B.MAX_CLOUD_SCORE,
+        (Number(r.totalScore || r.score) || 0) + (count - gold) * B.GOLD_PTS - silver * 150));
+    }
+    return next;
+  }
+
   function computeMetrics(state) {
     const B = window.ICE_BALANCE.RANKING;
     const dex = state.dex || {};
     const speciesIds = Object.keys(dex);
     const speciesCount = speciesIds.length;
     const dexPct = Math.round((speciesCount / window.ICE_FISH_DB.LIST.length) * 1000) / 10;
-    let silverCount = 0;
     let goldCount = 0;
     let bossHiddenMaxCm = 0;
 
     for (const id of speciesIds) {
       const rec = dex[id];
       if (!rec) continue;
-      if (rec.silver) silverCount++;
-      if (rec.gold) goldCount++;
+      if (rec.gold || rec.silver) goldCount++;
       const f = window.ICE_FISH_DB.BY_ID[id];
       if (f && (f.type === 'boss' || f.type === 'hidden')) {
         if ((rec.maxCm || 0) > bossHiddenMaxCm) bossHiddenMaxCm = rec.maxCm;
@@ -58,16 +105,16 @@ window.ICE_STORAGE = (function () {
     const totalScore = Math.min(
       B.MAX_CLOUD_SCORE,
       speciesCount * B.SPECIES_PTS +
-      silverCount * B.SILVER_PTS +
       goldCount * B.GOLD_PTS +
       (state.lv || 1) * B.LEVEL_PTS +
       Math.round(bossHiddenMaxCm * B.BOSS_CM_MULT)
     );
-    return { totalScore, speciesCount, dexPct, silverCount, goldCount, bossHiddenMaxCm };
+    return { totalScore, speciesCount, dexPct, goldCount, bossHiddenMaxCm };
   }
 
   function save(state, silent = false) {
     try {
+      migrateCrowns(state);
       const metrics = computeMetrics(state);
       const payload = {
         ...state,
@@ -98,11 +145,11 @@ window.ICE_STORAGE = (function () {
       if (useDevSlot()) {
         // DEV 전용 저장이 있으면 그걸, 없으면 실제 세이브를 읽기만 해서 이어서 테스트
         const devRaw = localStorage.getItem(DEV_SAVE_KEY);
-        if (devRaw) return JSON.parse(devRaw);
+        if (devRaw) return migrateCrowns(JSON.parse(devRaw));
       }
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return JSON.parse(raw);
+      return migrateCrowns(JSON.parse(raw));
     } catch {
       return null;
     }
@@ -127,7 +174,7 @@ window.ICE_STORAGE = (function () {
   function updateLocalRankings(state, metrics) {
     try {
       const raw = localStorage.getItem(RANK_KEY);
-      const list = raw ? JSON.parse(raw) : [];
+      const list = (raw ? JSON.parse(raw) : []).map(migrateRankRow);
       const uid = currentUserId();
       const idx = list.findIndex(r => r.id === uid);
       const row = {
@@ -135,8 +182,7 @@ window.ICE_STORAGE = (function () {
         totalScore: metrics.totalScore,
         dexPct: metrics.dexPct,
         speciesCount: metrics.speciesCount,
-        crowns: metrics.silverCount + metrics.goldCount,
-        silverCount: metrics.silverCount,
+        crowns: metrics.goldCount,
         goldCount: metrics.goldCount,
         bossHiddenMaxCm: metrics.bossHiddenMaxCm,
         lv: state.lv || 1,
@@ -151,7 +197,7 @@ window.ICE_STORAGE = (function () {
     let rows = [];
     try {
       const raw = localStorage.getItem(RANK_KEY);
-      if (raw) rows = JSON.parse(raw);
+      if (raw) rows = JSON.parse(raw).map(migrateRankRow);
     } catch {}
 
     // 클라우드 서버 조회 시도 (실패/CORS 시 로컬 기록으로 자연 폴백)
@@ -184,7 +230,7 @@ window.ICE_STORAGE = (function () {
                   });
                 }
               }
-              rows = [...map.values()];
+              rows = [...map.values()].map(migrateRankRow);
             }
           }
         }
@@ -200,5 +246,5 @@ window.ICE_STORAGE = (function () {
     return rows.slice(0, 30);
   }
 
-  return { SAVE_KEY, DEV_SAVE_KEY, isDevMode, save, load, clear, computeMetrics, fetchRankings, currentUserId };
+  return { SAVE_KEY, DEV_SAVE_KEY, migrateCrowns, isDevMode, save, load, clear, computeMetrics, fetchRankings, currentUserId };
 })();

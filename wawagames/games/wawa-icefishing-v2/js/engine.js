@@ -106,7 +106,7 @@ window.ICE_ENGINE = (function () {
       // 아이스박스 보관 물고기
       icebox: [],
       aquarium: [],
-      // 도감 { [fishId]: { count, maxCm, silver, gold } }
+      // 도감 { [fishId]: { count, maxCm, gold } }
       dex: {},
       // v0.7 10지역 해금·구름 연출·보스 퀘스트 진행 상태
       unlockedMaxOrder: 1,
@@ -171,13 +171,14 @@ window.ICE_ENGINE = (function () {
       const fish = F().BY_ID ? F().BY_ID[it.fishId] : null;
       const base = fish && Number.isFinite(fish.baseGold) ? fish.baseGold : 10;
       const C = B().CROWN;
-      const m = it.crown === 'gold' ? C.GOLD_VALUE_MULT : it.crown === 'silver' ? C.SILVER_VALUE_MULT : 1.0;
+      const m = it.crown === 'gold' ? C.GOLD_VALUE_MULT : 1.0;
       it.gold = Math.round(base * m);
     };
     if (Array.isArray(s.icebox)) s.icebox.forEach(fixItem);
     if (Array.isArray(s.aquarium)) s.aquarium.forEach(fixItem);
   }
   function migrateState(s) {
+    ST().migrateCrowns(s);
     if (!s.bossTokens) s.bossTokens = {};
     if (!Array.isArray(s.aquarium)) s.aquarium = [];
     migrateGearV2(s);
@@ -332,7 +333,7 @@ window.ICE_ENGINE = (function () {
       for (const rec of Object.values(s.dex)) {
         if (!rec) continue;
         if (!Array.isArray(rec.top3)) {
-          rec.top3 = rec.maxCm > 0 ? [{ cm: rec.maxCm, crown: rec.gold ? 'gold' : rec.silver ? 'silver' : 'none' }] : [];
+          rec.top3 = rec.maxCm > 0 ? [{ cm: rec.maxCm, crown: rec.gold ? 'gold' : 'none' }] : [];
         }
         if (rec.gold && !rec.goldMaxCm && rec.maxCm > 0) {
           rec.goldMaxCm = rec.maxCm;
@@ -618,8 +619,7 @@ window.ICE_ENGINE = (function () {
     if (g.type === 'catch_species') return (st.dex[g.speciesId] && st.dex[g.speciesId].count) ? 1 : 0;
     if (g.type === 'total_catches') return Math.min(g.target, st.stats.totalCatches || 0);
     if (g.type === 'dex_count') return Math.min(g.target, Object.keys(st.dex).length);
-    if (g.type === 'silver_count') return Math.min(g.target, Object.values(st.dex).filter(d => d.silver).length);
-    if (g.type === 'gold_count') return Math.min(g.target, Object.values(st.dex).filter(d => d.gold).length);
+    if (g.type === 'gold_count' || g.type === 'silver_count') return Math.min(g.target, Object.values(st.dex).filter(d => d && (d.gold || d.silver)).length);
     if (g.type === 'hidden_count') return Math.min(g.target, Object.keys(st.dex).filter(id => F().BY_ID[id]?.type === 'hidden').length);
     if (g.type === 'perfect_counters') return Math.min(g.target, st.stats.perfectCounters || 0);
     return 0;
@@ -1225,13 +1225,12 @@ window.ICE_ENGINE = (function () {
 
     const bonusCrown = skVal('sk_hunter', 'rare', 0) * 0.08;
     const preRoll = spawnedPreRoll || F().rollSizeAndCrown(fish, bonusCrown);
-    const GPM = B().FIGHT.GRADE_PULL_MULT || { normal: 1, silver: 0.85, rare: 0.72, gold: 0.68, stageBoss: 0.64, boss: 0.55 };
+    const GPM = B().FIGHT.GRADE_PULL_MULT || { normal: 1, rare: 0.72, gold: 0.68, stageBoss: 0.64, boss: 0.55 };
     let gradePullMult = GPM.normal;
     if (fish.type === 'boss') gradePullMult = GPM.boss;
     else if (fish.bossStage) gradePullMult = GPM.stageBoss;
     else if (preRoll.crown === 'gold') gradePullMult = GPM.gold;
     else if (fish.type === 'hidden' || fish.type === 'jackpot') gradePullMult = GPM.rare;
-    else if (preRoll.crown === 'silver') gradePullMult = GPM.silver;
 
     const diffScale = 0.72 + (fish.lv / 60) * 1.15 + (fish.type === 'boss' ? 0.35 : fish.type === 'hidden' ? 0.22 : fish.bossStage ? 0.16 : 0);
     fight = {
@@ -1338,14 +1337,12 @@ window.ICE_ENGINE = (function () {
     const goldVal = Math.round(roll.gold * (1 + skVal('sk_gold', 'sell', 0)));
 
     const isNew = !st.dex[fish.id];
-    const prev = st.dex[fish.id] || { count: 0, maxCm: 0, silver: false, gold: false, top3: [], goldMaxCm: 0 };
+    const prev = st.dex[fish.id] || { count: 0, maxCm: 0, gold: false, top3: [], goldMaxCm: 0 };
     const isRecord = !isNew && roll.cm > (prev.maxCm || 0);
     prev.count++;
     if (roll.cm > prev.maxCm) prev.maxCm = roll.cm;
-    if (roll.crown === 'silver') prev.silver = true;
     if (roll.crown === 'gold') {
       prev.gold = true;
-      prev.silver = true;
       if (roll.cm > (prev.goldMaxCm || 0)) prev.goldMaxCm = roll.cm;
     }
     if (!Array.isArray(prev.top3)) prev.top3 = [];
@@ -3429,7 +3426,7 @@ window.ICE_ENGINE = (function () {
     const dcd = Math.ceil(st.digestCd || 0);
     const list = st.icebox.map((item, idx) => {
       const f = F().BY_ID[item.fishId];
-      const cr = item.crown === 'gold' ? '👑' : item.crown === 'silver' ? '🥈' : '';
+      const cr = item.crown === 'gold' ? '👑' : '';
       const url = f ? window.ICE_ASSETS.getFishDataUrl(f) : '';
       const on = cookSel.includes(idx);
       return `<button type="button" class="shop-row icebox-pick cook-pick ${on ? 'sel' : ''}" data-mact="cook_pick" data-idx="${idx}">
@@ -3686,7 +3683,7 @@ window.ICE_ENGINE = (function () {
       } else {
         body += st.icebox.map((item, idx) => {
           const f = F().BY_ID[item.fishId];
-          const crown = item.crown === 'gold' ? '👑' : item.crown === 'silver' ? '🥈' : '';
+          const crown = item.crown === 'gold' ? '👑' : '';
           return `<div class="shop-row"><div><strong>${crown} ${f ? I().nameOf(f.name) : item.fishId}</strong><small>${item.cm}cm · ${item.gold.toLocaleString()}G</small></div>
             <button class="px-btn warn sm" data-mact="sell_box" data-idx="${idx}">${I().t('sell')} (+${item.gold}G)</button></div>`;
         }).join('');
@@ -4348,7 +4345,7 @@ window.ICE_ENGINE = (function () {
     if (!Array.isArray(st.aquarium)) st.aquarium = [];
     const list = st.aquarium.map((item, idx) => {
       const f = F().BY_ID[item.fishId];
-      const cr = item.crown === 'gold' ? '👑' : item.crown === 'silver' ? '🥈' : '';
+      const cr = item.crown === 'gold' ? '👑' : '';
       const url = f ? window.ICE_ASSETS.getFishDataUrl(f) : '';
       return `<button type="button" class="shop-row icebox-pick" data-mact="aqua_pick" data-idx="${idx}">
         <div class="icebox-pick-main">${url ? `<img class="icebox-fish-ico px-img" src="${url}" alt="">` : ''}<strong>${I().nameOf(f?.name)} ${cr}</strong> <small>${item.cm}cm · ${item.gold}G</small></div>
@@ -4415,7 +4412,7 @@ window.ICE_ENGINE = (function () {
       const f = F().BY_ID[dexDetailId];
       let rec = f ? st.dex[f.id] : null;
       if (f) {
-        rec = rec || { count: 0, maxCm: 0, silver: false, gold: false, top3: [], goldMaxCm: 0 };
+        rec = rec || { count: 0, maxCm: 0, gold: false, top3: [], goldMaxCm: 0 };
         const url = window.ICE_ASSETS.getFishDataUrl(f);
         const minCm = (f.avgCm * B().CROWN.NORMAL_MIN).toFixed(1);
         const maxCm = (f.avgCm * B().CROWN.GOLD_MAX).toFixed(1);
@@ -4426,9 +4423,9 @@ window.ICE_ENGINE = (function () {
         const timeTxt = f.time === 'day' ? I().t('timeDay') : f.time === 'night' ? I().t('timeNight') : I().t('timeAll');
         const top3 = Array.isArray(rec.top3) && rec.top3.length > 0
           ? rec.top3
-          : (rec.maxCm > 0 ? [{ cm: rec.maxCm, crown: rec.gold ? 'gold' : rec.silver ? 'silver' : 'none' }] : []);
+          : (rec.maxCm > 0 ? [{ cm: rec.maxCm, crown: rec.gold ? 'gold' : 'none' }] : []);
         const goldRec = rec.goldMaxCm ? `👑 ${rec.goldMaxCm} cm` : (rec.gold ? `👑 ${rec.maxCm} cm` : I().t('dexNoRecord'));
-        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : f.type === 'hidden' ? '<span class="b-hid">✨</span>' : '';
+        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : f.type === 'hidden' ? `<span class="b-hid">${I().t('badgeHidden')}</span>` : '';
 
         box.innerHTML = modalHeader(`📖 ${I().nameOf(f.name)}`) + `
           <div class="m-scroll">
@@ -4446,7 +4443,7 @@ window.ICE_ENGINE = (function () {
                 <h4>📏 ${I().t('dexTop3')}</h4>
                 ${[0, 1, 2].map(i => {
                   const r = top3[i];
-                  const cr = r ? (r.crown === 'gold' ? '👑' : r.crown === 'silver' ? '🥈' : '') : '';
+                  const cr = r ? (r.crown === 'gold' ? '👑' : '') : '';
                   if (i === 0) {
                     return `<div class="dex-top3-row"><span class="dex-medal gold" aria-label="#1">1</span><strong>${r ? `${r.cm} cm` : '—'}</strong></div>`;
                   }
@@ -4483,7 +4480,7 @@ window.ICE_ENGINE = (function () {
             return `<div class="dex-slot unk${cls}">${tag ? '<span class="dex-slot-tag">' + tag + '</span>' : ''}<div class="dex-slot-q">?</div><div class="dex-slot-nm">???</div></div>`;
           }
           const url = window.ICE_ASSETS.getFishDataUrl(f);
-          const cr = rec.gold ? '👑' : rec.silver ? '🥈' : tag;
+          const cr = rec.gold ? '👑' : tag;
           return `<div class="dex-slot${cls}" data-mact="dex_detail" data-id="${f.id}">${cr ? '<span class="dex-slot-tag">' + cr + '</span>' : ''}<img src="${url}" alt="" class="px-img"><div class="dex-slot-nm">${I().nameOf(f.name)}</div></div>`;
         }).join('');
         return `<section class="dex-region-section${sp.id === targetSpot ? ' cur-area' : ''}" id="dex-region-${sp.id}">
@@ -4502,12 +4499,12 @@ window.ICE_ENGINE = (function () {
       });
       body = `<div class="dex-grid">` + dexSorted(filtered).map(f => {
         const rec = st.dex[f.id];
-        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : (f.type === 'hidden' || f.type === 'jackpot') ? '<span class="b-hid">✨</span>' : '';
+        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : (f.type === 'hidden' || f.type === 'jackpot') ? `<span class="b-hid">${f.type === 'hidden' ? I().t('badgeHidden') : '✨'}</span>` : '';
         if (!rec) {
           return `<div class="dex-card unk"><div class="dex-sil">?</div><div class="dex-name">??? ${badge}</div><small>Lv.${f.lv}</small></div>`;
         }
         const url = window.ICE_ASSETS.getFishDataUrl(f);
-        const crowns = (rec.gold ? '👑' : rec.silver ? '🥈' : '');
+        const crowns = (rec.gold ? '👑' : '');
         return `<div class="dex-card" data-mact="dex_detail" data-id="${f.id}"><img src="${url}" alt="" class="px-img"><div class="dex-name">${I().nameOf(f.name)} ${badge}</div><small>${rec.maxCm}cm ${crowns} (${rec.count})</small></div>`;
       }).join('') + `</div>`;
     }
@@ -4603,7 +4600,7 @@ window.ICE_ENGINE = (function () {
     const tabs = ['total', 'dex', 'crowns', 'maxcm'];
     const m = ST().computeMetrics(st);
     box.innerHTML = modalHeader('🏆 ' + I().t('ranking')) + `
-      <div class="my-rank-bar">${I().t('myTotalScore')}: <strong>${m.totalScore.toLocaleString()}</strong> · ${I().t('dex')} ${m.dexPct}% · 🥈${m.silverCount} 👑${m.goldCount}</div>
+      <div class="my-rank-bar">${I().t('myTotalScore')}: <strong>${m.totalScore.toLocaleString()}</strong> · ${I().t('dex')} ${m.dexPct}% · 👑${m.goldCount}</div>
       <div class="tab-bar">${tabs.map(k => `<button class="tab-btn ${activeRankTab === k ? 'on' : ''}" data-mact="rank_tab" data-id="${k}">${I().t('rankTabs.' + k)}</button>`).join('')}</div>
       <div class="m-scroll" id="rankRows">Loading…</div>
     `;
@@ -4613,7 +4610,7 @@ window.ICE_ENGINE = (function () {
       if (!rows.length) { el.innerHTML = `<p class="empty">${I().t('noRankRecords')}</p>`; return; }
       el.innerHTML = rows.map((r, i) => {
         const val = activeRankTab === 'dex' ? `${r.dexPct}% (${r.speciesCount}/52)`
-          : activeRankTab === 'crowns' ? `👑${r.goldCount} · 🥈${r.silverCount}`
+          : activeRankTab === 'crowns' ? `👑${r.goldCount || 0}`
           : activeRankTab === 'maxcm' ? `${r.bossHiddenMaxCm || 0}cm`
           : `${(r.totalScore || 0).toLocaleString()} pts`;
         return `<div class="shop-row"><div><strong>#${i + 1} ${r.id}</strong> <small>Lv.${r.lv || 1}</small></div><strong>${val}</strong></div>`;
@@ -4627,7 +4624,7 @@ window.ICE_ENGINE = (function () {
     const totalVal = st.icebox.reduce((s, x) => s + x.gold, 0);
     const list = st.icebox.map((item, idx) => {
       const f = F().BY_ID[item.fishId];
-      const cr = item.crown === 'gold' ? '👑' : item.crown === 'silver' ? '🥈' : '';
+      const cr = item.crown === 'gold' ? '👑' : '';
       const url = f ? window.ICE_ASSETS.getFishDataUrl(f) : '';
       return `<button type="button" class="shop-row icebox-pick" data-mact="icebox_pick" data-idx="${idx}">
         <div class="icebox-pick-main">${url ? `<img class="icebox-fish-ico px-img" src="${url}" alt="">` : ''}<strong>${I().nameOf(f?.name)} ${cr}</strong> <small>${item.cm}cm · ${item.gold}G</small></div>
@@ -4692,11 +4689,9 @@ window.ICE_ENGINE = (function () {
     const full = st.icebox.length >= curBox().cap;
     const isBoss = fish.type === 'boss' || !!fish.bossStage;
     let gradeHtml = '';
-    if (isBoss) gradeHtml = `<span class="catch-grade boss">boss</span>`;
-    else if (crown === 'gold') gradeHtml = `<span class="catch-grade gold">${I().t('gradeTrophy')}</span>`;
-    else if (crown === 'silver') gradeHtml = `<span class="catch-grade silver">${I().t('gradeBig')}</span>`;
-    else if (fish.type === 'hidden') gradeHtml = `<span class="catch-grade rare">[${I().t('badgeHidden').replace('✨ ', '')}]</span>`;
-    const crownMark = (crown === 'gold' || crown === 'silver')
+    if (isBoss) gradeHtml = `<span class="catch-grade boss">BOSS</span>`;
+    else if (fish.type === 'hidden') gradeHtml = `<span class="catch-grade rare">${I().t('badgeHidden')}</span>`;
+    const crownMark = (crown === 'gold')
       ? `<span class="catch-crown ${crown}" aria-hidden="true"><i></i><i></i><i></i></span>` : '';
     const markWord = isNew ? 'New' : (isRecord ? 'record' : '');
     const markHtml = markWord
@@ -4706,8 +4701,8 @@ window.ICE_ENGINE = (function () {
     box.innerHTML = `
       <div class="catch-card ${crown} ${isBoss ? 'is-boss' : fish.type === 'hidden' ? 'is-hidden' : ''}">
         <h3>${I().t('caughtTitle')}</h3>
-        <div class="catch-stage ${crown}">${crown === 'silver' ? '' : crownMark}${catchHangHtml(fish, url)}${markHtml}</div>
-        <div class="catch-name">${crown === 'silver' ? crownMark : ''}${I().nameOf(fish.name)} ${gradeHtml}</div>
+        <div class="catch-stage ${crown}">${catchHangHtml(fish, url)}${markHtml}</div>
+        <div class="catch-name">${crownMark}${I().nameOf(fish.name)} ${gradeHtml}</div>
         ${gotToken ? `<div class="crown-banner gold">${I().t('bossTokenGot').replace('{name}', I().nameOf(fish.name))}</div>` : ''}
         <div class="catch-meta">📏 <strong>${cm} cm</strong> · 🪙 ${gold.toLocaleString()}G · ✨ +${exp} EXP</div>
         <p class="catch-desc">${I().nameOf(fish.desc)}</p>
