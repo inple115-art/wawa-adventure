@@ -54,6 +54,11 @@ window.ICE_BALANCE = {
     BASE_TENSION_DOWN: 22,      // 릴 놓을 시 초당 텐션 하락
     ANGRY_TENSION_MULT: 2.35,   // 화난 버티기(💢) 중 릴 감기 시 텐션 폭증 & 거리 0
     BASE_PULL_SPEED: 14,        // 초당 기본 끌어올리기(%)
+    EXHAUSTED_CHANCE: 0.30,      // 화난 버티기가 끝난 직후에만 발생
+    EXHAUSTED_SEC: 2.0,
+    EXHAUSTED_COOLDOWN: 6.0,     // 종료 후 재발생 대기(초)
+    EXHAUSTED_PULL_MULT: 1.2,
+    EXHAUSTED_TENSION_MULT: 0.5,
     GROGGY_PULL_MULT: 1.45,     // 그로기(@_@) 시 끌어올리기 배율 (v0.2 하향 조정: 2.1 -> 1.45)
     COUNTER_BASE_WINDOW: 0.78,  // 좌/우 [!] 기본 반격 유예 시간(초)
     COUNTER_GRADES: {

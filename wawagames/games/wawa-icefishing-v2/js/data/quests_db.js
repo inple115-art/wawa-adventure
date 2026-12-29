@@ -18,10 +18,10 @@ window.ICE_QUESTS_DB = {
       goal:{type:"catch_spot", spot:"s1", target:4}, rewardGold:260, rewardExp:95,
       dialogue:{ko:"곰아저씨: '요즘 물고기들이 유난히 사나워졌다는 얘기가 돌아. 좀 더 낚아 보면서 상태가 어떤지 확인해 줄래?'", en:"Bear: 'Folks say the fish have been unusually fierce lately. Catch a few more and see if anything feels off.'", ja:"クマおじさん「最近、魚がやけに凶暴だって噂があるんだ。もう少し釣って様子を見てくれないか？」"} },
     { id:"q_s1_3", deliver:true, spot:"s1", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"곰아저씨", en:"Bear Shopkeeper", ja:"クマおじさん"},
-      title:{ko:"[보스] 서리 대왕빙어 포획", en:"[Boss] Catch Frost Giant Smelt", ja:"[ボス] 霜の大ワカサギ捕獲"},
-      desc:{ko:"낚시가게 낚시터의 붉은 눈 보스 '서리 대왕빙어'를 낚아 보고하자. (완료 시 2번 소류지 해금)", en:"Catch the red-eyed boss 'Frost Giant Smelt' at Tackle Shop Pier and report back. (Unlocks Area 2)", ja:"釣具屋の釣り場の赤い目ボス『霜の大ワカサギ』を釣って報告しよう。（完了で2番・小溜池解放）"},
-      goal:{type:"catch_boss", spot:"s1", speciesId:"boss_s1_frost_smelt", target:1}, rewardGold:450, rewardExp:160,
-      dialogue:{ko:"곰아저씨: '눈이 빨갛게 빛나는 커다란 빙어가 나타났다고?! 그 서리 대왕빙어를 잡아 오면 소류지 쪽 길도 안내해 줄게!'", en:"Bear: 'A giant smelt with glowing red eyes?! Land that Frost Giant Smelt and report back—then head over to Small Pond!'", ja:"クマおじさん「目が赤く光る巨大ワカサギが出たって！？そいつを釣り上げて報告してくれたら、小溜池への道を教えてやるよ！」"} },
+      title:{ko:"[보스] 메기 포획", en:"[Boss] Catch Amur Catfish", ja:"[ボス] ナマズ捕獲"},
+      desc:{ko:"낚시가게 낚시터의 붉은 눈 보스 '메기'를 낚아 보고하자. (완료 시 2번 소류지 해금)", en:"Catch the red-eyed boss 'Amur Catfish' at Tackle Shop Pier and report back. (Unlocks Area 2)", ja:"釣具屋の釣り場の赤い目ボス『ナマズ』を釣って報告しよう。（完了で2番・小溜池解放）"},
+      goal:{type:"catch_boss", spot:"s1", speciesId:"boss_s1_catfish", target:1}, rewardGold:450, rewardExp:160,
+      dialogue:{ko:"곰아저씨: '눈이 빨갛게 빛나는 묵직한 메기가 바닥에 나타났다고?! 그 보스 메기를 잡아 오면 소류지 쪽 길도 안내해 줄게!'", en:"Bear: 'A heavy catfish with glowing red eyes down on the bottom?! Land that boss Amur Catfish and report back—then head over to Small Pond!'", ja:"クマおじさん「目が赤く光る大物ナマズが底に出たって！？そいつを釣り上げて報告してくれたら、小溜池への道を教えてやるよ！」"} },
 
     // ===== 2. 소류지 =====
     { id:"q_s2_1", spot:"s2", step:1, npc:{ko:"펭귄", en:"Penguin", ja:"ペンギン"},
@@ -35,10 +35,10 @@ window.ICE_QUESTS_DB = {
       goal:{type:"catch_spot", spot:"s2", target:6}, rewardGold:440, rewardExp:170,
       dialogue:{ko:"펭귄: '어라, 아까 연못 아래에서 눈이 빨간 큰 그림자가 스쳐 지나갔어! 조금만 더 낚아 볼래?'", en:"Penguin: 'Whoa, I just saw a big red-eyed shadow dart under the ice! Let's fish a bit more!'", ja:"ペンギン「あれっ、今氷の下で赤い目の大きな影が横切ったよ！もう少し釣ってみよう！」"} },
     { id:"q_s2_3", deliver:true, spot:"s2", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"펭귄", en:"Penguin", ja:"ペンギン"},
-      title:{ko:"[보스] 금빛 향어 포획", en:"[Boss] Catch Golden Mirror Carp", ja:"[ボス] 黄金カガミゴイ捕獲"},
-      desc:{ko:"소류지의 붉은 눈 보스 '금빛 향어'를 낚아 보고하자. (완료 시 3번 얼어붙은 수초지대 해금)", en:"Catch the red-eyed boss 'Golden Mirror Carp' at Small Pond and report back. (Unlocks Area 3)", ja:"小溜池の赤い目ボス『黄金カガミゴイ』を釣って報告しよう。（完了で3番・凍った水草帯解放）"},
-      goal:{type:"catch_boss", spot:"s2", speciesId:"boss_s2_gold_mirror", target:1}, rewardGold:680, rewardExp:240,
-      dialogue:{ko:"펭귄: '저 녀석이야! 눈이 새빨간 금빛 향어! 잡아 오면 다음 포인트인 얼어붙은 수초지대로 가 보자!'", en:"Penguin: 'That's the one—the red-eyed Golden Mirror Carp! Catch it and report back, then check out the Frozen Weed Bed!'", ja:"ペンギン「あいつだ！目が真っ赤な黄金カガミゴイ！捕まえて報告してくれたら、次は凍った水草帯へ行こう！」"} },
+      title:{ko:"[보스] 작은입배스 포획", en:"[Boss] Catch Smallmouth Bass", ja:"[ボス] スモールマウスバス捕獲"},
+      desc:{ko:"소류지의 붉은 눈 보스 '작은입배스'를 낚아 보고하자. (완료 시 3번 얼어붙은 수초지대 해금)", en:"Catch the red-eyed boss 'Smallmouth Bass' at Small Pond and report back. (Unlocks Area 3)", ja:"小溜池の赤い目ボス『スモールマウスバス』を釣って報告しよう。（完了で3番・凍った水草帯解放）"},
+      goal:{type:"catch_boss", spot:"s2", speciesId:"boss_s2_smallmouth_bass", target:1}, rewardGold:680, rewardExp:240,
+      dialogue:{ko:"펭귄: '연못 주인 행세를 하는 작은입배스 보스가 떴대! 녀석을 낚아 오면 얼어붙은 수초지대로 넘어갈 수 있어!'", en:"Penguin: 'A boss Smallmouth Bass is ruling the pond! Land it and you can head over to the Frozen Weed Bed!'", ja:"ペンギン「池の主みたいなスモールマウスバスのボスが出たんだって！釣り上げたら凍った水草帯へ行けるよ！」"} },
 
     // ===== 3. 얼어붙은 수초지대 (이상 현상 이야기 · 본격 시작) =====
     { id:"q_s3_1", spot:"s3", step:1, npc:{ko:"너구리", en:"Raccoon", ja:"タヌキ"},
@@ -52,10 +52,10 @@ window.ICE_QUESTS_DB = {
       goal:{type:"catch_spot", spot:"s3", target:6}, rewardGold:700, rewardExp:280,
       dialogue:{ko:"너구리: '여기서도 기운이 느껴지지? 수초 사이 물고기들을 더 확인해 보고, 여기 보스까지 정리한 뒤에 더 넓은 저수지로 나가 봐.'", en:"Raccoon: 'Feel it here too? Check more fish in the reeds, and after clearing the boss here, head out to the wider Reservoir.'", ja:"タヌキ「ここでも気配がするだろ？水草の魚をもっと調べて、ここのボスを片付けたらもっと広い貯水池へ出て確認してみてくれ。」"} },
     { id:"q_s3_3", deliver:true, spot:"s3", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"너구리", en:"Raccoon", ja:"タヌキ"},
-      title:{ko:"[보스] 이끼 대물붕어 포획", en:"[Boss] Catch Mossy Giant Crucian", ja:"[ボス] 苔の大ブナ捕獲"},
-      desc:{ko:"얼어붙은 수초지대의 붉은 눈 보스 '이끼 대물붕어'를 낚아 보고하자. (완료 시 4번 저수지 해금)", en:"Catch the red-eyed boss 'Mossy Giant Crucian' at Frozen Weed Bed and report back. (Unlocks Area 4)", ja:"凍った水草帯の赤い目ボス『苔の大ブナ』を釣って報告しよう。（完了で4番・貯水池解放）"},
-      goal:{type:"catch_boss", spot:"s3", speciesId:"boss_s3_moss_crucian", target:1}, rewardGold:980, rewardExp:360,
-      dialogue:{ko:"너구리: '수초 밑을 지배하는 붉은 눈 이끼 대물붕어를 잡아 와. 끝나면 더 넓은 저수지에서 직접 확인해 보자고.'", en:"Raccoon: 'Catch the red-eyed Mossy Giant Crucian lurking under the reeds. Once that's done, head out to the wider Reservoir to investigate!'", ja:"タヌキ「水草の下に潜む赤い目の苔の大ブナを釣ってきてくれ。終わったらもっと広い貯水池で確かめてみるといい。」"} },
+      title:{ko:"[보스] 가물치 포획", en:"[Boss] Catch Northern Snakehead", ja:"[ボス] ライギョ捕獲"},
+      desc:{ko:"얼어붙은 수초지대의 붉은 눈 보스 '가물치'를 낚아 보고하자. (완료 시 4번 저수지 해금)", en:"Catch the red-eyed boss 'Northern Snakehead' at Frozen Weed Bed and report back. (Unlocks Area 4)", ja:"凍った水草帯の赤い目ボス『ライギョ』を釣って報告しよう。（完了で4番・貯水池解放）"},
+      goal:{type:"catch_boss", spot:"s3", speciesId:"boss_s3_snakehead", target:1}, rewardGold:980, rewardExp:360,
+      dialogue:{ko:"너구리: '수초 사이에서 붉은 눈을 번뜩이는 거대 가물치가 보스야! 녀석을 정리하고 나면 저수지 쪽으로 나가 봐.'", en:"Raccoon: 'A giant red-eyed Northern Snakehead is the boss lurking in the reeds! Take it down and head out to the Reservoir.'", ja:"タヌキ「水草の間で赤い目を光らせる巨大ライギョがボスだ！そいつを釣り上げたら貯水池へ向かおう。」"} },
 
     // ===== 4. 저수지 (수상한 증표 발견 → 강 위로) =====
     { id:"q_s4_1", spot:"s4", step:1, npc:{ko:"수달 할머니", en:"Grandma Otter", ja:"カワウソおばあちゃん"},
@@ -68,11 +68,11 @@ window.ICE_QUESTS_DB = {
       desc:{ko:"저수지에서 물고기 6마리를 누적 포획해 이상 현상의 단서를 찾자.", en:"Catch 6 fish total at the Reservoir to uncover a clue.", ja:"貯水池で累計6匹釣り、異変の手がかりを探そう。"},
       goal:{type:"catch_spot", spot:"s4", target:6}, rewardGold:1050, rewardExp:420,
       dialogue:{ko:"수달 할머니: '어머, 물고기 사이에서 정체 모를 수상한 증표가 올라왔구나! 상류 물길을 타고 내려온 게 틀림없어.'", en:"Grandma Otter: 'Oh my—a suspicious token surfaced among the fish! It must have washed down from the river upstream.'", ja:"カワウソおばあちゃん「あら、魚のそばから正体不明の怪しい証が出てきたね！きっと川上から流れてきたんだよ。」"} },
-    { id:"q_s4_3", deliver:true, spot:"s4", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"수달 할머니", en:"Grandma Otter", ja:"カワウソおばあちゃん"},
-      title:{ko:"[보스] 은빛 대두어 포획", en:"[Boss] Catch Silver Bighead Carp", ja:"[ボス] 銀の大頭魚捕獲"},
-      desc:{ko:"저수지의 붉은 눈 보스 '은빛 대두어'를 낚아 보고하자. (완료 시 5번 굽이 얼음강 해금)", en:"Catch the red-eyed boss 'Silver Bighead Carp' at the Reservoir and report back. (Unlocks Area 5)", ja:"貯水池の赤い目ボス『銀の大頭魚』を釣って報告しよう。（完了で5番・蛇行する氷の川解放）"},
-      goal:{type:"catch_boss", spot:"s4", speciesId:"boss_s4_silver_carp", target:1}, rewardGold:1450, rewardExp:540,
-      dialogue:{ko:"수달 할머니: '저수지 한가운데를 휘젓는 붉은 눈 은빛 대두어를 진정시켜 주렴. 그다음엔 수상한 증표를 들고 강 위로 올라가 보자꾸나.'", en:"Grandma Otter: 'Calm the red-eyed Silver Bighead Carp stirring up the reservoir. Then take that suspicious token and head up the river!'", ja:"カワウソおばあちゃん「貯水池を荒らす赤い目の銀の大頭魚を鎮めておくれ。そうしたらその怪しい証を持って川上へ登っておいで。」"} },
+    { id:"q_s4_3", deliver:true, spot:"s4", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"토끼", en:"Rabbit", ja:"ウサギ"},
+      title:{ko:"[보스] 폭군 대왕배스 포획", en:"[Boss] Catch Tyrant Giant Bass", ja:"[ボス] 暴君オオクチバス捕獲"},
+      desc:{ko:"저수지의 붉은 눈 보스 '폭군 대왕배스'를 낚아 보고하자. (완료 시 5번 굽이 얼음강 하류 해금)", en:"Catch the red-eyed boss 'Tyrant Giant Bass' at Reservoir and report back. (Unlocks Area 5)", ja:"貯水池の赤い目ボス『暴君オオクチバス』を釣って報告しよう。（完了で5番・曲がり氷川下流解放）"},
+      goal:{type:"catch_boss", spot:"s4", speciesId:"boss_s4_tyrant_bass", target:1}, rewardGold:1450, rewardExp:540,
+      dialogue:{ko:"토끼: '저수지 한가운데서 모든 물고기를 쫓아내는 폭군 대왕배스가 나타났어! 녀석을 잡아 오면 강 하류로 가는 길을 열어 줄게!'", en:"Rabbit: 'A Tyrant Giant Bass has appeared in the Reservoir, driving every other fish away! Land it and I will open the path to the lower river!'", ja:"ウサギ「貯水池の真ん中に他の魚を追い払う暴君オオクチバスが現れたの！そいつを釣ってきたら川下流への道を開くよ！」"} },
 
     // ===== 5. 굽이 얼음강 (강을 따라 올라감) =====
     { id:"q_s5_1", spot:"s5", step:1, npc:{ko:"토끼 낚시꾼", en:"Rabbit Angler", ja:"ウサギの釣り人"},
@@ -85,11 +85,11 @@ window.ICE_QUESTS_DB = {
       desc:{ko:"굽이 얼음강에서 물고기 7마리를 누적 포획하자.", en:"Catch 7 fish total at Winding Ice River.", ja:"蛇行する氷の川で累計7匹釣り上げよう。"},
       goal:{type:"catch_spot", spot:"s5", target:7}, rewardGold:1600, rewardExp:620,
       dialogue:{ko:"토끼 낚시꾼: '확실히 위쪽 계곡에서 내려오는 물줄기가 심상치 않아. 조금 더 낚아 보며 보스를 유인해 봐!'", en:"Rabbit Angler: 'The current coming down from the valley above definitely feels strange. Keep fishing to draw out the boss!'", ja:"ウサギの釣り人「確かに上の渓谷から流れてくる水が尋常じゃないよ。もう少し釣ってボスをおびき出してみよう！」"} },
-    { id:"q_s5_3", deliver:true, spot:"s5", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"토끼 낚시꾼", en:"Rabbit Angler", ja:"ウサギの釣り人"},
-      title:{ko:"[보스] 흑비늘 왕산천어 포획", en:"[Boss] Catch Blackscale King Masu", ja:"[ボス] 黒鱗の王ヤマメ捕獲"},
-      desc:{ko:"굽이 얼음강의 붉은 눈 보스 '흑비늘 왕산천어'를 낚아 보고하자. (완료 시 6번 바위 계곡 해금)", en:"Catch the red-eyed boss 'Blackscale King Masu' at Winding Ice River and report back. (Unlocks Area 6)", ja:"蛇行する氷の川の赤い目ボス『黒鱗の王ヤマメ』を釣って報告しよう。（完了で6番・岩の渓谷解放）"},
-      goal:{type:"catch_boss", spot:"s5", speciesId:"boss_s5_black_salmon", target:1}, rewardGold:2100, rewardExp:780,
-      dialogue:{ko:"토끼 낚시꾼: '흑비늘 왕산천어가 강물 한가운데를 막고 있어! 그 녀석을 잡아 오면 바위 계곡으로 거슬러 올라갈 수 있을 거야.'", en:"Rabbit Angler: 'The red-eyed Blackscale King Masu rules this river bend! Catch it and report back to push into Rocky Valley.'", ja:"ウサギの釣り人「黒鱗の王ヤマメが川を塞いでいるよ！そいつを釣って報告すれば、岩の渓谷へ遡れるはずだ。」"} },
+    { id:"q_s5_3", deliver:true, spot:"s5", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"수달", en:"Otter", ja:"カワウソ"},
+      title:{ko:"[보스] 백사 가물치 포획", en:"[Boss] Catch Albino White Snakehead", ja:"[ボス] 白蛇ライギョ捕獲"},
+      desc:{ko:"굽이 얼음강 하류의 붉은 눈 보스 '백사 가물치'를 낚아 보고하자. (완료 시 6번 바위 계곡 해금)", en:"Catch the red-eyed boss 'Albino White Snakehead' at Winding Ice River and report back. (Unlocks Area 6)", ja:"曲がり氷川下流の赤い目ボス『白蛇ライギョ』を釣って報告しよう。（完了で6番・岩の渓谷解放）"},
+      goal:{type:"catch_boss", spot:"s5", speciesId:"boss_s5_white_snakehead", target:1}, rewardGold:2100, rewardExp:780,
+      dialogue:{ko:"수달: '강 하류 깊은 소에 눈처럼 하얀 거대 백사 가물치가 버티고 있어! 그 보스를 낚아 올리면 바위 계곡으로 올라갈 수 있을 거야.'", en:"Otter: 'A snow-white giant Albino White Snakehead is holding the deep bend of the lower river! Land that boss and you can climb into Rocky Valley.'", ja:"カワウソ「川下流の深みに雪のように白い巨大白蛇ライギョが居座ってるんだ！そいつを釣り上げれば岩の渓谷へ進めるよ。」"} },
 
     // ===== 6. 바위 계곡 (계곡을 거슬러 감) =====
     { id:"q_s6_1", spot:"s6", step:1, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},

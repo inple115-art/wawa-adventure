@@ -215,7 +215,7 @@ window.ICE_ENGINE = (function () {
     if (!s.stats) s.stats = {};
     if (typeof s.stats.smeltCaught !== 'number') {
       const d1 = s.dex && s.dex.smelt ? (s.dex.smelt.count || 0) : 0;
-      const d2 = s.dex && s.dex.h_white_smelt ? (s.dex.h_white_smelt.count || 0) : 0;
+      const d2 = (s.dex && s.dex.frost_smelt ? (s.dex.frost_smelt.count || 0) : 0) + (s.dex && s.dex.h_white_smelt ? (s.dex.h_white_smelt.count || 0) : 0);
       s.stats.smeltCaught = d1 + d2;
     }
     // 곰아저씨 동선: 빙어 3마리를 이미 잡은 기존 세이브는 곰이 오두막으로 간 상태로 본다
@@ -1227,7 +1227,8 @@ window.ICE_ENGINE = (function () {
       distance: 58,       // 0에 도달하면 포획, 100이면 도주
       tension: 24,        // 100이면 줄 끊김
       reeling: false,
-      state: 'fierce',    // 'fierce' | 'angry' | 'dart_l' | 'dart_r' | 'groggy'
+      state: 'fierce',    // 'fierce' | 'angry' | 'dart_l' | 'dart_r' | 'groggy' | 'exhausted'
+      exhaustedCooldown: 0,
       stateTimer: 1.6,
       counterWindow: 0,
       counterTimer: 0,
@@ -1348,7 +1349,7 @@ window.ICE_ENGINE = (function () {
     }
 
     st.stats.totalCatches = (st.stats.totalCatches || 0) + 1;
-    if (fish.id === 'smelt' || fish.id === 'h_white_smelt') {
+    if (fish.id === 'smelt' || fish.id === 'frost_smelt') {
       st.stats.smeltCaught = (st.stats.smeltCaught || 0) + 1;
     }
     st.stats.spotCatches = st.stats.spotCatches || {};
@@ -1417,6 +1418,7 @@ window.ICE_ENGINE = (function () {
     } else if (skillId === 'sk_wind' && fight) {
       fight.distance = Math.max(0.5, fight.distance - skVal('sk_wind', 'pull', 14));
       fight.state = 'groggy';
+      fight.exhaustedCooldown = B().FIGHT.EXHAUSTED_COOLDOWN;
       fight.stateTimer = skVal('sk_wind', 'grog', 0.8) + skVal('sk_counter', 'gdur', 0);
       fight.grogPhys = null;
       fight.feedbackText = 'POWER!';
@@ -1732,6 +1734,7 @@ window.ICE_ENGINE = (function () {
       const rodEase = 1 / Math.sqrt(Math.max(0.5, rodNow.power));
 
       fight.stateTimer -= dt;
+      fight.exhaustedCooldown = Math.max(0, (fight.exhaustedCooldown || 0) - dt);
       if (isPullAway()) {
         // 빼기 찬스 바가 끝(RED_END)을 지나면 입력 없이 찬스를 넘기고 힘싸움으로 돌아간다.
         fight.pullElapsed = (fight.pullElapsed || 0) + dt;
@@ -1744,9 +1747,18 @@ window.ICE_ENGINE = (function () {
         fight.distance += slip * dt;
         if (fight.tensionFreeze <= 0) fight.tension += B().FIGHT.PULL_TENSION_PER_SEC * fight.diffScale * rodEase * dt / Math.sqrt(lineRes);
       } else if (fight.stateTimer <= 0) {
-        // 다음 행동 패턴 선택 (화난 버티기 / 좌·우 빼기 / 기세등등)
+        // 다음 행동 패턴 선택 (화난 버티기 / 좌·우 빼기 / 기세등등 / 버티기 직후 힘 빠짐)
+        const FB = B().FIGHT;
+        const endedAngry = fight.state === 'angry';
+        if (fight.state === 'exhausted' || fight.state === 'groggy') {
+          fight.exhaustedCooldown = FB.EXHAUSTED_COOLDOWN;
+        }
         const r = Math.random();
-        if (r < 0.34) {
+        if (endedAngry && fight.exhaustedCooldown <= 0 && Math.random() < FB.EXHAUSTED_CHANCE) {
+          fight.state = 'exhausted';
+          fight.stateTimer = FB.EXHAUSTED_SEC;
+          fight.grogPhys = null;
+        } else if (r < 0.34) {
           fight.state = 'angry';
           fight.stateTimer = 1.5 + Math.random() * 0.9;
         } else if (r < 0.76) {
@@ -1771,18 +1783,19 @@ window.ICE_ENGINE = (function () {
           const up = (B().FIGHT.BASE_TENSION_UP * B().FIGHT.ANGRY_TENSION_MULT * fight.diffScale * angPen * rodEase) / lineRes;
           if (fight.tensionFreeze <= 0) fight.tension += up * dt;
         } else {
-          const grogMult = fight.state === 'groggy' ? (B().FIGHT.GROGGY_PULL_MULT + skVal('sk_reel', 'grog', 0)) : 1.0;
+          const grogMult = fight.state === 'groggy' ? (B().FIGHT.GROGGY_PULL_MULT + skVal('sk_reel', 'grog', 0))
+            : fight.state === 'exhausted' ? B().FIGHT.EXHAUSTED_PULL_MULT : 1.0;
           const gradeMult = fight.gradePullMult || 1.0;
           fight.distance -= (B().FIGHT.BASE_PULL_SPEED * rodPow * grogMult * gradeMult / Math.max(0.7, fight.diffScale * 0.85)) * dt;
           if (fight.tensionFreeze <= 0) {
-            const tenUp = (B().FIGHT.BASE_TENSION_UP * fight.diffScale * (fight.state === 'groggy' ? 0.35 : 1.0) * rodEase) / lineRes;
+            const tenUp = (B().FIGHT.BASE_TENSION_UP * fight.diffScale * (fight.state === 'groggy' ? 0.35 : fight.state === 'exhausted' ? B().FIGHT.EXHAUSTED_TENSION_MULT : 1.0) * rodEase) / lineRes;
             fight.tension += tenUp * dt;
           }
         }
       } else {
         // 릴 놓으면 텐션 하락, 물고기는 조금씩 도망
         fight.tension = Math.max(0, fight.tension - B().FIGHT.BASE_TENSION_DOWN * Math.sqrt(lineRes) * dt);
-        const flee = fight.state === 'groggy' ? 1.5 : (5.5 * fight.diffScale);
+        const flee = (fight.state === 'groggy' || fight.state === 'exhausted') ? 1.5 : (5.5 * fight.diffScale);
         fight.distance += flee * dt;
       }
 
@@ -1978,7 +1991,7 @@ window.ICE_ENGINE = (function () {
         setBar('fTenBar', fight.tension);
         const stTxt = document.getElementById('fightExprText');
         if (stTxt) {
-          const map = { fierce:'exprFierce', angry:'exprAngry', dart_l:'exprDartL', dart_r:'exprDartR', groggy:'exprGroggy' };
+          const map = { fierce:'exprFierce', angry:'exprAngry', dart_l:'exprDartL', dart_r:'exprDartR', groggy:'exprGroggy', exhausted:'exprExhausted' };
           stTxt.textContent = I().t(map[fight.state] || 'exprFierce');
         }
       }
@@ -4163,6 +4176,7 @@ window.ICE_ENGINE = (function () {
       return {
         img,
         artLeft,
+        isHidden: !!(f && f.type === 'hidden'),
         x: 30 + Math.random() * Math.max(20, LW - 60),
         y: 26 + Math.random() * Math.max(20, LH - 52),
         vx: Math.cos(ang) * spd,
@@ -4269,6 +4283,26 @@ window.ICE_ENGINE = (function () {
             ctx.drawImage(o.img, bodySrc, 0, tailSrc, sh, iw / 2 - tailDst, -ih / 2 + wag, tailDst + 0.4, ih);
           }
           ctx.restore();
+          if (o.isHidden) {
+            ctx.save();
+            const tt = now * 0.001;
+            for (let si = 0; si < 3; si++) {
+              const ph = (tt * 0.8 + o.phase + si * 0.37) % 1;
+              const tw = Math.sin(ph * Math.PI);
+              if (tw <= 0.1) continue;
+              const sa = si * 2.1 + o.phase;
+              const sx = Math.round(o.x + Math.cos(sa) * iw * 0.42);
+              const sy = Math.round(o.y + Math.sin(sa) * ih * 0.38);
+              const sr = Math.max(1.5, 2.8 * tw);
+              ctx.globalAlpha = 0.25 + 0.65 * tw;
+              ctx.fillStyle = '#fff8c8';
+              ctx.fillRect(sx - 0.8, sy - sr, 1.6, sr * 2);
+              ctx.fillRect(sx - sr, sy - 0.8, sr * 2, 1.6);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(sx - 0.8, sy - 0.8, 1.6, 1.6);
+            }
+            ctx.restore();
+          }
         }
       });
       ctx.restore();
@@ -4622,6 +4656,7 @@ window.ICE_ENGINE = (function () {
   function catchHangSize(fish) {
     const sil = fish && fish.sil;
     if (sil === 'small' || sil === 'mid' || sil === 'large') return sil;
+    if (sil === 'medium') return 'mid';
     const cm = (fish && fish.avgCm) || 30;
     if (cm < 25) return 'small';
     if (cm >= 100) return 'large';
@@ -4630,7 +4665,7 @@ window.ICE_ENGINE = (function () {
   function catchHangHtml(fish, fallbackUrl) {
     const key = (fish && (fish.spriteKey || fish.id)) || 'smelt';
     const size = catchHangSize(fish);
-    const src = `assets/fish_hang/${key}.png?v=0.4.4`;
+    const src = `assets/fish_hang/${key}.png?v=2.4.0`;
     return `<div class="catch-hang hang-${size}" data-size="${size}">
           <div class="catch-swing">
             <span class="catch-line" aria-hidden="true"></span>
@@ -5653,7 +5688,7 @@ window.ICE_ENGINE = (function () {
         updateActionBar();
       }
     },
-    debugStartFight: () => { const f = (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; startFight(f); },
+    debugStartFight: (fishId) => { const f = (fishId && F().BY_ID[fishId]) || (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; if (screen !== 'underwater') { screen = 'underwater'; uw.hookY = 340; } startFight(f); },
     v2test: {
       state: () => st,
       setRod: (id) => {
@@ -5670,11 +5705,11 @@ window.ICE_ENGINE = (function () {
         ST().save(st, true); updateHud();
         return true;
       },
-      playLanding: (grade) => {
+      playLanding: (grade, fishId) => {
         if (!st) return false;
         if (modalOpen) closeModal();
         const list = F().LIST || [];
-        let fish = grade === 'boss' ? list.find(f => f.type === 'boss') : grade === 'big' ? (list.find(f => f.type === 'hidden') || list.find(f => f.sil === 'large')) : list.find(f => f.type === 'normal');
+        let fish = (fishId && F().BY_ID[fishId]) || (grade === 'boss' ? list.find(f => f.type === 'boss') : grade === 'big' ? (list.find(f => f.type === 'hidden') || list.find(f => f.sil === 'large')) : list.find(f => f.type === 'normal'));
         fish = fish || list[0];
         const g = grade === 'boss' ? 'boss' : grade === 'big' ? 'big' : 'normal';
         const dur = window.ICE_V07 ? window.ICE_V07.duration(g) : 2.4;

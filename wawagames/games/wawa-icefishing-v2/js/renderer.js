@@ -2239,9 +2239,48 @@ window.ICE_RENDERER = (function () {
       fight.dartSide += (wantSide - fight.dartSide) * Math.min(1, sideStep * 3.6);
       dartSide = fight.dartSide;
     }
-    const hookX = 180 + twitchX + chompX
-      + (fight ? Math.sin(animTime * 14) * 6 : 0)
-      + dartSide;
+    // 끌려오는 동안 바늘이 좌우로 천천히 흔들린다. 시각 효과만 바꾸며 게임 수치는 그대로다.
+    let reelBlend = 0;
+    if (fight) {
+      const visualDt = Math.min(0.05, Math.max(0, dt || 0));
+      const reelingNow = !!fight.reeling && !pulling;
+      if (typeof fight.reelVisualBlend !== 'number') {
+        fight.reelVisualBlend = 0;
+        fight.reelVisualTime = 0;
+      }
+      fight.reelVisualBlend += ((reelingNow ? 1 : 0) - fight.reelVisualBlend) * (1 - Math.exp(-visualDt * 5));
+      if (reelingNow) fight.reelVisualTime += visualDt;
+      reelBlend = fight.reelVisualBlend;
+    }
+    let swimZig = 0;
+    if (fight) {
+      advanceFightPhase(fight.state);
+      const visualDt = Math.min(0.05, Math.max(0, dt || 0));
+      const limpNow = !pulling && (fight.state === 'exhausted' || (!!fight.reeling && fight.state === 'groggy'));
+      if (typeof fight.limpT !== 'number') fight.limpT = 0;
+      fight.limpT = Math.max(0, Math.min(1, fight.limpT + (limpNow ? 1 : -1) * visualDt / 0.4));
+      const lt = fight.limpT;
+      fight.limpBlend = lt * lt * (3 - 2 * lt);
+      const limp = fight.limpBlend;
+
+      const energyTarget = fight.state === 'exhausted' ? 0.5
+        : fight.state === 'groggy' ? 0.5 + (0.08 - 0.5) * limp : 1;
+      if (typeof fight.swimEnergy !== 'number') fight.swimEnergy = energyTarget;
+      fight.swimEnergy += (energyTarget - fight.swimEnergy) * (1 - Math.exp(-visualDt * 9));
+
+      const moving = fight.reeling || pulling;
+      const targetAmp = (moving ? 5.5 : 3.5);
+      if (typeof fight.swimZigAmp !== 'number') fight.swimZigAmp = targetAmp;
+      fight.swimZigAmp += (targetAmp - fight.swimZigAmp) * (1 - Math.exp(-visualDt * 6));
+      // 꼬리 박자와 같은 짧은 좌우 지그재그. 꺾이는 끝만 둥글게 이어 준다.
+      const energy = Math.min(1, fight.swimEnergy);
+      swimZig = Math.asin(0.85 * Math.sin(fightPhase)) / Math.asin(0.85)
+        * fight.swimZigAmp * energy * (1 - limp);
+    }
+    const limpBlend = fight ? (fight.limpBlend || 0) : 0;
+    const reelSway = fight ? Math.sin(fight.reelVisualTime * 2.25) * 22 * (1 - limpBlend) : 0;
+    const baseHookX = 180 + twitchX + chompX + reelSway * reelBlend + dartSide;
+    const hookX = baseHookX + swimZig;
     const maxUwY = useNewUw ? 423 : (BASE_H + botPad - 28);
     const hookY = fight
       ? Math.round(splitY + 20 + (fight.distance / 100) * (useNewUw ? 225 : 280))
@@ -2360,11 +2399,21 @@ window.ICE_RENDERER = (function () {
       const pullDir = fight.state === 'dart_l' ? -1 : fight.state === 'dart_r' ? 1 : 0;
       const thrash = pulling ? Math.sin(animTime * 18) : (fight.state === 'angry' ? Math.sin(animTime * 28) * 0.6 : 0);
       // 걸린 입을 줄 끝(바늘)에 고정. 몸은 관성으로 흔들리며 따라오고, 째기 때 좌표가 튀지 않는다.
-      const tow = stepHookedFish(fight, dt, hookX, hookY, pullDir, fish);
+      const tow = stepHookedFish(fight, dt, baseHookX, hookY, pullDir, fish);
+      // 기존 자세는 유지하고, 꼬리 박자에 맞춰 입을 축으로 몸 전체를 작게 까딱인다.
+      const swimState = fight.state;
+      const desiredRock = (swimState === 'angry' ? 6.5 : 5.5) * Math.min(1, fight.swimEnergy) * (1 - (fight.limpBlend || 0));
+      if (typeof fight.rockDeg !== 'number') fight.rockDeg = desiredRock;
+      fight.rockDeg += (desiredRock - fight.rockDeg) * (1 - Math.exp(-Math.min(0.05, Math.max(0, dt || 0)) * 12));
+      const rock = -Math.sin(fightPhase) * fight.rockDeg * Math.PI / 180 * tow.face;
+      const rx = tow.cx - baseHookX, ry = tow.cy - hookY;
+      tow.cx = hookX + Math.cos(rock) * rx - Math.sin(rock) * ry;
+      tow.cy = hookY + Math.sin(rock) * rx + Math.cos(rock) * ry;
+      tow.ang = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tow.ang + rock));
       let fx = tow.cx;
       let fy = tow.cy;
       const spr = window.ICE_ASSETS.getFishCanvas(fish);
-      const sz = fish.sil === 'large' ? 76 : fish.sil === 'small' ? 48 : 62;
+      const sz = fightFishSpriteSize(fish, spr);
 
       // 상태별 시각 오라/스피드선
       if (fight.state === 'angry') {
@@ -2400,19 +2449,24 @@ window.ICE_RENDERER = (function () {
         ctx.restore();
       }
 
+      if (fish.type === 'hidden') {
+        drawRareSparkles(ctx, fx, fy, sz * 0.48, sz * 0.34, animTime);
+      }
+
       const mouthOff = fishMouthOffset(spr, sz);
       ctx.save();
       ctx.translate(hookX, hookY);
       ctx.rotate(tow.ang);
       ctx.scale(tow.face, 1);
-      ctx.translate(-mouthOff, 0);
+      ctx.translate(-mouthOff, -fishMouthOffsetY(spr, sz));
       const swimSpr = isBossFish ? getBossRedOutlinedFish(spr) : spr;
-      drawSwimFish(swimSpr, sz, fight.state);
+      currentLimp = fight.limpBlend || 0;
+      drawSwimFish(swimSpr, sz, fight.state, fight.swimEnergy);
       ctx.restore();
 
       // 바늘 표시: 줄 끝과 입이 만나는 점
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(Math.round(hookX - 2), Math.round(hookY - 2), 4, 4);
+      ctx.fillRect(hookX - 2, hookY - 2, 4, 4);
 
       // 그로기: 아주 작은 별이 옆으로 튕기고, 머리 위에 스프링 스턴
       if (fight.state === 'groggy') {
@@ -2755,89 +2809,363 @@ window.ICE_RENDERER = (function () {
     }
   }
 
-  // 파이팅 중 헤엄 모션: 스프라이트를 쪼개 물결치게 하지 않고 통째로 그린다 (몸통이 미역처럼 휘지 않게).
-  // 헤엄 느낌은 꼬리 쪽(뒤 28%)만 세로 1px 안에서 살짝 흔들어 준다. 가로는 정수 픽셀로 잘라 도트가 찢어지지 않게 한다.
-  function drawSwimFish(spr, sz, state) {
+  // 파이팅 중에는 몸통을 고정하고 뒤쪽 약 30%(꼬리)만 끝으로 갈수록 살짝 움직인다.
+  const fightFishCache = new WeakMap();
+  // v0.7 어종별 실제 몸길이·입 위치 자동 측정 캐시 (투명 여백 제외)
+  const fishMetricsCache = new Map();
+  function fishMetrics(spr) {
+    if (!spr || !spr.width) return { bodyFrac: 0.82, thickFrac: 0.42, mouthXFrac: 0.90, mouthYFrac: 0.52 };
+    const key = spr.src || spr;
+    let m = fishMetricsCache.get(key);
+    if (m) return m;
+    m = { bodyFrac: 0.82, thickFrac: 0.42, mouthXFrac: 0.90, mouthYFrac: 0.52 };
+    try {
+      const w = spr.naturalWidth || spr.width;
+      const h = spr.naturalHeight || spr.height;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(spr, 0, 0, w, h);
+      const data = g.getImageData(0, 0, w, h).data;
+      let left = w, right = -1, top = h, bot = -1;
+      for (let y = 0; y < h; y++) {
+        const row = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (data[row + x * 4 + 3] > 20) {
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bot) bot = y;
+          }
+        }
+      }
+      if (right >= left && bot >= top) {
+        const bodyW = right - left + 1;
+        const bodyH = bot - top + 1;
+        m.bodyFrac = Math.max(0.25, bodyW / w);
+        m.thickFrac = Math.max(0.15, bodyH / h);
+        // 가는 수염(메기 등)을 건너뛰고 실제 입 위치의 오른쪽 끝 열을 찾는다.
+        const minPx = Math.max(4, Math.floor(bodyH * 0.14));
+        let mx = right, my = (top + bot) * 0.5;
+        for (let x = right; x >= left; x--) {
+          const ys = [];
+          for (let y = top; y <= bot; y++) {
+            if (data[(y * w + x) * 4 + 3] > 20) ys.push(y);
+          }
+          if (ys.length >= minPx) {
+            mx = x;
+            my = ys[Math.floor(ys.length * 0.5)];
+            break;
+          }
+        }
+        m.mouthXFrac = (mx + 0.5) / w;
+        m.mouthYFrac = (my + 0.5) / h;
+      }
+    } catch (e) {}
+    fishMetricsCache.set(key, m);
+    return m;
+  }
+
+  function fishSilTier(fish) {
+    const s = fish && fish.sil;
+    if (s === 'xlarge') return 'xlarge';
+    if (s === 'large') return 'large';
+    if (s === 'small') return 'small';
+    return 'mid';
+  }
+
+  // 물속 파이팅 크기: 소형 몸길이(투명 여백 제외) 기준 중형 1.2배, 대형 1.4배
+  const FIGHT_SMALL_BODY = 42;
+  function fightFishSpriteSize(fish, spr) {
+    const tier = fishSilTier(fish);
+    const mult = (tier === 'large' || tier === 'xlarge') ? 1.4 : tier === 'small' ? 1.0 : 1.2;
+    const m = fishMetrics(spr);
+    return Math.round((FIGHT_SMALL_BODY * mult) / m.bodyFrac);
+  }
+
+  // 희귀 어종 은은한 4각 픽셀 반짝임
+  function drawRareSparkles(c, cx, cy, rx, ry, t) {
+    c.save();
+    for (let i = 0; i < 3; i++) {
+      const ph = (t * 0.85 + i * 0.37) % 1;
+      const tw = Math.sin(ph * Math.PI);
+      if (tw <= 0.08) continue;
+      const ang = i * 2.15 + Math.floor(t * 0.85 + i * 0.37) * 0.9;
+      const sx = Math.round(cx + Math.cos(ang) * rx * (0.72 + (i % 2) * 0.28));
+      const sy = Math.round(cy + Math.sin(ang) * ry * (0.72 + ((i + 1) % 2) * 0.28));
+      const r = Math.max(2, Math.round(3.5 * tw));
+      c.globalAlpha = 0.25 + 0.65 * tw;
+      c.fillStyle = '#fff8c8';
+      c.fillRect(sx - 1, sy - r, 2, r * 2 + 1);
+      c.fillRect(sx - r, sy - 1, r * 2 + 1, 2);
+      c.fillStyle = '#ffffff';
+      c.fillRect(sx - 1, sy - 1, 2, 2);
+    }
+    c.restore();
+  }
+
+  let fightTailOut = null;
+  let fightPhase = 0;
+  let fightPhaseTime = 0;
+
+  function getCachedFightFish(spr, sz) {
+    const tr = ctx.getTransform();
+    const scale = Math.hypot(tr.a, tr.b) || canvas.width / W || 2;
+    // 방향 전환 중 좌우로 눌리는 동안에도 원래 표시 크기의 캐시를 사용한다.
+    const px = Math.max(1, Math.round(sz * Math.max(1, canvas.width / W)));
+    let entry = fightFishCache.get(spr);
+    if (entry && entry.px === px) return entry;
+
+    const c = document.createElement('canvas');
+    c.width = px;
+    c.height = px;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+
+    // 한 번에 크게 줄이면 자글거릴 수 있어 단계적으로 고품질 축소한다.
+    let src = spr, sw = spr.naturalWidth || spr.width, sh = spr.naturalHeight || spr.height;
+    while (sw > px * 2 && sh > px * 2) {
+      const mid = document.createElement('canvas');
+      mid.width = Math.ceil(sw / 2);
+      mid.height = Math.ceil(sh / 2);
+      const mg = mid.getContext('2d');
+      mg.imageSmoothingEnabled = true;
+      mg.imageSmoothingQuality = 'high';
+      mg.drawImage(src, 0, 0, sw, sh, 0, 0, mid.width, mid.height);
+      src = mid; sw = mid.width; sh = mid.height;
+    }
+    g.drawImage(src, 0, 0, sw, sh, 0, 0, px, px);
+    const data = g.getImageData(0, 0, px, px);
+    let left = 0, right = px - 1;
+    const hasColumn = x => {
+      for (let y = 0; y < px; y++) if (data.data[(y * px + x) * 4 + 3] > 8) return true;
+      return false;
+    };
+    while (left < px - 1 && !hasColumn(left)) left++;
+    while (right > left && !hasColumn(right)) right--;
+    entry = { px, canvas: c, data, left, right, tailRoot: left + (right + 1 - left) * 0.30 };
+    fightFishCache.set(spr, entry);
+    return entry;
+  }
+
+  function advanceFightPhase(state) {
+    if (fightPhaseTime === animTime) return;
+    const speed = state === 'angry' ? 16 : (state === 'dart_l' || state === 'dart_r') ? 13 : (state === 'groggy' || state === 'exhausted') ? 4 : 8;
+    const elapsed = Math.max(0, Math.min(0.05, animTime - fightPhaseTime));
+    fightPhaseTime = animTime;
+    fightPhase += elapsed * speed;
+  }
+
+  let currentLimp = 0;
+  function drawSwimFish(spr, sz, state, energy) {
     if (!spr || !spr.width) return;
-    const speed = state === 'angry' ? 16 : (state === 'dart_l' || state === 'dart_r') ? 13 : state === 'groggy' ? 4 : 8;
-    const tailAmp = state === 'groggy' ? 0.5 : 1;
-    const tailSrc = Math.max(1, Math.round(spr.width * 0.28));
-    const tailDst = sz * (tailSrc / spr.width);
-    const bodySrc = spr.width - tailSrc;
-    const wag = Math.round(Math.sin(animTime * speed) * tailAmp);
-    ctx.drawImage(spr, tailSrc, 0, bodySrc, spr.height, -sz / 2 + tailDst, -sz / 2, sz - tailDst, sz);
-    ctx.drawImage(spr, 0, 0, tailSrc, spr.height, -sz / 2, -sz / 2 + wag, tailDst + 0.5, sz);
+    advanceFightPhase(state);
+    const speed = state === 'angry' ? 16 : (state === 'dart_l' || state === 'dart_r') ? 13 : (state === 'groggy' || state === 'exhausted') ? 4 : 8;
+    const tailAmp = typeof energy === 'number' ? energy : (state === 'groggy' ? 0.5 : 1);
+    const entry = getCachedFightFish(spr, sz);
+    const px = entry.px;
+    const pad = Math.max(2, Math.ceil(sz ? px / sz * 2 : 2));
+    if (!fightTailOut) fightTailOut = document.createElement('canvas');
+    const out = fightTailOut;
+    if (out.width !== px || out.height !== px + pad * 2) {
+      out.width = px;
+      out.height = px + pad * 2;
+    }
+    const og = out.getContext('2d', { willReadFrequently: true });
+    const dst = og.createImageData(px, out.height);
+    const d = dst.data, src = entry.data.data;
+    const oh = out.height;
+    const wave = Math.sin(fightPhase);
+    const ampPx = tailAmp * px / sz;
+
+    // 머리는 고정하고, 꼬리를 찰 때마다 뒤쪽 몸통만 화면 안팎으로 휘는 듯 길이를 줄인다.
+    // 세로 방향의 S자 물결은 추가하지 않는다.
+    const visibleLen = Math.max(1, entry.right + 1 - entry.left);
+    const anchor = entry.left + visibleLen * 0.72;
+    const rearLen = Math.max(1, anchor - entry.left);
+    const beat = wave * wave;
+    const compress = 0.28 * beat * tailAmp * (1 - currentLimp);
+    const forwardX = x => {
+      if (x >= anchor) return x;
+      const v = (anchor - x) / rearLen;
+      const integral = v < 1 ? v * v * v - 0.5 * v * v * v * v : 0.5 + (v - 1);
+      return x + compress * rearLen * integral;
+    };
+
+    for (let x = 0; x < px; x++) {
+      const destX = x + 0.5;
+      let sourceX = destX;
+      if (compress > 0 && destX < anchor) {
+        let lo = 0, hi = anchor;
+        // 왼쪽 투명 여백 밖의 원본은 필요 없다.
+        if (forwardX(0) <= destX) {
+          for (let n = 0; n < 12; n++) {
+            const mid = (lo + hi) * 0.5;
+            if (forwardX(mid) < destX) lo = mid; else hi = mid;
+          }
+          sourceX = (lo + hi) * 0.5;
+        } else {
+          sourceX = -1;
+        }
+      }
+      if (sourceX < 0) continue;
+      const sx0 = sourceX - 0.5;
+      const xi = Math.floor(sx0);
+      const xf = sx0 - xi;
+      const u = Math.max(0, Math.min(1, (entry.tailRoot - sourceX) / Math.max(1, entry.tailRoot - entry.left)));
+      const off = wave * ampPx * u * u * (3 - 2 * u);
+      const rear = Math.max(0, Math.min(1, (anchor - sourceX) / rearLen));
+      const rearWeight = rear * rear * (3 - 2 * rear);
+      const shade = 1 + rearWeight * (0.14 * wave - 0.07 * beat) * tailAmp * (1 - currentLimp);
+
+      for (let y = 0; y < px + pad * 2; y++) {
+        const sy0 = y - pad - off;
+        if (sy0 <= -1 || sy0 >= px) continue;
+        const yi = Math.floor(sy0);
+        const yf = sy0 - yi;
+        let rr = 0, gg = 0, bb = 0, aa = 0;
+        for (let j = 0; j < 2; j++) {
+          const yy = yi + j;
+          if (yy < 0 || yy >= px) continue;
+          const wy = j === 0 ? 1 - yf : yf;
+          for (let k = 0; k < 2; k++) {
+            const xx = xi + k;
+            if (xx < 0 || xx >= px) continue;
+            const w = wy * (k === 0 ? 1 - xf : xf);
+            if (w <= 0) continue;
+            const si = (yy * px + xx) * 4;
+            const al = src[si + 3] * w;
+            aa += al;
+            rr += src[si] * al;
+            gg += src[si + 1] * al;
+            bb += src[si + 2] * al;
+          }
+        }
+        if (aa > 0) {
+          const di = (y * px + x) * 4;
+          d[di] = rr / aa * shade;
+          d[di + 1] = gg / aa * shade;
+          d[di + 2] = bb / aa * shade;
+          d[di + 3] = aa;
+        }
+      }
+    }
+    og.putImageData(dst, 0, 0);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const unit = sz / px;
+    ctx.drawImage(out, -sz / 2, -sz / 2 - pad * unit, sz, oh * unit);
+    ctx.restore();
   }
 
   // 줄 끝(바늘)에 입이 걸린 물고기. 바늘을 따라 올라오고, 방향과 흔들림은 스프링으로 이어진다.
 
   // 스프라이트는 오른쪽이 머리. 투명 여백을 뺀 오른쪽 끝(입)을 줄 끝 바늘에 맞춘다.
-  const mouthFracCache = new Map();
   function fishMouthOffset(spr, sz) {
-    if (!spr || !spr.width) return sz * 0.42;
-    const key = spr.src || spr;
-    let frac = mouthFracCache.get(key);
-    if (frac == null) {
-      frac = 0.92;
-      try {
-        const c = document.createElement('canvas');
-        c.width = spr.width; c.height = spr.height;
-        const g = c.getContext('2d');
-        g.drawImage(spr, 0, 0);
-        const data = g.getImageData(0, 0, c.width, c.height).data;
-        let right = -1;
-        for (let x = c.width - 1; x >= 0 && right < 0; x--) {
-          for (let y = 0; y < c.height; y++) {
-            if (data[(y * c.width + x) * 4 + 3] > 20) { right = x; break; }
-          }
-        }
-        if (right >= 0) frac = (right + 1) / c.width;
-      } catch (e) { frac = 0.92; }
-      mouthFracCache.set(key, frac);
-    }
-    return (frac - 0.5) * sz;
+    if (!spr || !spr.width) return sz * 0.40;
+    return (fishMetrics(spr).mouthXFrac - 0.5) * sz;
+  }
+
+  function fishMouthOffsetY(spr, sz) {
+    if (!spr || !spr.width) return 0;
+    return (fishMetrics(spr).mouthYFrac - 0.5) * sz;
   }
 
   function stepHookedFish(fight, dt, hookX, hookY, pullDir, fish) {
-    const sz = fish.sil === 'large' ? 76 : fish.sil === 'small' ? 48 : 62;
     const sprNow = window.ICE_ASSETS && window.ICE_ASSETS.getFishCanvas ? window.ICE_ASSETS.getFishCanvas(fish) : null;
+    const sz = fightFishSpriteSize(fish, sprNow);
     const mouth = fishMouthOffset(sprNow, sz);
     let p = fight.tow;
-    if (!p) p = fight.tow = { face: 1, ang: 0.12, vel: 0, prevHookY: hookY, prevHookX: hookX };
+    if (!p) p = fight.tow = {
+      face: 1, ang: 0.12, vel: 0, prevHookY: hookY, prevHookX: hookX,
+      turnFrom: 1, turnTo: 1, turnT: 1
+    };
     const step = Math.min(0.05, Math.max(0.001, dt || 0.016));
-    const wantFace = fight.state === 'dart_l' ? -1 : 1;
-    p.face += (wantFace - p.face) * Math.min(1, step * 8);
-    // 방향이 바뀔 때 0을 지나 반대쪽으로 넘어가게 한다. 중간에 납작하게 멈추지 않음.
-    if (wantFace < 0 && p.face > 0 && p.face < 0.28) p.face = -0.28;
-    else if (wantFace > 0 && p.face < 0 && p.face > -0.28) p.face = 0.28;
-    else if (Math.abs(p.face) < 0.28) p.face = wantFace < 0 ? -0.28 : 0.28;
+    const darting = fight.state === 'dart_l' || fight.state === 'dart_r';
+    const reelingNow = !!fight.reeling && !darting;
+
+    const limpReeling = !darting && (fight.state === 'exhausted' || (reelingNow && fight.state === 'groggy'));
+    if (reelingNow && !p.wasReeling) {
+      p.reelTime = 0;
+      p.reelDir = limpReeling && p.limpDir ? p.limpDir : (p.turnTo < 0 ? -1 : 1);
+      p.nextTurn = 1.0;
+    }
+    if (limpReeling && !p.wasLimp) {
+      // 힘이 빠지면 가장 가까운 방향을 유지한 채 고개를 위로 돌린다.
+      p.limpDir = Math.abs(p.face) > 0.05 ? (p.face < 0 ? -1 : 1) : p.turnTo;
+      p.reelDir = p.limpDir;
+    }
+    if (!limpReeling && p.wasLimp) {
+      p.reelDir = p.limpDir || p.reelDir || 1;
+      p.nextTurn = (p.reelTime || 0) + 0.85;
+    }
+    if (reelingNow) {
+      p.reelTime += step;
+      if (!limpReeling && p.reelTime >= p.nextTurn) {
+        p.reelDir = -p.reelDir;
+        p.nextTurn += 1.55;
+      }
+    }
+    p.wasReeling = reelingNow;
+    p.wasLimp = limpReeling;
+
+    const wantFace = darting ? (fight.state === 'dart_l' ? -1 : 1)
+      : limpReeling ? p.limpDir
+      : reelingNow ? p.reelDir
+      : (fight.limpBlend > 0.05 && p.limpDir) ? p.limpDir : 1;
+    if (wantFace !== p.turnTo) {
+      p.turnFrom = p.face;
+      p.turnTo = wantFace;
+      p.turnT = 0;
+    }
+    if (p.turnT < 1) {
+      p.turnT = Math.min(1, p.turnT + step / (limpReeling ? 0.3 : reelingNow ? 0.65 : 0.35));
+      const t = p.turnT;
+      const eased = t * t * (3 - 2 * t);
+      p.face = p.turnFrom + (p.turnTo - p.turnFrom) * eased;
+    }
 
     const hookVy = (hookY - p.prevHookY) / step;
     const hookVx = (hookX - p.prevHookX) / step;
     p.prevHookY = hookY;
     p.prevHookX = hookX;
 
-    const darting = fight.state === 'dart_l' || fight.state === 'dart_r';
-    // 끌려 올라올 때는 머리가 위. 오른쪽을 보는 스프라이트는 -90도, 왼쪽이면 +90도.
-    const headUp = (p.face < 0 ? 1 : -1) * (Math.PI / 2);
     let target = 0.14 + Math.sin(animTime * 3.1) * 0.06;
     if (darting) target = pullDir * 0.38;
-    else if (fight.reeling) target = headUp + Math.sin(animTime * 4.2) * 0.08;
+    else if (reelingNow || limpReeling) {
+      // 힘이 남아 있으면 수평에 가깝게 옆으로 버티고, 그로기일 때만 수직으로 매달린다.
+      const activeTilt = (16 + Math.sin((p.reelTime || 0) * 3.2) * 4) * Math.PI / 180;
+      const limp = fight.limpBlend || 0;
+      const vertical = -(p.limpDir || (p.face < 0 ? -1 : 1)) * Math.PI / 2;
+      target = -p.face * activeTilt * (1 - limp) + vertical * limp;
+    }
     else if (fight.state === 'angry') target = 0.06 + Math.sin(animTime * 12) * 0.14;
     else if (fight.state === 'groggy') target = 0.48 + Math.sin(animTime * 2.2) * 0.07;
-    if (!fight.reeling || darting) {
+    if ((!fight.reeling && !limpReeling) || darting) {
       target += Math.max(-0.22, Math.min(0.32, hookVy * 0.0035));
       target += Math.max(-0.16, Math.min(0.16, -hookVx * 0.0025));
     }
 
-    p.vel += (-36 * (p.ang - target) - 7.0 * p.vel) * step;
-    p.ang += p.vel * step;
-    const lim = (!darting && fight.reeling) ? 1.85 : 1.0;
+    if (reelingNow || limpReeling || p.reelRelease) {
+      // 끌려오는 자세로 부드럽게 전환하고, 회전 시 방향과 각도가 어긋나지 않게 한다.
+      const follow = 1 - Math.exp(-step * 12);
+      p.ang += (target - p.ang) * follow;
+      p.vel = 0;
+      p.reelRelease = !reelingNow && !limpReeling && Math.abs(target - p.ang) > 0.08;
+    } else {
+      p.vel += (-36 * (p.ang - target) - 7.0 * p.vel) * step;
+      p.ang += p.vel * step;
+    }
+    // 수직까지만 회전시켜 배가 위로 뒤집히지 않게 한다.
+    const lim = Math.PI / 2;
     p.ang = Math.max(-lim, Math.min(lim, p.ang));
 
     const localX = -mouth * p.face;
-    const cx = hookX + Math.cos(p.ang) * localX;
-    const cy = hookY + Math.sin(p.ang) * localX;
+    const localY = -fishMouthOffsetY(sprNow, sz);
+    const cx = hookX + Math.cos(p.ang) * localX - Math.sin(p.ang) * localY;
+    const cy = hookY + Math.sin(p.ang) * localX + Math.cos(p.ang) * localY;
     return { cx: cx, cy: cy, ang: p.ang, face: p.face };
   }
 
@@ -3275,7 +3603,17 @@ window.ICE_RENDERER = (function () {
     const fish = haul.fish;
     const rawFishSpr = window.ICE_ASSETS.getFishCanvas(fish);
     const fishSpr = isBoss ? getBossRedOutlinedFish(rawFishSpr) : rawFishSpr;
-    const fishLen = isBoss ? 84 : grade === 'big' ? 62 : 44;
+    // 랜딩 크기: 랜딩 와와 키(낚싯대 제외, 월드 ~160px) 기준 실제 몸길이(투명 여백 제외)
+    // 소형 1/3, 중형 0.6, 대형 0.8, 초대형(xlarge, 추후 80cm+용 예약) 1.0
+    const LAND_WAWA_H = 160;
+    const LAND_SIZE_RATIO = { small: 1 / 3, mid: 0.6, large: 0.8, xlarge: 1.0 };
+    const landTier = fishSilTier(fish);
+    const targetBodyLen = LAND_WAWA_H * (LAND_SIZE_RATIO[landTier] || LAND_SIZE_RATIO.mid);
+    const landM = fishMetrics(fishSpr);
+    const fishLen = targetBodyLen / landM.bodyFrac;
+    const fishAsp = (fishSpr && fishSpr.width) ? ((fishSpr.height || 1) / (fishSpr.width || 1)) : 1;
+    const bodyHalf = targetBodyLen * 0.5;
+    const halfThick = (fishLen * fishAsp * landM.thickFrac) * 0.5;
 
     // 구멍 속에서 머리부터 올라오게, 당기기 시작 직후부터 천천히 나온다.
     // 와와가 낚싯대를 들어 올리는 프레임부터 물고기가 구멍에서 올라온다.
@@ -3310,10 +3648,17 @@ window.ICE_RENDERER = (function () {
     } else {
       const te = t - emergeStart;
       // 시작 때 머리가 구멍 안에 있게 중심을 더 아래에 둔다. 아래쪽은 구멍 밑으로 잘린다.
-      const startY = holeCy + 12 + fishLen * 0.52;
-      const hangMouthY = Math.max(tip[1] + 14, holeCy - cfg.apex - fishLen * 0.25);
-      const hangCenterY = hangMouthY + fishLen * 0.44;
-      const baseTargetX = holeCx - (isBigLike ? 26 : 18);
+      const startY = holeCy + 12 + bodyHalf + 8;
+      const viewTop = camY;
+      const viewLeft = camX;
+      const viewRight = camX + W / zoom;
+      const rawMouthY = Math.max(tip[1] + 12, holeCy - cfg.apex - targetBodyLen * 0.30);
+      // 대형어도 축소하지 않고 화면·구멍 클립 안에 완전히 들어오도록 위치만 조정한다.
+      const minCenterY = viewTop + 14 + bodyHalf;
+      const maxCenterY = Math.max(minCenterY, holeCy + 2 - bodyHalf);
+      const hangCenterY = Math.max(minCenterY, Math.min(maxCenterY, rawMouthY + bodyHalf));
+      const rawTargetX = holeCx - (isBigLike ? 26 : 18);
+      const baseTargetX = Math.max(viewLeft + halfThick + 10, Math.min(viewRight - halfThick - 10, rawTargetX));
 
       // 물리엔진 느낌의 위로 달려 올라오기: 가속 튕김 -> 관성 오버슈트 -> 줄 탄성/진자 흔들림
       if (!haul._phys || t < haul._phys.tPrev - 0.05) {
@@ -3355,6 +3700,7 @@ window.ICE_RENDERER = (function () {
         const ay = -kY * dy - cY * ph.vy + rushBoost + (ph.cleared ? 22 : 0);
         ph.vy += ay * hdt;
         ph.y += ph.vy * hdt;
+        if (ph.y < minCenterY) { ph.y = minCenterY; if (ph.vy < 0) ph.vy *= -0.25; }
         if (!ph.cleared && ph.y <= hangCenterY + 6) {
           ph.cleared = true;
           ph.vx -= isBigLike ? 52 : 68;
@@ -3386,8 +3732,10 @@ window.ICE_RENDERER = (function () {
       const fishCx = ph.x;
       const fishCy = ph.y;
       const headRot = -Math.PI / 2 + ph.ang;
-      const mouthX = fishCx + Math.cos(headRot) * (fishLen * 0.44);
-      const mouthY = fishCy + Math.sin(headRot) * (fishLen * 0.44);
+      const mLocalX = (landM.mouthXFrac - 0.5) * fishLen;
+      const mLocalY = -(landM.mouthYFrac - 0.5) * (fishLen * fishAsp);
+      const mouthX = fishCx + Math.cos(headRot) * mLocalX - Math.sin(headRot) * mLocalY;
+      const mouthY = fishCy + Math.sin(headRot) * mLocalX + Math.cos(headRot) * mLocalY;
 
       if (te < 0.78) {
         const sp = te / 0.78;
@@ -3440,12 +3788,15 @@ window.ICE_RENDERER = (function () {
       ctx.translate(fishCx, fishCy);
       ctx.rotate(headRot);
       ctx.scale(1, -1);
-      ctx.imageSmoothingEnabled = false;
-      const asp = (fishSpr.height || 1) / (fishSpr.width || 1);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const dw = fishLen;
-      const dh = Math.max(18, Math.round(fishLen * asp));
+      const dh = Math.max(18, fishLen * fishAsp);
       ctx.drawImage(fishSpr, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
+      if (fish.type === 'hidden') {
+        drawRareSparkles(ctx, fishCx, fishCy, halfThick + 12, bodyHalf * 0.72, animTime);
+      }
     }
 
     // 등급별 랜딩 이펙트
