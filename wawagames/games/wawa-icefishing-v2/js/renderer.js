@@ -53,18 +53,18 @@ window.ICE_RENDERER = (function () {
   // 대기 화면 얼음구멍: 전부 x 190, y 425, h 66 / 너비 s7만 96, 나머지 95
   function holeRectFor(spot) {
     // 1지역: 새 배경에 그려진 구멍 중심 (720x1280 기준 (466,1008) → 논리 (233, 454), topPad 50 기준)
-    if (spot && spot.id === 's1') return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
+    if (spot && (spot.id === 's1' || spot.id === 's2')) return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
     const w = spot && spot.id === 's7' ? 96 : 95;
     return { x: 190, y: 425, w, h: 66 };
   }
   // 1지역 새 배경(720x1280, 9:16): 승인 배치 — 와와 왼쪽, 낚싯대 끝이 구멍 중심 바로 위
   const S1_NEW = { top: -50, h: 640, wawaX: 133, wawaY: 405 };
   const S1_WARMTH_RECT = { x: 4, y: 470, w: 56, h: 62 };
-  function isS1New(spot) { return !!(spot && spot.id === 's1'); }
+  function isS1New(spot) { return !!(spot && (spot.id === 's1' || spot.id === 's2')); }
   function warmthRectFor(spot) { return isS1New(spot) ? S1_WARMTH_RECT : WARMTH_RECT; }
   // 9:16 배경을 장면 좌표 top=-50부터 640 높이로 그리고, 그보다 긴 화면은 위·아래 가장자리 줄로 이어 붙인다.
   function drawS1NewBackground(spot, clockSec) {
-    const bg = window.ICE_ASSETS.getScene('bg_above_s1');
+    const bg = window.ICE_ASSETS.getScene('bg_above_' + ((spot && spot.id) || 's1'));
     if (!bg) { ctx.fillStyle = '#0b192c'; ctx.fillRect(0, -topPad, W, H); return; }
     const y0 = S1_NEW.top, y1 = S1_NEW.top + S1_NEW.h;
     drawTimedBackground(bg, spot, clockSec, 0, y0, W, S1_NEW.h);
@@ -653,12 +653,13 @@ window.ICE_RENDERER = (function () {
       }
     }
     // 입김: 그려진 와와의 코/입 바로 앞에서 오른쪽(앞쪽)으로 퍼진다. 위치·크기는 그린 스프라이트 기준이라 와와를 옮겨도 따라간다.
-    // 한 번 숨 = 3.5초. 그중 앞쪽 약 1.5초만 입김이 보이고 나머지는 쉰다.
-    const BREATH_CYCLE_SEC = 3.5;
-    const puffPhase = (animTime / BREATH_CYCLE_SEC) % 1;
-    const PUFF_VISIBLE = 0.42;
-    if (puffPhase < PUFF_VISIBLE) {
-      const u = puffPhase / PUFF_VISIBLE;
+    // 몸통 숨쉬기(breathLift 1.7, 한 주기 약 3.7초)와 같은 박자. 들이쉴 때 몸이 올라가고, 내쉴 때 입김이 나온다.
+    const breathCycle = (animTime * 1.7) / (Math.PI * 2);
+    const puffPhase = breathCycle - Math.floor(breathCycle);
+    const PUFF_START = 0.5;
+    const PUFF_VISIBLE = 0.40;
+    if (puffPhase >= PUFF_START && puffPhase < PUFF_START + PUFF_VISIBLE) {
+      const u = (puffPhase - PUFF_START) / PUFF_VISIBLE;
       ctx.save();
       ctx.globalAlpha = Math.min(0.85, (1 - u) * 1.1);
       ctx.fillStyle = '#eef8ff';

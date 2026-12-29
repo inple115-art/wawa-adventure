@@ -8,7 +8,7 @@
   const lang = () => { try { return (window.ICE_I18N && ICE_I18N.getLang()) || 'ko'; } catch (e) { return 'ko'; } };
   const cab = document.getElementById('cabinet');
   const badge = document.createElement('button');
-  badge.type = 'button'; badge.className = 'v2test-badge'; badge.id = 'v2TestBadge'; badge.textContent = 'v2 TEST';
+  badge.type = 'button'; badge.className = 'v2test-badge'; badge.id = 'v2TestBadge'; badge.textContent = 'v2 TEST'; badge.hidden = true; badge.style.display = 'none';
   const panel = document.createElement('div');
   panel.className = 'v2test-panel'; panel.id = 'v2TestPanel'; panel.hidden = true;
   cab.appendChild(badge); cab.appendChild(panel);

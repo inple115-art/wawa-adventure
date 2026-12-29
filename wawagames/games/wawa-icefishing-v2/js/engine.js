@@ -4822,7 +4822,7 @@ window.ICE_ENGINE = (function () {
           return;
         }
         const t = R().tentRectFor ? R().tentRectFor(curSpot()) : R().TENT_RECT;
-        if (curSpot().id !== 's1' && lx >= t.x && lx <= t.x + t.w && ly >= t.y && ly <= t.y + t.h) {
+        if (curSpot().id !== 's1' && curSpot().id !== 's2' && lx >= t.x && lx <= t.x + t.w && ly >= t.y && ly <= t.y + t.h) {
           openModal('tent');
           return;
         }
@@ -4843,7 +4843,7 @@ window.ICE_ENGINE = (function () {
         }
         const nRect = R().npcRectFor ? R().npcRectFor(sp) : R().NPC_RECT;
         const bearHere = !(sp.id === 's1' && bearInHut());
-        if (sp.id !== 's1' && !sp.hasKimura && bearHere && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
+        if (sp.id !== 's1' && sp.id !== 's2' && !sp.hasKimura && bearHere && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
           const q = activeQuestForSpot(sp.id);
           const fallbackQ = spotQuests(sp.id)[0];
           const speaker = q ? I().nameOf(q.npc) : (fallbackQ ? I().nameOf(fallbackQ.npc) : I().nameOf(sp.name));
