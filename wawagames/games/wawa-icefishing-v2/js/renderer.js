@@ -2583,50 +2583,84 @@ window.ICE_RENDERER = (function () {
   let silBossDetectorCheck = null;
   let silBigCheck = null;
 
-  // 대어 반짝임: 실루엣 안쪽 픽셀 위에만 작은 십자 반짝임을 그린 프레임을 캐시한다.
-  const silSparkCache = new Map();
-  function silSparkMask(kind, frame, im, fw, fh) {
-    const step = Math.floor(animTime * 6);
-    const key = kind + ':' + frame + ':' + (step % 12);
-    if (silSparkCache.has(key)) return silSparkCache.get(key);
+  // 대어 반짝임: 실제 화면 크기에서 한눈에 보이도록 또렷한 십자 별 + 몸을 스치는 은은한 광택.
+  // 흰색~연한 금빛이라 희귀 노란 테두리·보스 빨간 테두리와 구분된다. 눈 근처는 피한다.
+  const silSheenCache = new Map();
+  function silSheen(kind, frame, im, fw, fh, phase) {
+    const key = kind + ':' + frame + ':' + phase;
+    const hit = silSheenCache.get(key);
+    if (hit) return hit;
     const c = document.createElement('canvas');
     c.width = fw; c.height = fh;
     const g = c.getContext('2d');
     g.drawImage(im, frame * fw, 0, fw, fh, 0, 0, fw, fh);
-    const data = g.getImageData(0, 0, fw, fh).data;
-    const inside = (x, y) => x >= 0 && y >= 0 && x < fw && y < fh && data[(y * fw + x) * 4 + 3] > 200
-      && x > 0 && y > 0 && x < fw - 1 && y < fh - 1
-      && data[(y * fw + x - 1) * 4 + 3] > 200 && data[(y * fw + x + 1) * 4 + 3] > 200
-      && data[((y - 1) * fw + x) * 4 + 3] > 200 && data[((y + 1) * fw + x) * 4 + 3] > 200;
-    g.clearRect(0, 0, fw, fh);
-    // 몸통 구간(꼬리 제외) 안에서 프레임마다 다른 위치 2~3개
-    const spots = kind === 'small' ? 2 : 3;
-    const seed = (step % 12);
-    for (let i = 0; i < spots; i++) {
-      const fx = 0.34 + ((seed * 7 + i * 23 + frame * 3) % 50) / 100; // 0.34~0.83
-      const fy = 0.36 + ((seed * 11 + i * 17 + frame * 5) % 28) / 100; // 0.36~0.63
-      let px = Math.round(fx * fw), py = Math.round(fy * fh);
-      if (!inside(px, py)) {
-        let found = false;
-        for (let r = 1; r <= 4 && !found; r++) {
-          for (const [ox, oy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
-            if (inside(px + ox, py + oy)) { px += ox; py += oy; found = true; break; }
-          }
-        }
-        if (!found) continue;
-      }
-      const bright = ((seed + i) % 3) !== 0;
-      g.fillStyle = bright ? 'rgba(255, 252, 230, 0.95)' : 'rgba(255, 244, 190, 0.55)';
-      g.fillRect(px, py, 1, 1);
-      if (bright) {
-        g.fillStyle = 'rgba(255, 250, 220, 0.7)';
-        g.fillRect(px - 1, py, 1, 1); g.fillRect(px + 1, py, 1, 1);
-        g.fillRect(px, py - 1, 1, 1); g.fillRect(px, py + 1, 1, 1);
-      }
-    }
-    silSparkCache.set(key, c);
-    if (silSparkCache.size > 200) silSparkCache.clear();
+    g.globalCompositeOperation = 'source-in';
+    // 왼쪽(꼬리)에서 오른쪽(머리)으로 지나가는 대각선 광택 띠
+    const cx = -fw * 0.2 + (phase / 24) * fw * 1.4;
+    const band = fw * 0.16;
+    g.save();
+    g.translate(cx, fh / 2);
+    g.rotate(-0.45);
+    const grd = g.createLinearGradient(-band, 0, band, 0);
+    grd.addColorStop(0, 'rgba(255, 246, 210, 0)');
+    grd.addColorStop(0.5, 'rgba(255, 250, 225, 0.55)');
+    grd.addColorStop(1, 'rgba(255, 246, 210, 0)');
+    g.fillStyle = grd;
+    g.fillRect(-band, -fh, band * 2, fh * 2);
+    g.restore();
+    silSheenCache.set(key, c);
+    if (silSheenCache.size > 300) silSheenCache.clear();
     return c;
+  }
+
+  // 십자 별: 가운데 흰 점 + 가로/세로 팔. arm은 논리 px.
+  function drawSparkStar(x, y, arm, alpha) {
+    if (alpha <= 0.03) return;
+    x = Math.round(x); y = Math.round(y);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = 'rgba(255, 236, 170, 0.85)';
+    ctx.fillRect(x - arm, y, arm * 2 + 1, 1);
+    ctx.fillRect(x, y - arm, 1, arm * 2 + 1);
+    if (arm >= 3) {
+      ctx.fillStyle = 'rgba(255, 244, 200, 0.55)';
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, 1, 1);
+    ctx.restore();
+  }
+
+  function drawBigSparkle(s, kind, frame, im, fw, fh, dx, dy, dw, dh, bodyW, bodyH, ex, ey, es) {
+    // 광택
+    const phase = Math.floor(((animTime * 0.55 + (s.y || 0) * 0.013) % 1) * 24);
+    const sheen = silSheen(kind, frame, im, fw, fh, phase);
+    ctx.save();
+    ctx.globalAlpha *= 0.85;
+    ctx.drawImage(sheen, frame * fw, 0, fw, fh, dx, dy, dw, dh);
+    ctx.restore();
+    // 별 위치: 몸 위/아래 가장자리 바깥 조금, 등, 꼬리 쪽. 머리(눈) 쪽은 제외.
+    const hw = bodyW * 0.5, hh = bodyH * 0.5;
+    const anchors = [
+      [-0.30 * hw, -hh - 1.5, 3],
+      [-0.55 * hw, hh + 1.5, 2.5],
+      [0.05 * hw, -0.35 * hh, 3],
+      [-0.95 * hw, -0.15 * hh, 2.5],
+    ];
+    const n = kind === 'small' ? 3 : 4;
+    const base = (s.y || 0) * 0.37 + (s.x || 0) * 0.11;
+    const armScale = kind === 'small' ? 0.85 : 1;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay, arm] = anchors[i];
+      // 각 별은 1.6초 주기로 커졌다 작아지고, 위상을 어긋나게 해서 항상 한두 개는 또렷하다.
+      const t = (animTime / 1.6 + i * 0.37 + base) % 1;
+      const pulse = Math.max(0, Math.sin(t * Math.PI * 2));
+      const alpha = 0.25 + 0.75 * pulse;
+      const a2 = Math.max(1, Math.round(arm * armScale * (0.55 + 0.45 * pulse)));
+      // 눈과 겹치면 건너뛴다
+      if (Math.abs(ax - (ex + es / 2)) < es + a2 + 1 && Math.abs(ay - (ey + es / 2)) < es + a2 + 1) continue;
+      drawSparkStar(ax, ay, a2, alpha);
+    }
   }
 
   function drawSilhouette(s, hookX, hookY) {
@@ -2636,10 +2670,8 @@ window.ICE_RENDERER = (function () {
     const isBoss = s.fish.type === 'boss' || !!s.fish.bossStage;
     const isHidden = s.fish.type === 'hidden';
     const isJackpot = s.fish.type === 'jackpot';
-    // 크기: 승인된 실루엣 크기 그대로 (기존 1.2배 규칙 유지)
-    const isBig = !isBoss && !isHidden && !!(silBigCheck && silBigCheck(s.fish, s.crown));
-    const bigMult = (isBoss || isHidden) ? (isGold ? 1.2 : 1.0) : (isBig ? 1.2 : 1.0);
-    const sizeMult = (s.sizeVar || 1) * bigMult;
+    // 크기: 기본 모양·기본 크기는 승인본 그대로. 1.2배는 금관(crown === 'gold') 대어에만.
+    const sizeMult = (s.sizeVar || 1) * (isGold ? 1.2 : 1.0);
     // 대어: 금관(crown === 'gold') 개체만 실루엣 반짝임
     const isDae = isGold;
     const w = Math.round(baseW * sizeMult);
@@ -2700,16 +2732,6 @@ window.ICE_RENDERER = (function () {
       ctx.globalAlpha *= bodyAlpha;
       ctx.drawImage(im, frame * fw, 0, fw, fh, dx, dy, dw, dh);
       ctx.restore();
-      // 대어: 몸 위로 작은 픽셀 반짝임이 차례로 지나간다 (테두리가 아니라 몸 안쪽 점)
-      if (isDae) {
-        const spark = silSparkMask(kind, frame, im, fw, fh);
-        if (spark) {
-          ctx.save();
-          ctx.globalAlpha *= 0.9;
-          ctx.drawImage(spark, frame * fw, 0, fw, fh, dx, dy, dw, dh);
-          ctx.restore();
-        }
-      }
       ctx.imageSmoothingEnabled = prevSmooth;
     }
 
@@ -2751,6 +2773,13 @@ window.ICE_RENDERER = (function () {
     } else {
       ctx.fillStyle = '#d8fff6';
       ctx.fillRect(ex, ey, 1, 1);
+    }
+    // 대어(금관): 십자 별 반짝임 + 몸을 스치는 광택. 눈은 가리지 않는다.
+    if (isDae && ready) {
+      const prevSmooth2 = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      drawBigSparkle(s, kind, frame, im, fw, fh, -dw / 2, -dh / 2, dw, dh, bodyW, bodyH, ex, ey, es);
+      ctx.imageSmoothingEnabled = prevSmooth2;
     }
     ctx.restore();
 
