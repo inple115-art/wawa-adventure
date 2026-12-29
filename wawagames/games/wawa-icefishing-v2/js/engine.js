@@ -1060,7 +1060,7 @@ window.ICE_ENGINE = (function () {
       crown: preRoll.crown,
       sizeVar: 0.94 + Math.random() * 0.12,
       x: dir > 0 ? -40 : R().W + 40,
-      y: (st.spotId === 's1' || st.spotId === 's2') ? (212 + Math.random() * 195) : (230 + Math.random() * 240),
+      y: (st.spotId === 's1' || st.spotId === 's2') ? (188.5 + Math.random() * 218.5) : (230 + Math.random() * 240),
       dir,
       speed: (26 + Math.random() * 28) * (chosen.sil === 'small' ? 1.25 : 0.9) * 0.7, // v0.3.8 수중 이동 약 30% 느리게
       interest: Math.random() < 0.72,
@@ -1076,7 +1076,7 @@ window.ICE_ENGINE = (function () {
   function depthCfg() {
     const D = B().DEPTH;
     if (st && (st.spotId === 's1' || st.spotId === 's2')) {
-      return Object.assign({}, D, { HOOK_TOP_Y: 186, HOOK_BOTTOM_Y: 423 });
+      return Object.assign({}, D, { HOOK_TOP_Y: 162.5, HOOK_BOTTOM_Y: 423 });
     }
     const extra = (R() && R().botPad) || 0;
     if (!extra) return D;
@@ -1194,8 +1194,8 @@ window.ICE_ENGINE = (function () {
       uw.silhouettes[i].x = 60 + Math.random() * 240;
     }
     A().sfx('splash');
-    R().spawnParticles(180, 176, '#e0f2fe', 16, 110);
-    R().spawnParticles(180, 176, '#38bdf8', 10, 90);
+    R().spawnParticles(180, 152.5, '#e0f2fe', 16, 110);
+    R().spawnParticles(180, 152.5, '#38bdf8', 10, 90);
     A().playBgm('calm');
     updateHud();
   }
@@ -2329,7 +2329,7 @@ window.ICE_ENGINE = (function () {
     uw.hookY = depthCfg().HOOK_TOP_Y;
     uw.plungeTimer = 0.5;
     A().sfx('splash');
-    R().spawnParticles(180, 176, '#e0f2fe', 16, 110);
+    R().spawnParticles(180, 152.5, '#e0f2fe', 16, 110);
     updateHud();
   }
   function syncStandbyCue() {

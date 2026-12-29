@@ -2104,9 +2104,10 @@ window.ICE_RENDERER = (function () {
   }
 
   // ===== 4. 1:2 수중 단면 (입질 대기 & 4표정 힘겨루기) — 삼각 광원 없음! =====
-  const UW_NEW_WAWA_Y = 93;
+  const UW_NEW_WAWA_Y = 88;
+  const UW_NEW_WAWA_SCALE = 0.815;
   // 새 수중 배경: 눈 덮인 지면 앞 가장자리 (화면 y≈356 → 논리 128)
-  const SNOW_GROUND_EDGE_Y = 128;
+  const SNOW_GROUND_EDGE_Y = 130.5; // 720x1280 기준 눈 턱 y≈361 ((130.5+50)*2=361)
   let hitLogoIm = null, biteLogoStart = -1, biteLogoLast = -1;
   function hitLogoImage() {
     if (!hitLogoIm) { hitLogoIm = new Image(); hitLogoIm.src = 'assets/v07/fishing/hit_logo_v07.png?v=2.3.2'; }
@@ -2166,7 +2167,7 @@ window.ICE_RENDERER = (function () {
   }
 
   function renderUnderwater(dt, st, spot, uw, fight) {
-    const splitY = 176; // 720x1280 기준 얼음 아랫면 y≈452 ((176+50)*2=452)
+    const splitY = 152.5; // 720x1280 기준 얼음 아랫면 y≈405 ((152.5+50)*2=405)
     const pal = getSkyPalette(st.clockSec);
     const useNewUw = isS1New(spot);
     const bgU = useNewUw
@@ -2207,8 +2208,8 @@ window.ICE_RENDERER = (function () {
     if (useNewUw) {
       // 시안처럼 발이 눈 덮인 얼음 윗면 위에 서도록 15 논리px 올린다.
       // 가로 위치: 곧게 편 낚싯대 끝이 구멍 중심(x=180)에 오도록 낚싯대별로 맞춘다.
-      uwWawaX = 128 + (180 - uwRodTip(128, UW_NEW_WAWA_Y, 0.72, uwRodTier).x);
-      drawWawa(uwWawaX, UW_NEW_WAWA_Y, 0.72, bend, uwRodTier, uwReelTier);
+      uwWawaX = 128 + (180 - uwRodTip(128, UW_NEW_WAWA_Y, UW_NEW_WAWA_SCALE, uwRodTier).x) + 1.1;
+      drawWawa(uwWawaX, UW_NEW_WAWA_Y, UW_NEW_WAWA_SCALE, bend, uwRodTier, uwReelTier);
     } else {
       drawWawa(124, 96, 0.64, bend, uwRodTier, uwReelTier);
     }
@@ -2255,7 +2256,7 @@ window.ICE_RENDERER = (function () {
     if (useNewUw) {
       // 줄은 실제로 그려진 낚싯대 끝에서 시작한다(입질·파이팅으로 휘어도 따라간다).
       const drawnTip = window.ICE_V07 && window.ICE_V07.getIdleTip ? window.ICE_V07.getIdleTip() : null;
-      const tip = drawnTip || uwRodTip(uwWawaX, UW_NEW_WAWA_Y, 0.72, uwRodTier);
+      const tip = drawnTip || uwRodTip(uwWawaX, UW_NEW_WAWA_Y, UW_NEW_WAWA_SCALE, uwRodTier);
       ctx.moveTo(tip.x, tip.y);
     } else {
       ctx.moveTo(156, 94 + bend * 14);
@@ -2515,7 +2516,7 @@ window.ICE_RENDERER = (function () {
     const base = (window.ICE_BALANCE && window.ICE_BALANCE.DEPTH) || { HOOK_TOP_Y: 194, HOOK_BOTTOM_Y: 492, MAX_DEPTH_M: 12 };
     const newUw = isS1New(spot);
     const D = newUw
-      ? { HOOK_TOP_Y: 186, HOOK_BOTTOM_Y: 423, MAX_DEPTH_M: base.MAX_DEPTH_M }
+      ? { HOOK_TOP_Y: 162.5, HOOK_BOTTOM_Y: 423, MAX_DEPTH_M: base.MAX_DEPTH_M }
       : Object.assign({}, base, { HOOK_BOTTOM_Y: base.HOOK_BOTTOM_Y + botPad });
     const I = window.ICE_I18N;
     const gy0 = D.HOOK_TOP_Y, gy1 = D.HOOK_BOTTOM_Y;
