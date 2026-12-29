@@ -168,6 +168,7 @@ window.ICE_ASSETS = (function () {
     bg_title: "assets/v07/bg_title_v07_sunset.webp?v=2.0.0",
     bg_above_spot1: "assets/bg_above_spot1.png?v=0.5.1",
     bg_above_s1: "assets/v07/area1/bg_s1_day_hole.webp?v=2.2.0",
+    bg_underwater_s1_v2: "assets/v07/fishing/bg_uw_s1_day_v2.png?v=2.3.0",
     bg_above_s1_sunset: "assets/v07/area1/bg_s1_sunset_hole.webp?v=2.2.0",
     bg_above_s1_night: "assets/v07/area1/bg_s1_night_hole.webp?v=2.2.0",
     bg_above_s2: "assets/v07/area2/bg_s2_day_hole.webp?v=2.2.2",

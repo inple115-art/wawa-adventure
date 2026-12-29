@@ -138,6 +138,17 @@ window.ICE_BALANCE = {
     RARE_CHANCE: 0.70,
     BOSS_CHANCE: 0.30
   },
+  // LP 100% 수동 발동 피버 설정 (진규 확정 수치 반영 용이하게 분리)
+  LP_FEVER: {
+    WEIGHT_MULT: 5,             // 희귀·보스 등장 가중치 배율 (진규 확정 시 이 값만 변경)
+    END_ON: 'rare_or_boss_fight', // 희귀·보스 파이팅 돌입 시 종료 (일반 어종은 소모 안 함)
+    UP_TEXT: { ko: '5배 UP', en: '5x UP', ja: '5倍 UP' }
+  },
+  // 1~9지역 보스 퀘스트 진행 중 NPC 지급 보스 탐지기 배율 (10지역 제외)
+  BOSS_DETECTOR: {
+    MAX_SPOT_ORDER: 9,
+    BOSS_WEIGHT_MULT: 2.0
+  },
 
   // 6. 레벨 & 경험치 (Lv.1~60, 총 60 SP: 시작 1 SP + 레벨업당 1 SP)
   LEVEL: {

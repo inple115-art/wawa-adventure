@@ -141,7 +141,7 @@ window.ICE_RENDERER = (function () {
   // 1번 나루터 뒤쪽 오른쪽 오두막 (곰아저씨가 빙어 3마리 뒤 들어가는 곳)
   const HUT_RECT = { x: 292, y: 214, w: 68, h: 76 };
   let npcView = null;
-  const WARMTH_RECT = { x: 58, y: 424, w: 64, h: 70 }; // 텐트 아래쪽 앞, 새 화로대
+  const WARMTH_RECT = { x: 96, y: 416, w: 60, h: 66 }; // T2+ 화로대: 와와 가까이 배치
   const HOLE_RECT = { x: 186, y: 374, w: 96, h: 66 };
 
   function init(canvasEl) {
@@ -809,7 +809,7 @@ window.ICE_RENDERER = (function () {
 
     // 1) 타원형 터치 하이라이트 링. 파임이 시작되면 단계 그림이 보이게 링은 뺀다.
     ctx.save();
-    if (pct < 0.01) {
+    if (pct < 0.01 && !baked) {
       ctx.strokeStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
@@ -1974,7 +1974,7 @@ window.ICE_RENDERER = (function () {
     if (!s1New) { const tr = tentRectFor(spot); drawTent(spotTier, effNight, tr.x, tr.y, tr.size || 112); }
 
     // 와와 옆 빈 공간 보온 오브젝트 (돌판+돌받침, 그 지역 텐트 단계 spot.reqTent를 따름 — 이전 지역 복귀 시 해당 지역 화로 유지)
-    { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId, true); }
+    if (spotTier >= 2) { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId, true); }
 
     // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC) — 1지역 새 배경에는 곰 NPC 없음
     if (spot.hasKimura) {
@@ -1996,7 +1996,7 @@ window.ICE_RENDERER = (function () {
     }
 
     // 얼음 깨기 안내는 와와보다 나중에 그려 영어·일본어처럼 긴 문구가 몸에 가리지 않게 한다.
-    if (!st.holeOpen && !(iceFx && iceFx.timer > 0)) {
+    if (!s1New && !st.holeOpen && !(iceFx && iceFx.timer > 0)) {
       const HR = holeRectFor(spot);
       const cx = HR.x + HR.w / 2;
       const I = window.ICE_I18N;
@@ -2075,22 +2075,34 @@ window.ICE_RENDERER = (function () {
 
   // ===== 4. 1:2 수중 단면 (입질 대기 & 4표정 힘겨루기) — 삼각 광원 없음! =====
   function renderUnderwater(dt, st, spot, uw, fight) {
-    const splitY = 176;
+    const splitY = 176; // 720x1280 기준 얼음 아랫면 y≈452 ((176+50)*2=452)
     const pal = getSkyPalette(st.clockSec);
-    const bgU = window.ICE_ASSETS.getScene('bg_underwater_spot1');
-    if (bgU) {
+    const useNewUw = isS1New(spot);
+    const bgU = useNewUw
+      ? (window.ICE_ASSETS.getScene('bg_underwater_s1_v2') || window.ICE_ASSETS.getScene('bg_underwater_spot1'))
+      : window.ICE_ASSETS.getScene('bg_underwater_spot1');
+    if (bgU && useNewUw) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#182428';
+      ctx.fillRect(0, -topPad, W, H);
+      ctx.drawImage(bgU, 0, S1_NEW.top, W, S1_NEW.h);
+      if (pal.nightAmt > 0.05) {
+        ctx.fillStyle = 'rgba(8, 16, 36, ' + (pal.nightAmt * 0.38).toFixed(2) + ')';
+        ctx.fillRect(0, -topPad, W, splitY + topPad);
+        drawStars(pal.nightAmt * 0.7, 96);
+      }
+    } else if (bgU) {
       ctx.imageSmoothingEnabled = false;
       drawTimedBackground(bgU, { id: 'underwater' }, st.clockSec, 0, 0, W, BASE_H);
       drawSpotAtmosphere(spot, H, true);
       drawStars(pal.nightAmt, 108);
     } else {
-      // v0.61.6: 구식 저해상도 코드 배경 폴백 제거 — 이미지 로드 전에는 단색만
       ctx.fillStyle = '#0b192c';
       ctx.fillRect(0, -topPad, W, H);
     }
 
-    // 얼음 두께 시각 표시 (10mm -> 100mm)
-    if (spot) {
+    // 얼음 두께 시각 표시 (구 배경 전용; 새 하이비트 낚시 배경에는 겹치지 않음)
+    if (spot && !useNewUw) {
       const thickPx = Math.min(26, Math.max(6, Math.round(spot.mm * 0.24)));
       ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
       ctx.fillRect(0, splitY - thickPx, 154, thickPx);
@@ -2098,7 +2110,13 @@ window.ICE_RENDERER = (function () {
     }
 
     const bend = fight ? Math.min(1, fight.tension / 90 + (fight.reeling ? 0.25 : 0)) : (uw.biting ? 0.45 : 0);
-    drawWawa(124, 96, 0.64, bend); // 수중 화면 와와: 얼음 위가 아니라 눈 덮인 지면 위에 서게 올림
+    const uwRodTier = Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1));
+    const uwReelTier = Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1));
+    if (useNewUw) {
+      drawWawa(128, 108, 0.72, bend, uwRodTier, uwReelTier);
+    } else {
+      drawWawa(124, 96, 0.64, bend, uwRodTier, uwReelTier);
+    }
 
     // 기포
     ctx.fillStyle = 'rgba(180, 232, 255, 0.35)';
@@ -2128,9 +2146,10 @@ window.ICE_RENDERER = (function () {
     const hookX = 180 + twitchX + chompX
       + (fight ? Math.sin(animTime * 14) * 6 : 0)
       + dartSide;
+    const maxUwY = useNewUw ? 423 : (BASE_H + botPad - 28);
     const hookY = fight
-      ? Math.round(splitY + 24 + (fight.distance / 100) * 280)
-      : Math.min(BASE_H + botPad - 28, Math.round(uw.hookY + chompY + (uw.hookTwitch > 0 ? 3 : 0)));
+      ? Math.round(splitY + 20 + (fight.distance / 100) * (useNewUw ? 225 : 280))
+      : Math.min(maxUwY, Math.round(uw.hookY + chompY + (uw.hookTwitch > 0 ? 3 : 0)));
 
     // 개편: 포획 후 찌 빠진 대기 — 낚시줄·찌·바늘을 그리지 않는다
     const lineOut = !fight && uw.linePhase === 'standby';
@@ -2138,7 +2157,7 @@ window.ICE_RENDERER = (function () {
     ctx.strokeStyle = fight && fight.tension > 75 ? '#ef4444' : (pulling || uw.biting) ? '#fde047' : '#e2f2ff';
     ctx.lineWidth = (pulling || uw.biting) ? 3 : 2;
     ctx.beginPath();
-    ctx.moveTo(156, 94 + bend * 14);
+    ctx.moveTo(useNewUw ? 180 : 156, (useNewUw ? 84 : 94) + bend * 14);
     ctx.lineTo(180, splitY);
     ctx.lineTo(hookX, hookY);
     ctx.stroke();

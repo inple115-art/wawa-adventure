@@ -1225,5 +1225,58 @@ window.ICE_I18N = (function () {
     kimuraEndingTitle: "🕶 キムラ · エンディングクッキー",
   });
 
+  // ===== v0.7 HUD · 도감 5탭 · LP 수동 발동 배너 =====
+  Object.assign(DICT.ko, {
+    secUnit: "초",
+    dexRegion: "지역",
+    dexNormal: "일반",
+    dexRareShort: "희귀",
+    dexCurrentArea: "현재 지역 도감",
+    lpFeverBannerTitle: "럭키 포인트 FEVER!",
+    lpFeverBannerDesc: "희귀 및 보스 등장 확률이 상승합니다.",
+    lpFeverBannerUp: "{up}",
+    bossDetectorName: "{spot} 보스 탐지기",
+    bossDetectorGot: "📡 {npc}: '{spot} 보스 탐지기' 지급! (보스 등장 {mult}배)",
+    bossDetectorHeld: "📡 {spot} 보스 탐지기 보유 중 (보스 등장 {mult}배)",
+    lpTapHint: "터치!",
+    lpFeverActiveTag: "FEVER",
+    hudRodShort: ["대나무","유리섬유","카본","티타늄","미스릴","흑철","만년한철","오로라"],
+    hudReelShort: ["입문용","초보자","메탈 합금","티타늄","흑철","다이아","만년한철","오로라"]
+  });
+  Object.assign(DICT.en, {
+    secUnit: "s",
+    dexRegion: "Region",
+    dexNormal: "Common",
+    dexRareShort: "Rare",
+    dexCurrentArea: "Area Collection",
+    lpFeverBannerTitle: "Lucky Point FEVER!",
+    lpFeverBannerDesc: "Rare and Boss encounter rate increases.",
+    lpFeverBannerUp: "{up}",
+    bossDetectorName: "{spot} Boss Detector",
+    bossDetectorGot: "📡 {npc}: Received '{spot} Boss Detector'! (Boss rate {mult}x)",
+    bossDetectorHeld: "📡 {spot} Boss Detector active (Boss rate {mult}x)",
+    lpTapHint: "TAP!",
+    lpFeverActiveTag: "FEVER",
+    hudRodShort: ["Bamboo","Fiberglass","Carbon","Titanium","Mithril","Black Iron","Permafrost","Aurora"],
+    hudReelShort: ["Beginner","Novice","Metal Alloy","Titanium","Black Iron","Diamond","Permafrost","Aurora"]
+  });
+  Object.assign(DICT.ja, {
+    secUnit: "秒",
+    dexRegion: "地域",
+    dexNormal: "一般",
+    dexRareShort: "レア",
+    dexCurrentArea: "現在エリア図鑑",
+    lpFeverBannerTitle: "ラッキーポイント FEVER!",
+    lpFeverBannerDesc: "レア・ボス魚の出現率が上昇します。",
+    lpFeverBannerUp: "{up}",
+    bossDetectorName: "{spot}ボス探知機",
+    bossDetectorGot: "📡 {npc}：「{spot}ボス探知機」を受け取った！（ボス出現{mult}倍）",
+    bossDetectorHeld: "📡 {spot}ボス探知機 所持中（ボス出現{mult}倍）",
+    lpTapHint: "タップ!",
+    lpFeverActiveTag: "FEVER",
+    hudRodShort: ["竹","グラス","カーボン","チタン","ミスリル","黒鉄","万年寒鉄","オーロラ"],
+    hudReelShort: ["入門用","初心者","メタル合金","チタン","黒鉄","ダイヤ","万年寒鉄","オーロラ"]
+  });
+
   return { getLang, setLang, t, nameOf, SUPPORTED, loadMsgs: () => ((DICT[current] || DICT.ko).loadMsgs || DICT.ko.loadMsgs) };
 })();
