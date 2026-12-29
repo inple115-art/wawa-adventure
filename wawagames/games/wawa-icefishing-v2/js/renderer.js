@@ -612,6 +612,9 @@ window.ICE_RENDERER = (function () {
   function drawWawa(x, y, scale = 1, rodBend = 0, idleRodId = 0, idleReelId = 0) {
     const winterIm = window.ICE_ASSETS.getChar('wawaWinter');
     const im = winterIm || window.ICE_ASSETS.getChar('wawa');
+    // 코끝 바로 앞. 기본값은 예전 오프셋이고, 스프라이트를 그리면 그 스프라이트의 코 위치로 바꾼다.
+    let mouthX = x + 18 * scale;
+    let mouthY = y - 12 * scale;
     const drawW = Math.round((winterIm ? 96 : 52) * scale);
     const drawH = Math.round((winterIm ? 96 : 70) * scale);
     ctx.fillStyle = 'rgba(14, 34, 62, 0.28)';
@@ -627,24 +630,44 @@ window.ICE_RENDERER = (function () {
         const ndy = y - drawH / 2 - 8 * ds;
         // v2: 모듈형 와와 (빈손 바디 + 장착 낚싯대 + 앞발 오버레이) + 상위 3종 라이브 이펙트
         const v07ok = window.ICE_V07 && window.ICE_V07.drawIdleWawa(ctx, ndx, ndy, ds, idleRodId, breathLift(1.7), drawBreathSprite, animTime, rodBend > 0.08 ? rodBend : 0);
-        if (!v07ok) {
+        if (v07ok) {
+          // v07 합성본(1152x864)에서 코끝은 대략 (625, 322). 그 바로 앞.
+          const ms = ds * (148 / 712);
+          const dx = ndx + 92 * ds - 443 * ms;
+          const dy = ndy + 162 * ds - 781 * ms;
+          mouthX = dx + 630 * ms;
+          mouthY = dy + 330 * ms;
+        } else {
           drawBreathSprite(rodIm, ndx, ndy, rodIm.naturalWidth * ds, rodIm.naturalHeight * ds, breathLift(1.7), 0.25);
           drawHeldRodAndReel(ndx, ndy, ds, idleRodId, idleReelId || 1);
+          // 대체 스프라이트(238x168): 오른쪽을 보는 코 앞
+          mouthX = ndx + 150 * ds;
+          mouthY = ndy + 62 * ds;
         }
       } else {
-        drawBreathSprite(im, x - drawW / 2, y - drawH / 2, drawW, drawH, breathLift(1.7), 0.26);
+        const ix = x - drawW / 2, iy = y - drawH / 2;
+        drawBreathSprite(im, ix, iy, drawW, drawH, breathLift(1.7), 0.26);
+        // 겨울 와와(160x160)는 오른쪽을 본다. 코끝 바로 앞.
+        mouthX = ix + drawW * (96 / 160);
+        mouthY = iy + drawH * (74 / 160);
       }
     }
-    // 입김 픽셀
-    const puffPhase = (animTime * 0.75) % 1;
-    if (puffPhase < 0.55) {
+    // 입김: 그려진 와와의 코/입 바로 앞에서 오른쪽(앞쪽)으로 퍼진다. 위치·크기는 그린 스프라이트 기준이라 와와를 옮겨도 따라간다.
+    // 한 번 숨 = 3.5초. 그중 앞쪽 약 1.5초만 입김이 보이고 나머지는 쉰다.
+    const BREATH_CYCLE_SEC = 3.5;
+    const puffPhase = (animTime / BREATH_CYCLE_SEC) % 1;
+    const PUFF_VISIBLE = 0.42;
+    if (puffPhase < PUFF_VISIBLE) {
+      const u = puffPhase / PUFF_VISIBLE;
       ctx.save();
-      ctx.globalAlpha = (0.55 - puffPhase) * 1.15;
+      ctx.globalAlpha = Math.min(0.85, (1 - u) * 1.1);
       ctx.fillStyle = '#eef8ff';
-      const px = Math.round(x + 14 * scale + puffPhase * 20);
-      const py = Math.round(y - 14 * scale - puffPhase * 11);
-      ctx.fillRect(px, py, 5, 4);
-      ctx.fillRect(px + 4, py - 3, 4, 3);
+      const drift = u * 16 * scale;
+      const px = Math.round(mouthX + 2 * scale + drift);
+      const py = Math.round(mouthY + 1 * scale - u * 5 * scale);
+      const grow = u > 0.45 ? 1 : 0;
+      ctx.fillRect(px, py, 5 + grow, 4 + grow);
+      ctx.fillRect(px + 4 + grow, py - 3, 4 + grow, 3 + grow);
       ctx.restore();
     }
     if (winterIm && rodBend > 0.08) {

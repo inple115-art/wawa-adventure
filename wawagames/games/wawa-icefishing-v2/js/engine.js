@@ -476,6 +476,39 @@ window.ICE_ENGINE = (function () {
     return ph === 'night' || ph === 'dawn';
   }
 
+  // 내부 시계는 06:00을 0으로 도는 0~DAY_TOTAL_SEC. 자정 00:00은 06:00에서 18시간 뒤 = 하루의 3/4 지점.
+  function midnightSec() { return B().CLOCK.DAY_TOTAL_SEC * 0.75; }
+  // 시간은 앞으로만 간다. 표시 시계가 자정 00:00을 지날 때마다 날짜 +1. 06:00 내부 순환에서는 날짜가 바뀌지 않는다.
+  function advanceGameClock(delta) {
+    const DAY = B().CLOCK.DAY_TOTAL_SEC;
+    const MID = midnightSec();
+    let remain = Math.max(0, delta || 0);
+    let guard = 0;
+    while (remain > 1e-9 && guard++ < 10000) {
+      const c = st.clockSec;
+      if (c < MID) {
+        const toMid = MID - c;
+        if (remain < toMid) { st.clockSec = c + remain; remain = 0; }
+        else { st.clockSec = MID; st.day = (st.day || 1) + 1; remain -= toMid; }
+      } else {
+        const toWrap = DAY - c;
+        if (toWrap <= 1e-9) { st.clockSec = 0; continue; }
+        if (remain < toWrap) { st.clockSec = c + remain; remain = 0; }
+        else { st.clockSec = 0; remain -= toWrap; }
+      }
+    }
+  }
+  // 현재 시각에서 다음 targetHour(0~24)까지 앞으로 이동. 이미 그 시각이면 다음 날 같은 시각(+24h).
+  function advanceClockToHour(targetHour) {
+    const DAY = B().CLOCK.DAY_TOTAL_SEC;
+    const from6 = (st.clockSec / DAY) * 1440;          // 06:00부터 흐른 분
+    const cur = (from6 + 360) % 1440;                   // 자정부터 흐른 분
+    const target = ((targetHour * 60) % 1440 + 1440) % 1440;
+    let deltaMin = (target - cur + 1440) % 1440;
+    if (deltaMin < 1e-6) deltaMin = 1440;
+    advanceGameClock(deltaMin / 1440 * DAY);
+  }
+
   function formatClock() {
     // 0~900초 -> 06:00 ~ 다음날 06:00
     const totalMin = Math.floor((st.clockSec / B().CLOCK.DAY_TOTAL_SEC) * 24 * 60);
@@ -1373,11 +1406,7 @@ window.ICE_ENGINE = (function () {
     const mx = maxStats();
 
     // 1. 15분 스타듀 시계 (메뉴/모달 없을 때만 흐름)
-    st.clockSec += dt * 2; // v0.6 하루 시간 흐름 2배 (실시간 dt는 그대로)
-    if (st.clockSec >= B().CLOCK.DAY_TOTAL_SEC) {
-      st.clockSec -= B().CLOCK.DAY_TOTAL_SEC;
-      st.day++;
-    }
+    advanceGameClock(dt * 2); // v0.6 하루 시간 흐름 2배 (실시간 dt는 그대로). 날짜는 표시 시계가 00:00을 지날 때 오른다.
 
     // 2. 버프 & 쿨타임 감소
     const buffBefore = st.tempBuffSec || 0;
@@ -1675,7 +1704,7 @@ window.ICE_ENGINE = (function () {
 
     const clk = document.getElementById('hudClock');
     if (clk) {
-      clk.textContent = `D${st.day} ${formatClock()} ${I().t('dayPhase.' + getClockPhase())}`;
+      clk.textContent = `Day ${st.day} ${formatClock()} ${I().t('dayPhase.' + getClockPhase())}`;
     }
     // 체온 유지 버프 타이머 (5:00 형식, 30초 이하 주황 강조)
     const bt = document.getElementById('tempBuffTimer');
@@ -3365,8 +3394,9 @@ window.ICE_ENGINE = (function () {
   function doTentRest(kind) {
     const SV = B().SURVIVAL;
     const cost = kind === 'normal' ? (SV.REST_FULLNESS_COST || 30) : (SV.SLEEP_FULLNESS_COST || 50);
-    if (kind === 'morning') { st.day++; st.clockSec = B().CLOCK.MORNING_JUMP_SEC; resetHoleForSpot(); }
-    else if (kind === 'night') { st.clockSec = B().CLOCK.NIGHT_JUMP_SEC; }
+    // 다음 07:00 / 다음 20:00까지 앞으로만 이동. 자정을 넘길 때만 날짜 +1.
+    if (kind === 'morning') { advanceClockToHour(7); resetHoleForSpot(); }
+    else if (kind === 'night') { advanceClockToHour(20); }
     st.temp = 100;
     st.tempBuffSec = SV.TEMP_BUFF_SEC || 300;
     setFullness(st.fullness - cost);
