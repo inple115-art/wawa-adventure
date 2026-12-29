@@ -4681,6 +4681,201 @@ window.ICE_ENGINE = (function () {
         </div>`;
   }
 
+  // 투명한 여백을 제외한 실제 물고기 이미지의 오른쪽 가장자리 옆에 표시한다.
+  const catchAlphaRowsCache = new Map();
+  let catchMarkObserver = null;
+
+  function catchAlphaRows(img) {
+    const src = img.currentSrc || img.src;
+    if (catchAlphaRowsCache.has(src)) return catchAlphaRowsCache.get(src);
+    const w = img.naturalWidth, h = img.naturalHeight;
+    let points = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    let readable = true;
+    let rows = [[0, 0, 1, 1]];
+    try {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const found = [];
+      for (let y = 0; y < h; y++) {
+        let l = 0, r = w - 1;
+        while (l < w && data[(y * w + l) * 4 + 3] <= 20) l++;
+        if (l === w) continue;
+        while (r > l && data[(y * w + r) * 4 + 3] <= 20) r--;
+        found.push([l, y], [l, y + 1], [r + 1, y], [r + 1, y + 1]);
+      }
+      if (found.length) {
+        // 볼록 껍질만 남겨 흔들리는 동안의 오른쪽 끝을 빠르게 계산한다.
+        const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const lower = [], upper = [];
+        for (let k = 0; k < found.length; k += 4) {
+          if (k === 0) rows = [];
+          rows.push([found[k][0] / w, found[k][1] / h, found[k + 2][0] / w, found[k + 1][1] / h]);
+        }
+        found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        for (const pt of found) {
+          while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+          lower.push(pt);
+        }
+        for (let i = found.length - 1; i >= 0; i--) {
+          const pt = found[i];
+          while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
+          upper.push(pt);
+        }
+        points = lower.slice(0, -1).concat(upper.slice(0, -1)).map(pt => [pt[0] / w, pt[1] / h]);
+      }
+    } catch (err) {
+      readable = false;
+    }
+    const result = { points, rows };
+    if (readable) catchAlphaRowsCache.set(src, result);
+    return result;
+  }
+
+  function bindCatchMark(box) {
+    if (catchMarkObserver) { catchMarkObserver.disconnect(); catchMarkObserver = null; }
+    const stage = box.querySelector('.catch-stage');
+    const mark = stage && stage.querySelector('.catch-mark');
+    const img = stage && stage.querySelector('.catch-hang-fish');
+    if (!mark || !img) return;
+    const sw = img.closest('.catch-swing');
+
+    function localPos(el) {
+      let x = 0, y = 0, node = el;
+      while (node && node !== stage) {
+        const parent = node.offsetParent;
+        x += node.offsetLeft;
+        y += node.offsetTop;
+        if (!parent) break;
+        if (parent !== stage) {
+          x += parent.clientLeft - parent.scrollLeft;
+          y += parent.clientTop - parent.scrollTop;
+        }
+        node = parent;
+      }
+      return { x, y };
+    }
+
+    function place() {
+      if (!stage.isConnected) return;
+      if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;
+      const width = stage.clientWidth;
+      if (!width) return;
+      img.style.removeProperty('height');
+      img.style.removeProperty('width');
+      const { points, rows } = catchAlphaRows(img);
+      const card = stage.closest('.catch-card') || box;
+      const sr = stage.getBoundingClientRect();
+      const scale = sr.width && stage.offsetWidth ? sr.width / stage.offsetWidth : 1;
+      const stageLeft = sr.left + stage.clientLeft * scale;
+      let minLeft = 6, maxRight = width - 6;
+      for (const el of [card, box]) {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        minLeft = Math.max(minLeft, (r.left - stageLeft) / scale + (parseFloat(cs.borderLeftWidth) || 0) + 6);
+        maxRight = Math.min(maxRight, (r.right - stageLeft) / scale - (parseFloat(cs.borderRightWidth) || 0) - 6);
+      }
+
+      const ics = getComputedStyle(img);
+      const fishH = parseFloat(ics.height) || img.offsetHeight;
+      const fishW = parseFloat(ics.width) || img.offsetWidth;
+      const swPos = localPos(sw), imgPos = localPos(img);
+      const scs = getComputedStyle(sw);
+      const origins = scs.transformOrigin.split(' ').map(parseFloat);
+      const ox = origins[0] || 0, oy = origins[1] || 0;
+      const originX = swPos.x + ox, originY = swPos.y + oy;
+
+      const angles = [];
+      for (let a = -7; a <= 7; a += 1.75) {
+        const t = a * Math.PI / 180;
+        angles.push([Math.cos(t), Math.sin(t)]);
+      }
+      function rightEdge(factor) {
+        let edge = -Infinity;
+        const w = fishW * factor, h = fishH * factor;
+        const left = imgPos.x + (fishW - w) / 2 - originX;
+        for (const pt of points) {
+          const x = left + pt[0] * w;
+          const y = imgPos.y + pt[1] * h - originY;
+          for (const [co, si] of angles) {
+            const v = originX + x * co - y * si;
+            if (v > edge) edge = v;
+          }
+        }
+        return edge;
+      }
+
+      const mw = parseFloat(getComputedStyle(mark).width) || mark.offsetWidth;
+      const mh = parseFloat(getComputedStyle(mark).height) || mark.offsetHeight;
+      const pulse = mw * 0.03;
+      const gap = window.innerWidth <= 360 ? 5 : 8;
+      const rightLimit = maxRight - pulse - 2;
+      let edge = rightEdge(1);
+
+      function localEdge(factor) {
+        const markTop = localPos(mark).y - mh * 0.03 - 2;
+        const markBottom = localPos(mark).y + mh + mh * 0.03 + 2;
+        let result = originX;
+        const w = fishW * factor, h = fishH * factor;
+        const left = imgPos.x + (fishW - w) / 2 - originX;
+        for (const row of rows) {
+          for (const [co, si] of angles) {
+            let x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
+            for (let k = 0; k < 4; k++) {
+              const x = left + row[k & 1 ? 2 : 0] * w;
+              const y = imgPos.y + row[k & 2 ? 3 : 1] * h - originY;
+              const tx = originX + x * co - y * si;
+              const ty = originY + x * si + y * co;
+              if (tx > x2) x2 = tx;
+              if (ty < y1) y1 = ty;
+              if (ty > y2) y2 = ty;
+            }
+            if (y2 >= markTop && y1 <= markBottom && x2 > result) result = x2;
+          }
+        }
+        return result;
+      }
+
+      // 좁은 화면에서는 창 안쪽으로 제한하고, 실제로 겹칠 때만 물고기 크기를 줄인다.
+      if (edge + gap + pulse > rightLimit - mw) {
+        const allowed = rightLimit - mw - gap - pulse;
+        if (localEdge(1) > allowed) {
+          let lo = 0.2, hi = 1;
+          for (let i = 0; i < 7; i++) {
+            const mid = (lo + hi) / 2;
+            if (localEdge(mid) <= allowed) lo = mid;
+            else hi = mid;
+          }
+          img.style.height = (fishH * lo).toFixed(2) + 'px';
+          img.style.width = (fishW * lo).toFixed(2) + 'px';
+        }
+      }
+      const left = Math.min(edge + gap + pulse, rightLimit - mw);
+      mark.style.left = Math.max(minLeft + pulse, left).toFixed(2) + 'px';
+      mark.style.right = 'auto';
+      mark.style.visibility = 'visible';
+    }
+
+    img.addEventListener('load', place);
+    img.addEventListener('error', () => {
+      setTimeout(() => {
+        if (stage.isConnected && img.complete && !img.naturalWidth) mark.style.visibility = 'visible';
+      }, 0);
+    });
+    place();
+
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(() => {
+        if (!stage.isConnected) { observer.disconnect(); return; }
+        place();
+      });
+      observer.observe(stage);
+      catchMarkObserver = observer;
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+  }
+
   // --- 포획 결과 모달 ---
   function renderCatchModal(box) {
     if (!pendingCatch) { closeModal(); return; }
@@ -4693,7 +4888,7 @@ window.ICE_ENGINE = (function () {
     else if (fish.type === 'hidden') gradeHtml = `<span class="catch-grade rare">${I().t('badgeHidden')}</span>`;
     const crownMark = (crown === 'gold')
       ? `<span class="catch-crown ${crown}" aria-hidden="true"><i></i><i></i><i></i></span>` : '';
-    const markWord = isNew ? 'New' : (isRecord ? 'record' : '');
+    const markWord = isNew ? 'New' : (isRecord ? 'Record' : '');
     const markHtml = markWord
       ? `<div class="catch-mark ${isNew ? 'is-new' : 'is-record'}"><span class="catch-mark-word">${markWord}</span><span class="catch-mark-cm">${cm}cm</span></div>`
       : '';
@@ -4715,6 +4910,7 @@ window.ICE_ENGINE = (function () {
         </div>
       </div>
     `;
+    bindCatchMark(box);
   }
 
   // --- 병원 리타이어 모달 ---

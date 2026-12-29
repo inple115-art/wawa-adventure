@@ -1413,7 +1413,7 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   max-width: var(--fit-w, 100%);
 }
 
-/* 포획 성공: 이름 앞에 반짝이는 금관, 이름 옆 등급, 오른쪽 아래 New/record */
+/* 포획 성공: 이름 앞에 반짝이는 금관, 이름 옆 등급, 물고기 오른쪽 아래 New/Record */
 .catch-stage { position: relative; width: 100%; }
 .catch-crown {
   position: relative;
@@ -1475,7 +1475,8 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
 .catch-grade.rare { color: #fde047; background: transparent; border-color: #facc15; border-radius: 0; padding: 1px 6px; text-shadow: none; }
 .catch-mark {
   position: absolute; right: 12px; bottom: 8px;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  width: max-content; white-space: nowrap;
   pointer-events: none;
   animation: stardewPop 0.7s steps(3, end) infinite alternate;
 }
@@ -3274,7 +3275,7 @@ button.v07-gear-seg {
 /* b4: 낚시 중지 버튼 가로 폭 약 22% 확대 (오른쪽 끝은 일시정지 옆 고정, 글자 가운데) */
 .v07-stop { min-width: calc(127 * var(--px, 1px)); justify-content: center; text-align: center; }
 
-/* 아주 좁은 화면: 폭이 넓은 물고기와도 겹치지 않도록 오른쪽 아래 여백으로 조금 이동 */
+/* 아주 좁은 화면: 오른쪽 아래 여백으로 조금 이동 */
 @media (max-width: 360px) {
   .catch-mark { right: 6px; bottom: -6px; }
 }
