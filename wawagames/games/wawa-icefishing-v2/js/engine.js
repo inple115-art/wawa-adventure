@@ -2933,7 +2933,7 @@ window.ICE_ENGINE = (function () {
     if (tip && !tip.hidden && modalOpen === 'skills') { hideSkillTip(); return true; }
     if (!modalOpen) return false;
     if (equipPrompt) { equipPrompt = null; renderShopModal(box); return true; }
-    if (modalOpen === 'shop' && shopQtyOpen) { shopQtyOpen = false; shopQty = 1; renderShopModal(box); return true; }
+    if (modalOpen === 'shop' && shopQtyOpen) { shopDetail = null; shopQtyOpen = false; shopQty = 1; renderShopModal(box); return true; }
     if (modalOpen === 'shop' && shopDetail) { shopDetail = null; shopQtyOpen = false; shopQty = 1; renderShopModal(box); return true; }
     if (itemDetail) { itemDetail = null; if (modalOpen === 'items') renderItemsModal(box); return true; }
     if (charGearPick) { charGearPick = null; renderCharModal(box); return true; }
@@ -4915,7 +4915,7 @@ window.ICE_ENGINE = (function () {
     // 상점 탭 & 거래
     if (act === 'shop_tab') { activeShopTab = id; shopDetail = null; shopQtyOpen = false; shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
     if (act === 'shop_buy_sub') { activeShopBuySub = id; shopDetail = null; shopQtyOpen = false; shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
-    if (act === 'shop_slot') { shopDetail = { kind: btn.dataset.kind, id }; shopQtyOpen = false; shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
+    if (act === 'shop_slot') { shopDetail = { kind: btn.dataset.kind, id }; shopQtyOpen = ['bait', 'food'].includes(btn.dataset.kind); shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
     if (act === 'shop_qty_open') {
       shopDetail = { kind: btn.dataset.kind, id };
       shopQtyOpen = true;
@@ -4928,7 +4928,7 @@ window.ICE_ENGINE = (function () {
       renderShopModal(document.getElementById('modalBody'));
       return;
     }
-    if (act === 'shop_qty_cancel') { shopQtyOpen = false; shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
+    if (act === 'shop_qty_cancel') { shopDetail = null; shopQtyOpen = false; shopQty = 1; renderShopModal(document.getElementById('modalBody')); return; }
     if (act === 'shop_qty_buy') {
       const kind = btn.dataset.kind;
       const disc2 = 1 - skVal('sk_gold', 'disc', 0);
@@ -4968,7 +4968,7 @@ window.ICE_ENGINE = (function () {
       if (!t) return;
       if (st.ownedTools.includes(t.id)) { st.toolId = t.id; ST().save(st); renderShopModal(document.getElementById('modalBody')); return; }
       if (st.gold < t.price) { showToast(I().t('notEnoughGold')); return; }
-      st.gold -= t.price; st.ownedTools.push(t.id); equipPrompt = { kind: 'tool', id: t.id }; A().sfx('catch'); ST().save(st);
+      st.gold -= t.price; st.ownedTools.push(t.id); st.toolId = t.id; st.toolDur = t.dur; A().sfx('catch'); ST().save(st);
       shopDetail = null; shopQtyOpen = false; shopQty = 1;
       renderShopModal(document.getElementById('modalBody'));
       return;
@@ -4990,7 +4990,7 @@ window.ICE_ENGINE = (function () {
     if (act === 'buy_rod') {
       const r = G().RODS.find(x => x.id === id);
       if (r && st.gold < r.price) { showToast(I().t('notEnoughGold')); return; }
-      if (r && st.gold >= r.price && !gearLvLocked(r.reqLv)) { st.gold -= r.price; st.ownedRods.push(r.id); equipPrompt = { kind: 'rod', id: r.id }; if (!st.rodDur) st.rodDur = {}; st.rodDur[r.id] = rodMaxDur(r); A().sfx('catch'); ST().save(st); shopDetail = null; shopQtyOpen = false; shopQty = 1; refreshCurModal(); }
+      if (r && st.gold >= r.price && !gearLvLocked(r.reqLv)) { st.gold -= r.price; st.ownedRods.push(r.id); st.rodId = r.id; if (!st.rodDur) st.rodDur = {}; st.rodDur[r.id] = rodMaxDur(r); A().sfx('catch'); ST().save(st); shopDetail = null; shopQtyOpen = false; shopQty = 1; refreshCurModal(); }
       return;
     }
     if (act === 'equip_bought') {
@@ -5014,7 +5014,7 @@ window.ICE_ENGINE = (function () {
     if (act === 'buy_reel') {
       const l = G().REELS.find(x => x.id === id);
       if (l && st.gold < l.price) { showToast(I().t('notEnoughGold')); return; }
-      if (l && st.gold >= l.price && !gearLvLocked(l.reqLv) && !st.ownedReels.includes(l.id)) { st.gold -= l.price; st.ownedReels.push(l.id); equipPrompt = { kind: 'reel', id: l.id }; A().sfx('catch'); ST().save(st); shopDetail = null; shopQtyOpen = false; shopQty = 1; refreshCurModal(); }
+      if (l && st.gold >= l.price && !gearLvLocked(l.reqLv) && !st.ownedReels.includes(l.id)) { st.gold -= l.price; st.ownedReels.push(l.id); st.reelId = l.id; A().sfx('catch'); ST().save(st); shopDetail = null; shopQtyOpen = false; shopQty = 1; refreshCurModal(); }
       return;
     }
     if (act === 'equip_reel') { if (st.ownedReels.includes(id)) st.reelId = id; ST().save(st); refreshCurModal(); return; }
@@ -5700,12 +5700,8 @@ window.ICE_ENGINE = (function () {
         updateActionBar();
       }
     },
-<<<<<<< HEAD
-    debugStartFight: (fishId) => { const f = (fishId && F().BY_ID[fishId]) || (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; if (screen !== 'underwater') { screen = 'underwater'; uw.hookY = 340; } startFight(f); },
-=======
     bossDetectorActive: () => !!activeBossDetector(st && st.spotId),
-    debugStartFight: () => { const f = (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; startFight(f); },
->>>>>>> refs/src/t199
+    debugStartFight: (fishId) => { const f = (fishId && F().BY_ID[fishId]) || (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; if (screen !== 'underwater') { screen = 'underwater'; uw.hookY = 340; } startFight(f); },
     v2test: {
       state: () => st,
       setRod: (id) => {
