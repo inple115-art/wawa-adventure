@@ -1915,14 +1915,11 @@ window.ICE_FISH_DB = (function () {
     if (r < C.GOLD_CHANCE * (1 + b)) {
       crown = 'gold';
       mult = C.GOLD_MIN + Math.random() * (C.GOLD_MAX - C.GOLD_MIN);
-    } else if (r < (C.GOLD_CHANCE + C.SILVER_CHANCE) * (1 + b)) {
-      crown = 'silver';
-      mult = C.SILVER_MIN + Math.random() * (C.SILVER_MAX - C.SILVER_MIN);
     }
     const cm = Math.max(4, Math.round(fish.avgCm * mult));
     // 판매가·경험치: 63종 개편 때 빠졌던 계산을 이전 공식 그대로 복구
-    const valMult = crown === 'gold' ? C.GOLD_VALUE_MULT : crown === 'silver' ? C.SILVER_VALUE_MULT : (0.85 + mult * 0.15);
-    const expMult = crown === 'gold' ? C.GOLD_EXP_MULT : crown === 'silver' ? C.SILVER_EXP_MULT : 1.0;
+    const valMult = crown === 'gold' ? C.GOLD_VALUE_MULT : (0.85 + mult * 0.15);
+    const expMult = crown === 'gold' ? C.GOLD_EXP_MULT : 1.0;
     return {
       cm,
       crown,

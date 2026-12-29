@@ -1,6 +1,6 @@
 /* ==========================================================================
    《와와의 얼음낚시》 마스터 밸런스 설정 (v0.2)
-   모든 시간·생존·얼음깨기·힘겨루기·크기(은관/금관)·경제·랭킹 수치를 한 곳에서 관리
+   모든 시간·생존·얼음깨기·힘겨루기·크기(금관)·경제·랭킹 수치를 한 곳에서 관리
    ========================================================================== */
 window.ICE_BALANCE = {
   // 1. 2배 빠른 하루 시계 (현실 7.5분 = 게임 내 24시간, 총 450초)
@@ -65,7 +65,6 @@ window.ICE_BALANCE = {
     // 어종 등급/힘별 끌어올리기 속도 계수 (그로기 중에도 동일 적용)
     GRADE_PULL_MULT: {
       normal: 1.00,
-      silver: 0.85,
       rare: 0.72,
       gold: 0.68,
       stageBoss: 0.64,
@@ -110,18 +109,13 @@ window.ICE_BALANCE = {
     APPROACH_SPEED: 16
   },
 
-  // 5. 크기 & 3단계 왕관 공식 (52종 전 어종 공통)
+  // 5. 크기 & 금관 공식 (52종 전 어종 공통)
   CROWN: {
     NORMAL_MIN: 0.80,
     NORMAL_MAX: 1.15,
-    SILVER_MIN: 1.20,           // 은관 (대어)
-    SILVER_MAX: 1.45,
-    SILVER_CHANCE: 0.14,
-    GOLD_MIN: 1.50,             // 금관 (월척)
+    GOLD_MIN: 1.50,             // 금관 (대어)
     GOLD_MAX: 1.85,
-    GOLD_CHANCE: 0.025,
-    SILVER_VALUE_MULT: 1.45,
-    SILVER_EXP_MULT: 1.35,
+    GOLD_CHANCE: 0.10,
     GOLD_VALUE_MULT: 2.60,
     GOLD_EXP_MULT: 2.20
   },
@@ -167,7 +161,6 @@ window.ICE_BALANCE = {
   // 7. 허브 메인 랭킹 종합 낚시 점수 공식
   RANKING: {
     SPECIES_PTS: 300,
-    SILVER_PTS: 150,
     GOLD_PTS: 600,
     LEVEL_PTS: 120,
     BOSS_CM_MULT: 2,
