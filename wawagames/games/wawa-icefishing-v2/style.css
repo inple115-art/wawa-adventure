@@ -293,8 +293,8 @@ html, body {
 .dex-card img { width: 52px; height: 52px; object-fit: contain; display: block; margin: 0 auto 3px; }
 .dex-sil { font-size: 26px; font-weight: 900; line-height: 52px; color: #64748b; }
 .dex-name { font-weight: 800; font-size: 11px; }
-.b-boss { background: #dc2626; color: #fff; font-size: 9px; padding: 1px 4px; font-weight: 900; }
-.b-hid { background: #eab308; color: #1b120c; font-size: 9px; padding: 1px 4px; font-weight: 900; }
+.b-boss { background: transparent; color: #ef4444; border: 1px solid #ef4444; border-radius: 0; display: inline-block; line-height: 1.2; font-size: 9px; padding: 1px 4px; font-weight: 900; text-shadow: none; }
+.b-hid { background: transparent; color: #fde047; border: 1px solid #facc15; border-radius: 0; display: inline-block; line-height: 1.2; font-size: 9px; padding: 1px 4px; font-weight: 900; text-shadow: none; }
 
 /* 포획 모달 */
 .catch-card { text-align: center; padding: 6px; }
@@ -1471,8 +1471,8 @@ html[lang="en"] .title-main, body.lang-en .title-main { font-size: 38px; }
   padding: 1px 6px; border: 2px solid;
 }
 .catch-grade.gold { color: #fef08a; background: #854d0e; border-color: #facc15; }
-.catch-grade.boss { color: #fde047; background: #111111; border-color: #facc15; padding: 1px 6px; text-shadow: none; }
-.catch-grade.rare { color: #1b120c; background: #eab308; border-color: #fde047; }
+.catch-grade.boss { color: #ef4444; background: transparent; border-color: #ef4444; border-radius: 0; padding: 1px 6px; text-shadow: none; }
+.catch-grade.rare { color: #fde047; background: transparent; border-color: #facc15; border-radius: 0; padding: 1px 6px; text-shadow: none; }
 .catch-mark {
   position: absolute; right: 12px; bottom: 8px;
   display: flex; flex-direction: column; align-items: flex-end; gap: 1px;

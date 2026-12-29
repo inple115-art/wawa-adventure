@@ -4381,7 +4381,7 @@ window.ICE_ENGINE = (function () {
           ? rec.top3
           : (rec.maxCm > 0 ? [{ cm: rec.maxCm, crown: rec.gold ? 'gold' : 'none' }] : []);
         const goldRec = rec.goldMaxCm ? `👑 ${rec.goldMaxCm} cm` : (rec.gold ? `👑 ${rec.maxCm} cm` : I().t('dexNoRecord'));
-        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : f.type === 'hidden' ? '<span class="b-hid">✨</span>' : '';
+        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : f.type === 'hidden' ? `<span class="b-hid">${I().t('badgeHidden')}</span>` : '';
 
         box.innerHTML = modalHeader(`📖 ${I().nameOf(f.name)}`) + `
           <div class="m-scroll">
@@ -4455,7 +4455,7 @@ window.ICE_ENGINE = (function () {
       });
       body = `<div class="dex-grid">` + dexSorted(filtered).map(f => {
         const rec = st.dex[f.id];
-        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : (f.type === 'hidden' || f.type === 'jackpot') ? '<span class="b-hid">✨</span>' : '';
+        const badge = (f.type === 'boss' || f.bossStage) ? '<span class="b-boss">BOSS</span>' : (f.type === 'hidden' || f.type === 'jackpot') ? `<span class="b-hid">${f.type === 'hidden' ? I().t('badgeHidden') : '✨'}</span>` : '';
         if (!rec) {
           return `<div class="dex-card unk"><div class="dex-sil">?</div><div class="dex-name">??? ${badge}</div><small>Lv.${f.lv}</small></div>`;
         }
@@ -4644,9 +4644,8 @@ window.ICE_ENGINE = (function () {
     const full = st.icebox.length >= curBox().cap;
     const isBoss = fish.type === 'boss' || !!fish.bossStage;
     let gradeHtml = '';
-    if (isBoss) gradeHtml = `<span class="catch-grade boss">boss</span>`;
-    else if (fish.type === 'hidden') gradeHtml = `<span class="catch-grade rare">[${I().t('badgeHidden').replace('✨ ', '')}]</span>`;
-    else if (crown === 'gold') gradeHtml = `<span class="catch-grade gold">${I().t('gradeTrophy')}</span>`;
+    if (isBoss) gradeHtml = `<span class="catch-grade boss">BOSS</span>`;
+    else if (fish.type === 'hidden') gradeHtml = `<span class="catch-grade rare">${I().t('badgeHidden')}</span>`;
     const crownMark = (crown === 'gold')
       ? `<span class="catch-crown ${crown}" aria-hidden="true"><i></i><i></i><i></i></span>` : '';
     const markWord = isNew ? 'New' : (isRecord ? 'record' : '');
