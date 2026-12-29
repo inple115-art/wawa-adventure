@@ -235,7 +235,7 @@ html, body {
 /* 2D 월드맵 */
 .world-map-board {
   position: relative; width: 100%; height: auto; aspect-ratio: 4 / 3;
-  background: #1b3d64 url('assets/bg_worldmap.png?v=0.3.15') center / 100% 100% no-repeat;
+  background: #1b3d64 url('assets/bg_worldmap.png?v=2.4.1') center / 100% 100% no-repeat;
   image-rendering: pixelated;
   border: 3px solid var(--outline); overflow: hidden;
 }
@@ -2145,14 +2145,14 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
   font-size: 15px;
   color: #fff3d2;
   text-shadow: 2px 2px 0 #3a1d0a, -1px 0 0 #3a1d0a, 0 -1px 0 #3a1d0a, 1px 0 0 #3a1d0a;
-  background-image: url('assets/ui/title_btn_main.png?v=2.0.2');
+  background-image: url('assets/ui/title_btn_main.png?v=2.4.1');
 }
 .title-overlay .title-btns #btnContinue {
   color: #eaf8ff;
   text-shadow: 2px 2px 0 #1d2c3c, -1px 0 0 #1d2c3c, 0 -1px 0 #1d2c3c, 1px 0 0 #1d2c3c;
 }
 .title-overlay .title-btns .px-btn.big:active {
-  background-image: url('assets/ui/title_btn_main_pressed.png?v=2.0.2');
+  background-image: url('assets/ui/title_btn_main_pressed.png?v=2.4.1');
   transform: translateY(2px);
   filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.55));
   padding-top: 8px;
@@ -2164,11 +2164,11 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
   font-size: 13px;
   color: #e8f4fc;
   text-shadow: 2px 2px 0 #160c06;
-  background-image: url('assets/ui/title_btn_sub.png?v=2.0.2');
+  background-image: url('assets/ui/title_btn_sub.png?v=2.4.1');
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .title-overlay .title-sub-btns .px-btn:active {
-  background-image: url('assets/ui/title_btn_sub_pressed.png?v=2.0.2');
+  background-image: url('assets/ui/title_btn_sub_pressed.png?v=2.4.1');
   transform: translateY(2px);
   filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.55));
 }
@@ -2180,8 +2180,8 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
-#btnTitleSettings::before { width: 20px; height: 18px; background-image: url('assets/ui/title_ico_gear.png?v=2.0.2'); }
-#btnTitleHub::before { width: 18px; height: 14px; background-image: url('assets/ui/title_ico_arrow.png?v=2.0.2'); }
+#btnTitleSettings::before { width: 20px; height: 18px; background-image: url('assets/ui/title_ico_gear.png?v=2.4.1'); }
+#btnTitleHub::before { width: 18px; height: 14px; background-image: url('assets/ui/title_ico_arrow.png?v=2.4.1'); }
 
 /* 우측 상단 언어 탭: 작은 겨울 원목·얼음 탭, 선택은 랜턴 골드 */
 .title-overlay .title-lang { gap: 4px; }
@@ -2190,7 +2190,7 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
   height: 28px;
   padding: 1px 8px 0;
   border: 10px solid transparent;
-  border-image: url('assets/ui/title_lang_tab.png?v=2.0.2') 10 fill stretch;
+  border-image: url('assets/ui/title_lang_tab.png?v=2.4.1') 10 fill stretch;
   background: transparent;
   border-radius: 0;
   color: #e8f4fc;
@@ -2201,7 +2201,7 @@ body.lang-ja .title-overlay .title-sub { top: calc(17% + 204px); }
   filter: drop-shadow(0 2px 0 rgba(16, 8, 4, 0.5));
 }
 .title-overlay .title-lang button.on {
-  border-image-source: url('assets/ui/title_lang_tab_on.png?v=2.0.2');
+  border-image-source: url('assets/ui/title_lang_tab_on.png?v=2.4.1');
   background: transparent;
   color: #3a1d0a;
   text-shadow: 1px 1px 0 rgba(255, 236, 180, 0.7);

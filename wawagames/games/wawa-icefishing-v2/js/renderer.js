@@ -605,14 +605,14 @@ window.ICE_RENDERER = (function () {
   const HOLD_ROD_SPR = {};
   const HOLD_REEL_SPR = {};
   const HOLD_BASE = new Image();
-  HOLD_BASE.src = 'assets/wawa_idle_nrod.png?v=0.5.3';
+  HOLD_BASE.src = 'assets/wawa_idle_nrod.png?v=2.4.1';
   (function loadHoldGear() {
     for (let i = 1; i <= 8; i++) {
       const rod = new Image();
-      rod.src = 'assets/rods/rod_held_r' + i + '.png?v=0.5.3';
+      rod.src = 'assets/rods/rod_held_r' + i + '.png?v=2.4.1';
       HOLD_ROD_SPR['r' + i] = rod;
       const reel = new Image();
-      reel.src = 'assets/shop/reel_rl' + i + '.png?v=0.5.3';
+      reel.src = 'assets/shop/reel_rl' + i + '.png?v=2.4.1';
       HOLD_REEL_SPR['rl' + i] = reel;
     }
   })();
@@ -925,7 +925,7 @@ window.ICE_RENDERER = (function () {
   (function loadToolStrikeSprites() {
     for (let i = 1; i <= 8; i++) {
       const im = new Image();
-      im.src = 'assets/shop/tool_strike_t' + i + '.png?v=0.5.3';
+      im.src = 'assets/shop/tool_strike_t' + i + '.png?v=2.4.1';
       TOOL_STRIKE_SPR['t' + i] = im;
     }
   })();
@@ -939,7 +939,7 @@ window.ICE_RENDERER = (function () {
   (function loadPickSprites() {
     ['t4', 't8'].forEach((id) => {
       const im = new Image();
-      im.src = 'assets/shop/tool_' + id + '.png?v=0.5.3';
+      im.src = 'assets/shop/tool_' + id + '.png?v=2.4.1';
       PICK_SPR[id] = im;
     });
   })();
@@ -1721,7 +1721,7 @@ window.ICE_RENDERER = (function () {
 
   // ===== v0.6 지역 배경 NPC 애니메이션 (3 너구리, 5 토끼, 6 불여우, 11·12 키무라 담배 연기) =====
   const SPOT_ANIM_IMG = {};
-  const SPOT_ANIM_VER = '?v=0.61.9';
+  const SPOT_ANIM_VER = '?v=2.4.1';
   // v0.61.8: 배경 NPC 애니메이션은 개별 프레임 PNG 대신 가로 1장짜리 스프라이트 시트에서 잘라 그린다.
   // 시트 9장 + 정적 테이블 3장 = 12장만 받으면 전 스팟·전 시간대 프레임이 모두 준비된다.
   const SPOT_ANIM_SHEETS = {
@@ -2110,12 +2110,12 @@ window.ICE_RENDERER = (function () {
   const SNOW_GROUND_EDGE_Y = 130.5; // 720x1280 기준 눈 턱 y≈361 ((130.5+50)*2=361)
   let hitLogoIm = null, biteLogoStart = -1, biteLogoLast = -1;
   function hitLogoImage() {
-    if (!hitLogoIm) { hitLogoIm = new Image(); hitLogoIm.src = 'assets/v07/fishing/hit_logo_v07.png?v=2.3.2'; }
+    if (!hitLogoIm) { hitLogoIm = new Image(); hitLogoIm.src = 'assets/v07/fishing/hit_logo_v07.png?v=2.4.1'; }
     return hitLogoIm;
   }
   let bobberIm = null;
   function bobberImage() {
-    if (!bobberIm) { bobberIm = new Image(); bobberIm.src = 'assets/v07/fishing/bobber_v07.png?v=2.3.1'; }
+    if (!bobberIm) { bobberIm = new Image(); bobberIm.src = 'assets/v07/fishing/bobber_v07.png?v=2.4.1'; }
     return bobberIm;
   }
   const baitImgs = {};
@@ -2623,9 +2623,9 @@ window.ICE_RENDERER = (function () {
     let e = SIL_SHEETS[kind];
     if (!e) {
       const im = new Image();
-      const edge = new Image(); edge.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge.png?v=2.3.6';
-      const edgeY = new Image(); edgeY.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge_yellow.png?v=2.3.6';
-      im.src = 'assets/v07/fishing/sil_swim_' + kind + '.png?v=2.3.6';
+      const edge = new Image(); edge.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge.png?v=2.4.1';
+      const edgeY = new Image(); edgeY.src = 'assets/v07/fishing/sil_swim_' + kind + '_edge_yellow.png?v=2.4.1';
+      im.src = 'assets/v07/fishing/sil_swim_' + kind + '.png?v=2.4.1';
       e = SIL_SHEETS[kind] = { im, edge, edgeY };
     }
     return e;
@@ -3264,7 +3264,7 @@ window.ICE_RENDERER = (function () {
 
   let angryIm = null;
   function drawAngryIcon(fx, fy, sz) {
-    if (!angryIm) { angryIm = new Image(); angryIm.src = 'assets/v07/fishing/angry_icon_v07.png?v=2.3.2'; }
+    if (!angryIm) { angryIm = new Image(); angryIm.src = 'assets/v07/fishing/angry_icon_v07.png?v=2.4.1'; }
     if (!angryIm.complete || !angryIm.naturalWidth) return;
     const beat = 1 + Math.sin(animTime * 9) * 0.09;
     const iw = 20 * beat, ih = iw * angryIm.naturalHeight / angryIm.naturalWidth;
@@ -3408,7 +3408,7 @@ window.ICE_RENDERER = (function () {
   (function loadLandRodSprites() {
     for (let i = 1; i <= 8; i++) {
       const im = new Image();
-      im.src = 'assets/rods/rod_land_r' + i + '.png?v=0.5.3';
+      im.src = 'assets/rods/rod_land_r' + i + '.png?v=2.4.1';
       LAND_ROD_SPR['r' + i] = im;
     }
   })();

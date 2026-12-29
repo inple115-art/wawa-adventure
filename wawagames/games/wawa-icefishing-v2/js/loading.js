@@ -50,18 +50,18 @@
     return ids;
   }
   const urls = [
-    'assets/v07/bg_title_v07_sunset.webp?v=2.0.0',
+    'assets/v07/bg_title_v07_sunset.webp?v=2.4.1',
     'assets/icon_wawa_icefishing.png',
-    'assets/wawa_winter_idle.png?v=0.3.5',
-    'assets/wawa_idle_rod_r1.png?v=0.3.12',
-    'assets/wawa_sprite.png?v=0.3.5',
-    'assets/obj_tent.png?v=0.3.5',
-    'assets/obj_brazier.png?v=0.3.24',
-    'assets/brazier_oak_unlit.png?v=0.61.10',
-    'assets/brazier_w1_burn.png?v=0.4.3',
-    'assets/obj_ice_hole.png?v=0.3.5',
-    'assets/bg_above_s1.png?v=0.6',
-    'assets/bg_above_spot1.png?v=0.5.1',
+    'assets/wawa_winter_idle.png?v=2.4.1',
+    'assets/wawa_idle_rod_r1.png?v=2.4.1',
+    'assets/wawa_sprite.png?v=2.4.1',
+    'assets/obj_tent.png?v=2.4.1',
+    'assets/obj_brazier.png?v=2.4.1',
+    'assets/brazier_oak_unlit.png?v=2.4.1',
+    'assets/brazier_w1_burn.png?v=2.4.1',
+    'assets/obj_ice_hole.png?v=2.4.1',
+    'assets/bg_above_s1.png?v=2.4.1',
+    'assets/bg_above_spot1.png?v=2.4.1',
     'assets/fish/salmon.png'
   ];
 

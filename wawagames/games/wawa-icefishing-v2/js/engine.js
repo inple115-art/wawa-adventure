@@ -2624,10 +2624,10 @@ window.ICE_ENGINE = (function () {
     const handleImg = document.getElementById('imgReelHandle');
     const upImg = document.getElementById('imgReelRaise');
     const downImg = document.getElementById('imgReelDrop');
-    const bodySrc = 'assets/v07/reel_body_rl' + reelN + '_nohandle.webp?v=2.0.1';
-    const handleSrc = 'assets/v07/reel_handle_rl' + reelN + '.webp?v=2.0.1';
-    const upSrc = 'assets/v07/reel_up_rl' + reelN + '.webp?v=2.0.0';
-    const downSrc = 'assets/v07/reel_down_rl' + reelN + '.webp?v=2.0.0';
+    const bodySrc = 'assets/v07/reel_body_rl' + reelN + '_nohandle.webp?v=2.4.1';
+    const handleSrc = 'assets/v07/reel_handle_rl' + reelN + '.webp?v=2.4.1';
+    const upSrc = 'assets/v07/reel_up_rl' + reelN + '.webp?v=2.4.1';
+    const downSrc = 'assets/v07/reel_down_rl' + reelN + '.webp?v=2.4.1';
     if (bodyImg && bodyImg.getAttribute('src') !== bodySrc) bodyImg.setAttribute('src', bodySrc);
     if (handleImg && handleImg.getAttribute('src') !== handleSrc) handleImg.setAttribute('src', handleSrc);
     if (handleImg) syncReelHandleOrigin(handleImg, reelN);
@@ -2635,7 +2635,7 @@ window.ICE_ENGINE = (function () {
     if (upImg && upImg.getAttribute('src') !== upSrc) upImg.setAttribute('src', upSrc);
     if (downImg && downImg.getAttribute('src') !== downSrc) downImg.setAttribute('src', downSrc);
     const pullImg = document.getElementById('imgReelPull');
-    const pullSrc = 'assets/v07/reel_pull_rl' + reelN + '.webp?v=2.0.0';
+    const pullSrc = 'assets/v07/reel_pull_rl' + reelN + '.webp?v=2.4.1';
     if (pullImg && pullImg.getAttribute('src') !== pullSrc) pullImg.setAttribute('src', pullSrc);
   }
 
@@ -3131,7 +3131,7 @@ window.ICE_ENGINE = (function () {
       </button>`;
     }).join('');
 
-    const V = '?v=2.1.1';
+    const V = '?v=2.4.1';
     let fogHtml = '';
     if (unlockedMax < 10) {
       fogHtml += `<img class="wm-fog-img static" src="assets/v07/worldmap/fog_stage_${unlockedMax}.webp${V}" alt="" draggable="false">`;
@@ -3274,9 +3274,9 @@ window.ICE_ENGINE = (function () {
     }).filter(Boolean).join('');
 
     const gearIcon = (kind, id) => {
-      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=0.5.2" alt="">`;
-      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=0.3.15" alt="">`;
-      return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=0.3.15" alt="">`;
+      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=2.4.1" alt="">`;
+      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=2.4.1" alt="">`;
+      return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=2.4.1" alt="">`;
     };
     const equippedSlot = (kind, id, name, note) => `<button type="button" class="shop-slot inv-slot owned" data-mact="char_gear" data-kind="${kind}" data-id="${id}">
         ${gearIcon(kind, id)}
@@ -3324,9 +3324,9 @@ window.ICE_ENGINE = (function () {
       : G().REELS.filter(l => st.ownedReels.includes(l.id));
     const equippedId = kind === 'tool' ? st.toolId : kind === 'rod' ? st.rodId : st.reelId;
     const gearIcon = (id) => {
-      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=0.5.2" alt="">`;
-      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=0.3.15" alt="">`;
-      return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=0.3.15" alt="">`;
+      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=2.4.1" alt="">`;
+      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=2.4.1" alt="">`;
+      return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=2.4.1" alt="">`;
     };
     const infoOf = (it) => {
       if (kind === 'tool') return `ATK ${it.atk} · ${I().t('dur')} ${it.id === st.toolId ? Math.ceil(st.toolDur) : it.dur}/${it.dur}`;
@@ -3364,7 +3364,7 @@ window.ICE_ENGINE = (function () {
 
   // --- 아이템창 (소모품: 미끼 / 집어제 / 음식 / 보온품 + 단축바 등록) ---
   function itemIconHtml(kind, id) {
-    return `<img class="inv-ico" src="assets/items/${kind}_${id}.png?v=0.3.17" alt="">`;
+    return `<img class="inv-ico" src="assets/items/${kind}_${id}.png?v=2.4.1" alt="">`;
   }
 
   function itemDetailHtml() {
@@ -3532,8 +3532,8 @@ window.ICE_ENGINE = (function () {
     const kind = shopDetail.kind;
     const id = shopDetail.id;
     const gearIco = (kind, id) => {
-      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=0.3.15" alt="">`;
-      if (kind === 'reel') return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=0.3.15" alt="">`;
+      if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=2.4.1" alt="">`;
+      if (kind === 'reel') return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=2.4.1" alt="">`;
       return null;
     };
     let ico = gearIco(kind, id) || '🎣', name = '', info = '', action = '';
@@ -3566,7 +3566,7 @@ window.ICE_ENGINE = (function () {
     } else if (kind === 'tool') {
       const tl = G().TOOLS.find(x => x.id === id);
       if (!tl) return '';
-      ico = `<img class="shop-gear-ico" src="assets/shop/tool_${tl.id}.png?v=0.5.2" alt="">`;
+      ico = `<img class="shop-gear-ico" src="assets/shop/tool_${tl.id}.png?v=2.4.1" alt="">`;
       name = I().nameOf(tl.name);
       const owned = st.ownedTools.includes(tl.id);
       const eq = st.toolId === tl.id;
@@ -3649,19 +3649,19 @@ window.ICE_ENGINE = (function () {
           const owned = st.ownedRods.includes(r.id);
           const locked = gearLvLocked(r.reqLv);
           const price = owned ? (st.rodId === r.id ? I().t('equipped') : I().t('shopOwned')) : r.price.toLocaleString() + 'G';
-          return slot('rod', r.id, img(`assets/shop/rod_${r.id}.png?v=0.5.3`), I().nameOf(r.name), price, (owned ? 'owned ' : '') + (locked && !owned ? 'locked' : ''));
+          return slot('rod', r.id, img(`assets/shop/rod_${r.id}.png?v=2.4.1`), I().nameOf(r.name), price, (owned ? 'owned ' : '') + (locked && !owned ? 'locked' : ''));
         }).join(''));
         body += `<h4 class="shop-sec-title">🌀 ${I().t('shopSubReels')}</h4>` + grid(G().REELS.map(l => {
           const owned = st.ownedReels.includes(l.id);
           const locked = gearLvLocked(l.reqLv);
           const price = owned ? (st.reelId === l.id ? I().t('equipped') : I().t('shopOwned')) : l.price.toLocaleString() + 'G';
-          return slot('reel', l.id, img(`assets/shop/reel_${l.id}.png?v=0.5.3`), I().nameOf(l.name), price, (owned ? 'owned ' : '') + (locked && !owned ? 'locked' : ''));
+          return slot('reel', l.id, img(`assets/shop/reel_${l.id}.png?v=2.4.1`), I().nameOf(l.name), price, (owned ? 'owned ' : '') + (locked && !owned ? 'locked' : ''));
         }).join(''));
       } else if (activeShopBuySub === 'tools') {
         body += grid(G().TOOLS.map(tl => {
           const owned = st.ownedTools.includes(tl.id);
           const price = owned ? (st.toolId === tl.id ? I().t('equipped') : I().t('shopOwned')) : tl.price.toLocaleString() + 'G';
-          return slot('tool', tl.id, img(`assets/shop/tool_${tl.id}.png?v=0.5.3`), I().nameOf(tl.name), price, owned ? 'owned' : '');
+          return slot('tool', tl.id, img(`assets/shop/tool_${tl.id}.png?v=2.4.1`), I().nameOf(tl.name), price, owned ? 'owned' : '');
         }).join(''));
       } else if (activeShopBuySub === 'bait') {
         body += grid(G().BAITS.map(b => {
@@ -3755,8 +3755,8 @@ window.ICE_ENGINE = (function () {
     if (!equipPrompt) return '';
     const name = equipPromptName(equipPrompt);
     const ico = equipPrompt.kind === 'tool'
-      ? '<img class="shop-gear-ico" src="assets/shop/tool_' + equipPrompt.id + '.png?v=0.5.2" alt="">'
-      : '<img class="shop-gear-ico" src="assets/shop/' + equipPrompt.kind + '_' + equipPrompt.id + '.png?v=0.3.15" alt="">';
+      ? '<img class="shop-gear-ico" src="assets/shop/tool_' + equipPrompt.id + '.png?v=2.4.1" alt="">'
+      : '<img class="shop-gear-ico" src="assets/shop/' + equipPrompt.kind + '_' + equipPrompt.id + '.png?v=2.4.1" alt="">';
     const q = I().t('equipAsk').replace('{name}', name);
     return '<div class="shop-detail-pop equip-ask-pop" id="equipAskPop" role="dialog" aria-modal="true">' +
       '<div class="shop-detail-card">' +
@@ -4672,7 +4672,7 @@ window.ICE_ENGINE = (function () {
   function catchHangHtml(fish, fallbackUrl) {
     const key = (fish && (fish.spriteKey || fish.id)) || 'smelt';
     const size = catchHangSize(fish);
-    const src = `assets/fish_hang/${key}.png?v=2.4.0`;
+    const src = `assets/fish_hang/${key}.png?v=2.4.1`;
     return `<div class="catch-hang hang-${size}" data-size="${size}">
           <div class="catch-swing">
             <span class="catch-line" aria-hidden="true"></span>

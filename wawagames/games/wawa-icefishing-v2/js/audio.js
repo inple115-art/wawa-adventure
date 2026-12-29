@@ -296,9 +296,9 @@ window.ICE_AUDIO = (function () {
   // ===== 힘싸움 BGM v0.7: 일반 / 희귀 / 보스 (와와의 모험풍 단순 칩, 끊김 없는 루프 OGG) =====
   // 'fight' = 일반, 'fight_rare' = 희귀, 'fight_boss' = 보스
   const FIGHT_TRACKS = {
-    fight:      'assets/sfx/fight_normal.ogg?v=0.7.0',
-    fight_rare: 'assets/sfx/fight_rare.ogg?v=0.7.0',
-    fight_boss: 'assets/sfx/fight_boss.ogg?v=0.7.0'
+    fight:      'assets/sfx/fight_normal.ogg?v=2.4.1',
+    fight_rare: 'assets/sfx/fight_rare.ogg?v=2.4.1',
+    fight_boss: 'assets/sfx/fight_boss.ogg?v=2.4.1'
   };
   // 파일은 -19.6 LUFS 로 마스터됨. 대기 BGM(calm) 체감 음량과 크게 차이 나지 않게 낮춰 재생
   const FIGHT_GAIN = 0.16;
@@ -620,7 +620,7 @@ window.ICE_AUDIO = (function () {
     const c = ctx;
     if (!c || reelBuf || reelLoading) return;
     reelLoading = true;
-    fetch('assets/sfx/reel_carlos.mp3?v=0.3.7')
+    fetch('assets/sfx/reel_carlos.mp3?v=2.4.1')
       .then(r => r.arrayBuffer())
       .then(ab => c.decodeAudioData(ab))
       .then(buf => {
@@ -706,7 +706,7 @@ window.ICE_AUDIO = (function () {
     const g = (grade === 'boss' || grade === 'big') ? grade : 'normal';
     try {
       if (landingAudio) { landingAudio.pause(); landingAudio.currentTime = 0; }
-      const a = new Audio('assets/sfx/landing_' + g + '.mp3?v=0.3.5');
+      const a = new Audio('assets/sfx/landing_' + g + '.mp3?v=2.4.1');
       a.volume = Math.max(0, Math.min(1, sfxVol * 0.92));
       landingAudio = a;
       const p = a.play();
