@@ -4786,13 +4786,13 @@ window.ICE_ENGINE = (function () {
       const lx = ((e.clientX - rect.left) / rect.width) * R().W;
       const ly = ((e.clientY - rect.top) / rect.height) * R().H - ((R().topPad) || 0);
       if (screen === 'above') {
-        const br = R().WARMTH_RECT;
+        const br = R().warmthRectFor ? R().warmthRectFor(curSpot()) : R().WARMTH_RECT;
         if (br && lx >= br.x && lx <= br.x + br.w && ly >= br.y && ly <= br.y + br.h) {
           openModal('brazier');
           return;
         }
         const t = R().tentRectFor ? R().tentRectFor(curSpot()) : R().TENT_RECT;
-        if (lx >= t.x && lx <= t.x + t.w && ly >= t.y && ly <= t.y + t.h) {
+        if (curSpot().id !== 's1' && lx >= t.x && lx <= t.x + t.w && ly >= t.y && ly <= t.y + t.h) {
           openModal('tent');
           return;
         }
@@ -4807,13 +4807,13 @@ window.ICE_ENGINE = (function () {
           return;
         }
         const hut = R().HUT_RECT;
-        if (sp.id === 's1' && bearInHut() && hut && lx >= hut.x && lx <= hut.x + hut.w && ly >= hut.y && ly <= hut.y + hut.h) {
+        if (false && sp.id === 's1' && bearInHut() && hut && lx >= hut.x && lx <= hut.x + hut.w && ly >= hut.y && ly <= hut.y + hut.h) {
           openBearDialogue();
           return;
         }
         const nRect = R().npcRectFor ? R().npcRectFor(sp) : R().NPC_RECT;
         const bearHere = !(sp.id === 's1' && bearInHut());
-        if (!sp.hasKimura && bearHere && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
+        if (sp.id !== 's1' && !sp.hasKimura && bearHere && nRect && lx >= nRect.x - 10 && lx <= nRect.x + nRect.w + 10 && ly >= nRect.y - 10 && ly <= nRect.y + nRect.h + 10) {
           const q = activeQuestForSpot(sp.id);
           const fallbackQ = spotQuests(sp.id)[0];
           const speaker = q ? I().nameOf(q.npc) : (fallbackQ ? I().nameOf(fallbackQ.npc) : I().nameOf(sp.name));

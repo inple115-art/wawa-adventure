@@ -52,8 +52,64 @@ window.ICE_RENDERER = (function () {
   }
   // 대기 화면 얼음구멍: 전부 x 190, y 425, h 66 / 너비 s7만 96, 나머지 95
   function holeRectFor(spot) {
+    // 1지역: 새 배경에 그려진 구멍 중심 (720x1280 기준 (466,1008) → 논리 (233, 454), topPad 50 기준)
+    if (spot && spot.id === 's1') return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
     const w = spot && spot.id === 's7' ? 96 : 95;
     return { x: 190, y: 425, w, h: 66 };
+  }
+  // 1지역 새 배경(720x1280, 9:16): 승인 배치 — 와와 왼쪽, 낚싯대 끝이 구멍 중심 바로 위
+  const S1_NEW = { top: -50, h: 640, wawaX: 133, wawaY: 405 };
+  const S1_WARMTH_RECT = { x: 4, y: 470, w: 56, h: 62 };
+  function isS1New(spot) { return !!(spot && spot.id === 's1'); }
+  function warmthRectFor(spot) { return isS1New(spot) ? S1_WARMTH_RECT : WARMTH_RECT; }
+  // 9:16 배경을 장면 좌표 top=-50부터 640 높이로 그리고, 그보다 긴 화면은 위·아래 가장자리 줄로 이어 붙인다.
+  function drawS1NewBackground(spot, clockSec) {
+    const bg = window.ICE_ASSETS.getScene('bg_above_s1');
+    if (!bg) { ctx.fillStyle = '#0b192c'; ctx.fillRect(0, -topPad, W, H); return; }
+    const y0 = S1_NEW.top, y1 = S1_NEW.top + S1_NEW.h;
+    drawTimedBackground(bg, spot, clockSec, 0, y0, W, S1_NEW.h);
+    const pack = timeVariants(spot, bg);
+    const iw = bg.naturalWidth || bg.width, ih = bg.naturalHeight || bg.height;
+    const bl = timeBlend(clockSec || 0);
+    const KY = S1_NEW.h / ih; // 논리 단위 / 원본 px
+    const band = (variant, top, lenLogical, seg) => {
+      const src = pack && pack[variant] ? pack[variant] : bg;
+      const bandSrc = Math.min(ih, Math.round((top ? 60 : 170) * ih / 1280));
+      const srcLen = Math.min(bandSrc, lenLogical / KY);
+      const flip = seg % 2 === 0;
+      let sy;
+      if (!top) sy = flip ? ih - srcLen : ih - bandSrc;
+      else sy = flip ? 0 : bandSrc - srcLen;
+      return { src, sy, srcLen, flip };
+    };
+    const drawSeg = (variant, top, lenLogical, seg, dy, dh, alpha) => {
+      const q = band(variant, top, lenLogical, seg);
+      ctx.save();
+      if (alpha < 1) ctx.globalAlpha = alpha;
+      let ddy = dy;
+      if (q.flip) { ctx.translate(0, dy + dh); ctx.scale(1, -1); ddy = 0; }
+      ctx.drawImage(q.src, 0, q.sy, iw, q.srcLen, 0, ddy, W, dh);
+      ctx.restore();
+    };
+    const fillEdge = (top, ya, yb) => {
+      if (yb - ya <= 0.001) return;
+      const bandDst = Math.min(ih, Math.round((top ? 60 : 170) * ih / 1280)) * KY;
+      let filled = 0, seg = 0;
+      const total = yb - ya;
+      while (filled < total - 0.001) {
+        const len = Math.min(bandDst, total - filled);
+        // 아래: 첫 구간은 배경 아래 끝에서 반전해 이어 붙임. 위: 배경 위 끝에서 반전.
+        const dy = top ? (yb - filled - len) : (ya + filled);
+        const eps = seg === 0 ? 0 : 1;
+        const d0 = top ? dy - (seg === 0 ? 0 : 1) : dy - (seg === 0 ? 0 : 1);
+        drawSeg(bl.a, top, len, seg, d0, len + eps, 1);
+        if (bl.t > 0.001 && bl.a !== bl.b) drawSeg(bl.b, top, len, seg, d0, len + eps, bl.t);
+        filled += len;
+        seg++;
+      }
+    };
+    fillEdge(true, -topPad, y0);
+    fillEdge(false, y1, BASE_H + botPad);
   }
   // 대기 화면 와와 중심
   const ABOVE_WAWA = { x: 175, y: 405 };
@@ -126,6 +182,7 @@ window.ICE_RENDERER = (function () {
 
   function paintViewPads(screen, spot, clockSec) {
     if (topPad <= 0 && botPad <= 0) return;
+    if (screen !== 'title' && screen !== 'underwater' && isS1New(spot)) return;
     const img = sceneBgFor(screen, spot);
     ctx.imageSmoothingEnabled = false;
     if (!img) {
@@ -697,9 +754,12 @@ window.ICE_RENDERER = (function () {
     const HR = holeRectFor(spot);
     const cx = HR.x + HR.w / 2;
     const cy = HR.y + HR.h / 2;
+    // 1지역: 구멍이 배경에 그려져 있어 예전 구멍·파임 스프라이트는 겹쳐 그리지 않는다 (드릴 미니게임은 보류).
+    const baked = isS1New(spot);
 
     if (st.holeOpen) {
-      const im = window.ICE_ASSETS.getObj('iceHole');
+      const im = baked ? null : window.ICE_ASSETS.getObj('iceHole');
+      if (baked) return;
       if (im) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(im, HR.x, HR.y, HR.w, HR.h);
@@ -737,7 +797,7 @@ window.ICE_RENDERER = (function () {
 
     // 진행도별 5단계 파임. 1~4단계는 ice_dig_1~4, 같은 구멍 사각형에 중심을 맞춰 그린다.
     // 1~24% / 25~49% / 50~74% / 75~99%. 100% 완성은 holeOpen에서 obj_ice_hole.
-    if (pct >= 0.01) {
+    if (pct >= 0.01 && !baked) {
       const stage = pct < 0.25 ? 1 : pct < 0.50 ? 2 : pct < 0.75 ? 3 : 4;
       const dig = window.ICE_ASSETS.getObj('iceDig' + stage);
       if (dig) {
@@ -1863,8 +1923,11 @@ window.ICE_RENDERER = (function () {
     const singleLight = isSingleLightSpot(spot);
     const pal = getSkyPalette(st.clockSec);
     const effNight = singleLight ? 0 : pal.nightAmt;
+    const s1New = isS1New(spot);
     const bg = window.ICE_ASSETS.getScene('bg_above_' + spot.id) || window.ICE_ASSETS.getScene('bg_above_spot1');
-    if (bg) {
+    if (s1New) {
+      drawS1NewBackground(spot, st.clockSec);
+    } else if (bg) {
       ctx.imageSmoothingEnabled = false;
       if (singleLight) {
         ctx.drawImage(bg, 0, 0, W, BASE_H);
@@ -1884,24 +1947,23 @@ window.ICE_RENDERER = (function () {
     const isDev = !!(window.ICE_STORAGE && typeof window.ICE_STORAGE.isDevMode === 'function' && window.ICE_STORAGE.isDevMode());
     const reqTier = (spot && spot.reqTent) || 1;
     const spotTier = isDev ? reqTier : Math.min(st.tentTier || 1, reqTier);
-    { const tr = tentRectFor(spot); drawTent(spotTier, effNight, tr.x, tr.y, tr.size || 112); }
+    if (!s1New) { const tr = tentRectFor(spot); drawTent(spotTier, effNight, tr.x, tr.y, tr.size || 112); }
 
     // 와와 옆 빈 공간 보온 오브젝트 (돌판+돌받침, 그 지역 텐트 단계 spot.reqTent를 따름 — 이전 지역 복귀 시 해당 지역 화로 유지)
-    drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, WARMTH_RECT.x, WARMTH_RECT.y, WARMTH_RECT.w, WARMTH_RECT.h, st.brazierFuelId, true);
+    { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId, true); }
 
-    // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC)
+    // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC) — 1지역 새 배경에는 곰 NPC 없음
     if (spot.hasKimura) {
       // v0.6: 키무라 담배 연기는 배경 오버레이 애니메이션으로 그린다.
-    } else {
+    } else if (!s1New) {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
-      if (spot && spot.id === 's1') drawHutBubble();
     }
 
     // 얼음 구멍 & 도구별 실시간 깨기 포인트
     drawIceSpot(st, spot, iceFx);
 
     // 와와 (빙판 중앙)
-    drawWawa(ABOVE_WAWA.x, ABOVE_WAWA.y, 1.12, st.holeOpen ? 0 : -1, Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1)), Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1)));
+    drawWawa(s1New ? S1_NEW.wawaX : ABOVE_WAWA.x, s1New ? S1_NEW.wawaY : ABOVE_WAWA.y, 1.12, st.holeOpen ? 0 : -1, Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1)), Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1)));
 
     // 곡괭이·빙하 브레이커 스윙은 와와 앞에 그린다.
     if (!st.holeOpen && iceFx && iceFx.timer > 0 && (iceFx.toolId === 't4' || iceFx.toolId === 't8')) {
@@ -2847,6 +2909,7 @@ window.ICE_RENDERER = (function () {
 
     const pal = getSkyPalette(st.clockSec);
     const bg = window.ICE_ASSETS.getScene('bg_above_' + spot.id) || window.ICE_ASSETS.getScene('bg_above_spot1');
+    const s1New = isS1New(spot);
     const isDev = !!(window.ICE_STORAGE && typeof window.ICE_STORAGE.isDevMode === 'function' && window.ICE_STORAGE.isDevMode());
     const reqTier = (spot && spot.reqTent) || 1;
     const spotTier = isDev ? reqTier : Math.min(st.tentTier || 1, reqTier);
@@ -2860,7 +2923,9 @@ window.ICE_RENDERER = (function () {
 
     const singleLight = isSingleLightSpot(spot);
     const effNight = singleLight ? 0 : pal.nightAmt;
-    if (bg) {
+    if (s1New) {
+      drawS1NewBackground(spot, st.clockSec);
+    } else if (bg) {
       ctx.imageSmoothingEnabled = false;
       if (singleLight) {
         ctx.drawImage(bg, 0, 0, W, BASE_H);
@@ -2875,20 +2940,21 @@ window.ICE_RENDERER = (function () {
     }
 
     drawSpotAnim(spot, st.clockSec);
-    drawTent(spotTier, effNight, TENT_RECT.x, TENT_RECT.y);
-    drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, WARMTH_RECT.x, WARMTH_RECT.y, WARMTH_RECT.w, WARMTH_RECT.h, st.brazierFuelId);
-    if (!spot.hasKimura) {
+    if (!s1New) drawTent(spotTier, effNight, TENT_RECT.x, TENT_RECT.y);
+    { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId); }
+    if (!spot.hasKimura && !s1New) {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
-      if (spot && spot.id === 's1') drawHutBubble();
     }
 
-    // 기존보다 조금 더 큰 얼음 구멍 (112x76)
-    const holeCx = 236;
-    const holeCy = 412;
+    // 기존보다 조금 더 큰 얼음 구멍 (112x76). 1지역은 배경에 구멍이 그려져 있어 그 중심을 쓴다.
+    const holeCx = s1New ? 233 : 236;
+    const holeCy = s1New ? 454 : 412;
     const holeW = 112;
     const holeH = 76;
-    const holeIm = window.ICE_ASSETS.getObj('iceHole');
-    if (holeIm) {
+    const holeIm = s1New ? null : window.ICE_ASSETS.getObj('iceHole');
+    if (s1New) {
+      // 배경 구멍 그대로
+    } else if (holeIm) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(holeIm, Math.round(holeCx - holeW / 2), Math.round(holeCy - holeH / 2), holeW, holeH);
     } else {
@@ -3229,7 +3295,7 @@ window.ICE_RENDERER = (function () {
 
   return {
     init, render, triggerShake, preloadSpotAnims, preloadAllSpotAnims, spotAnimPreloadStatus, spawnParticles, spawnFloatText, triggerSkillBanner, setViewHeight,
-    TENT_RECT, tentRectFor, holeRectFor, KIMURA_RECT, NPC_RECT, npcRectFor, HOLE_RECT, HUT_RECT, WARMTH_RECT, W,
+    TENT_RECT, tentRectFor, holeRectFor, warmthRectFor, KIMURA_RECT, NPC_RECT, npcRectFor, HOLE_RECT, HUT_RECT, WARMTH_RECT, W,
     get H() { return H; },
     get topPad() { return topPad; },
     get botPad() { return botPad; },
