@@ -3276,3 +3276,5 @@ button.v07-gear-seg {
 .reel-drop-btn { left: calc(50% + 96.5 * var(--px, 1px)); right: auto; }
 .reel-rig, .reel-rig.fighting { bottom: calc(132 * var(--px, 1px)); /* after_fishing(183 이전 167) 기준 35px 아래로 */ }
 .reel-pull-btn { bottom: calc(101 * var(--px, 1px)); }
+/* b4: 낚시 중지 버튼 가로 폭 약 22% 확대 (오른쪽 끝은 일시정지 옆 고정, 글자 가운데) */
+.v07-stop { min-width: calc(127 * var(--px, 1px)); justify-content: center; text-align: center; }
