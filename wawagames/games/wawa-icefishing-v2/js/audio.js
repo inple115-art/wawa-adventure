@@ -25,7 +25,7 @@ window.ICE_AUDIO = (function () {
       ctx = new AC();
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    loadFightOriginal();
+    loadAllFightTracks();
     loadReelSample();
     return ctx;
   }
@@ -293,59 +293,76 @@ window.ICE_AUDIO = (function () {
     return true;
   }
 
-  // ===== 힘싸움 BGM: 2007 원작 치프튠 원곡 (fight_bgm_original.wav, 1루프 12.642초 = 12.392초 + 원곡 루프 사이 0.25초 쉼) =====
-  let fightOrigBuf = null;
-  let fightOrigLoading = false;
-  let fightOrigSrc = null;
-  let fightOrigGain = null;
+  // ===== 힘싸움 BGM v0.7: 일반 / 희귀 / 보스 (와와의 모험풍 단순 칩, 끊김 없는 루프 OGG) =====
+  // 'fight' = 일반, 'fight_rare' = 희귀, 'fight_boss' = 보스
+  const FIGHT_TRACKS = {
+    fight:      'assets/sfx/fight_normal.ogg?v=0.7.0',
+    fight_rare: 'assets/sfx/fight_rare.ogg?v=0.7.0',
+    fight_boss: 'assets/sfx/fight_boss.ogg?v=0.7.0'
+  };
+  // 파일은 -19.6 LUFS 로 마스터됨. 대기 BGM(calm) 체감 음량과 크게 차이 나지 않게 낮춰 재생
+  const FIGHT_GAIN = 0.16;
+  const fightBufs = {};
+  const fightLoading = {};
+  let fightSrc = null;
+  let fightGain = null;
+  let fightPlayingName = null;
 
-  function loadFightOriginal() {
+  function isFightBgm(name) { return !!FIGHT_TRACKS[name]; }
+
+  function loadFightTrack(name) {
     const c = ctx;
-    if (!c || fightOrigBuf || fightOrigLoading) return;
-    fightOrigLoading = true;
-    fetch('assets/sfx/fight_bgm_original.wav?v=0.3.7')
+    if (!c || !FIGHT_TRACKS[name] || fightBufs[name] || fightLoading[name]) return;
+    fightLoading[name] = true;
+    fetch(FIGHT_TRACKS[name])
       .then(r => r.arrayBuffer())
       .then(ab => c.decodeAudioData(ab))
       .then(buf => {
-        fightOrigBuf = buf;
-        fightOrigLoading = false;
-        if (currentBgm === 'fight' && !fightOrigSrc) startFightOriginal();
+        fightBufs[name] = buf;
+        fightLoading[name] = false;
+        // 로딩 전에 파이팅이 시작됐으면 로드 직후 재생
+        if (currentBgm === name && !fightSrc) startFightTrack(name);
       })
-      .catch(() => { fightOrigLoading = false; });
+      .catch(() => { fightLoading[name] = false; });
   }
 
-  function startFightOriginal() {
+  function loadAllFightTracks() {
+    for (const k of Object.keys(FIGHT_TRACKS)) loadFightTrack(k);
+  }
+
+  function startFightTrack(name) {
     const c = ensure();
-    if (!c || !fightOrigBuf || currentBgm !== 'fight') return;
-    stopFightOriginal();
+    if (!c || !fightBufs[name] || currentBgm !== name) return;
+    stopFightTrack();
     const src = c.createBufferSource();
-    src.buffer = fightOrigBuf;
+    src.buffer = fightBufs[name];
     src.loop = true;
     src.loopStart = 0;
-    src.loopEnd = fightOrigBuf.duration;
+    src.loopEnd = fightBufs[name].duration;
     const g = c.createGain();
-    // 원곡 파일은 이미 마스터 처리된 음원이라 배경음 볼륨만 곱한다
-    g.gain.value = Math.max(0.0001, bgmVol * 0.9);
+    g.gain.value = Math.max(0.0001, bgmVol * FIGHT_GAIN);
     src.connect(g); g.connect(c.destination);
     src.start();
-    fightOrigSrc = src;
-    fightOrigGain = g;
+    fightSrc = src;
+    fightGain = g;
+    fightPlayingName = name;
   }
 
-  function stopFightOriginal() {
-    if (fightOrigSrc) { try { fightOrigSrc.stop(); } catch {} try { fightOrigSrc.disconnect(); } catch {} }
-    if (fightOrigGain) { try { fightOrigGain.disconnect(); } catch {} }
-    fightOrigSrc = null;
-    fightOrigGain = null;
+  function stopFightTrack() {
+    if (fightSrc) { try { fightSrc.stop(); } catch {} try { fightSrc.disconnect(); } catch {} }
+    if (fightGain) { try { fightGain.disconnect(); } catch {} }
+    fightSrc = null;
+    fightGain = null;
+    fightPlayingName = null;
   }
 
   function playBgm(name) {
     if (currentBgm === name) return;
     stopBgm();
-    if (name === 'fight') {
-      currentBgm = 'fight';
-      if (fightOrigBuf) startFightOriginal();
-      else loadFightOriginal();
+    if (isFightBgm(name)) {
+      currentBgm = name;
+      if (fightBufs[name]) startFightTrack(name);
+      else loadFightTrack(name);
       return;
     }
     if (!BGM_PATTERNS[name]) return;
@@ -368,7 +385,7 @@ window.ICE_AUDIO = (function () {
 
   function stopBgm() {
     currentBgm = null;
-    stopFightOriginal();
+    stopFightTrack();
     if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
     for (const n of fightNodes) { try { n.stop(); } catch {} }
     fightNodes.clear();
@@ -675,7 +692,7 @@ window.ICE_AUDIO = (function () {
   function getLoop() { return loopKind; }
 
   function setBgmVol(v) { bgmVol = Math.max(0, Math.min(1, v));
-    if (fightOrigGain) fightOrigGain.gain.value = Math.max(0.0001, bgmVol * 0.9);
+    if (fightGain) fightGain.gain.value = Math.max(0.0001, bgmVol * FIGHT_GAIN);
       if (fightMaster) fightMaster.gain.value = Math.max(0.0001, bgmVol * 0.42); try { localStorage.setItem('wawa_ice_v2_bgm', bgmVol); } catch {} }
   function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v));
     if (reelGain && loopKind) reelGain.gain.value = Math.max(0.0001, (loopKind === 'wind' ? 0.95 : 0.8) * sfxVol); try { localStorage.setItem('wawa_ice_v2_sfx', sfxVol); } catch {} }

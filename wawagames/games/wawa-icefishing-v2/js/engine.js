@@ -1240,7 +1240,7 @@ window.ICE_ENGINE = (function () {
     uw.biting = false;
     stopReelLoops();
     dropHeld = false; raiseHeld = false;
-    A().playBgm('fight');
+    A().playBgm(isBossFish(fish) ? 'fight_boss' : isRareFish(fish) ? 'fight_rare' : 'fight');
     A().sfx('bite');
     R().triggerShake(4, 0.16);
     updateHud();
