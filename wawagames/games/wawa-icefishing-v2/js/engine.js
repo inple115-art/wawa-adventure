@@ -1013,6 +1013,20 @@ window.ICE_ENGINE = (function () {
     }
     updateLiveBars();
   }
+  // 랜딩 등급 판정 (수중 실루엣의 대물 표시도 같은 함수를 쓴다)
+  function landingGradeOf(fish, crown) {
+    return fish.type === 'boss'
+      ? 'boss'
+      : (crown === 'gold' || fish.type === 'hidden' || fish.type === 'jackpot' || fish.sil === 'large')
+        ? 'big'
+        : 'normal';
+  }
+  // 대물 실루엣: landGrade === 'big' 이면서 희귀(히든)·보스가 아닌 일반 어종
+  function isBigSilhouette(fish, crown) {
+    if (!fish || fish.type === 'boss' || fish.bossStage || fish.type === 'hidden') return false;
+    return landingGradeOf(fish, crown) === 'big';
+  }
+
   function isBossFish(f) { return !!f && (f.type === 'boss' || !!f.bossStage); }
   function isRareFish(f) { return !!f && !isBossFish(f) && (f.type === 'hidden' || f.type === 'jackpot'); }
   function pickLpGuaranteedFish(pool) {
@@ -1062,7 +1076,7 @@ window.ICE_ENGINE = (function () {
       x: dir > 0 ? -40 : R().W + 40,
       y: (st.spotId === 's1' || st.spotId === 's2') ? (188.5 + Math.random() * 218.5) : (230 + Math.random() * 240),
       dir,
-      speed: (26 + Math.random() * 28) * (chosen.sil === 'small' ? 1.25 : 0.9) * 0.7, // v0.3.8 수중 이동 약 30% 느리게
+      speed: (26 + Math.random() * 28) * (chosen.sil === 'small' ? 1.25 : 0.9) * 0.7 * 0.65, // 평소 헤엄 속도 약 65%로 (입질하러 다가오는 속도는 기존 유지)
       interest: Math.random() < 0.72,
       aiState: 'swim',
       nibblesLeft: 0,
@@ -1364,11 +1378,7 @@ window.ICE_ENGINE = (function () {
     }
 
     gainExp(roll.exp);
-    const landGrade = fish.type === 'boss'
-      ? 'boss'
-      : (roll.crown === 'gold' || fish.type === 'hidden' || fish.type === 'jackpot' || fish.sil === 'large')
-        ? 'big'
-        : 'normal';
+    const landGrade = landingGradeOf(fish, roll.crown);
     // 등급별 랜딩 길이: 일반 1.8초 / 희귀·월척·대물 1.5배(2.7초) / 보스 2배 이상(3.8초)
     const landDur = window.ICE_V07 ? window.ICE_V07.duration(landGrade) : (landGrade === 'boss' ? 3.80 : landGrade === 'big' ? 2.70 : 1.80);
 
@@ -1624,7 +1634,7 @@ window.ICE_ENGINE = (function () {
       }
       for (let i = uw.silhouettes.length - 1; i >= 0; i--) {
         const sh = uw.silhouettes[i];
-        const fishHalf = sh.sil === 'large' ? 34 : sh.sil === 'weird' ? 27 : sh.sil === 'mid' ? 23 : 15;
+        const fishHalf = (sh.sil === 'large' ? 34 : sh.sil === 'weird' ? 27 : sh.sil === 'mid' ? 23 : 15) * 0.66; // 실루엣 축소에 맞춤
         if (sh.nudgePulse > 0) sh.nudgePulse = Math.max(0, sh.nudgePulse - dt * 3.5);
 
         if (sh.aiState === 'flee') {
@@ -1683,7 +1693,7 @@ window.ICE_ENGINE = (function () {
             const dx = standX - sh.x;
             const dy = uw.hookY - sh.y;
             const dist = Math.hypot(dx, dy);
-            const step = Math.max(46, sh.speed * 1.45) * dt;
+            const step = Math.max(46, (sh.speed / 0.65) * 1.45) * dt; // 접근 속도는 줄이기 전 기준 유지 (입질 대기 시간 유지)
             if (dist <= step + 2) {
               sh.x = standX; sh.y = uw.hookY;
               sh.aiState = 'nibble';
@@ -5299,6 +5309,8 @@ window.ICE_ENGINE = (function () {
 
   // ===== 초기화 & 이벤트 바인딩 =====
   function init() {
+    if (R() && R().setSilBossDetectorCheck) R().setSilBossDetectorCheck(() => !!activeBossDetector(st && st.spotId));
+    if (R() && R().setSilBigCheck) R().setSilBigCheck(isBigSilhouette);
     const cvs = document.getElementById('gameCanvas');
     R().init(cvs);
 
@@ -5688,7 +5700,12 @@ window.ICE_ENGINE = (function () {
         updateActionBar();
       }
     },
+<<<<<<< HEAD
     debugStartFight: (fishId) => { const f = (fishId && F().BY_ID[fishId]) || (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; if (screen !== 'underwater') { screen = 'underwater'; uw.hookY = 340; } startFight(f); },
+=======
+    bossDetectorActive: () => !!activeBossDetector(st && st.spotId),
+    debugStartFight: () => { const f = (uw.silhouettes[0] && uw.silhouettes[0].fish) || F().LIST[0]; uw.linePhase = 'waiting'; startFight(f); },
+>>>>>>> refs/src/t199
     v2test: {
       state: () => st,
       setRod: (id) => {
