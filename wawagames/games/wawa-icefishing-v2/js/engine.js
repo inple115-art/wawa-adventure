@@ -1632,7 +1632,7 @@ window.ICE_ENGINE = (function () {
       }
       for (let i = uw.silhouettes.length - 1; i >= 0; i--) {
         const sh = uw.silhouettes[i];
-        const fishHalf = (sh.sil === 'large' ? 34 : sh.sil === 'weird' ? 27 : sh.sil === 'mid' ? 23 : 15) * 0.6; // 실루엣 축소에 맞춤
+        const fishHalf = (sh.sil === 'large' ? 34 : sh.sil === 'weird' ? 27 : sh.sil === 'mid' ? 23 : 15) * 0.66; // 실루엣 축소에 맞춤
         if (sh.nudgePulse > 0) sh.nudgePulse = Math.max(0, sh.nudgePulse - dt * 3.5);
 
         if (sh.aiState === 'flee') {

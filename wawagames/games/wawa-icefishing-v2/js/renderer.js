@@ -2692,7 +2692,7 @@ window.ICE_RENDERER = (function () {
     const hh = h * 0.5;
 
     // 새 실루엣: 전체 크기 약 75%, 단계 간 비율은 기존 그대로. 몸통은 고정, 꼬리만 시트 프레임으로 살짝 움직인다.
-    const SIL_SCALE = 0.6; // 기존 75%에서 다시 약 80%로 축소 (파이팅 크기는 별개)
+    const SIL_SCALE = 0.66; // 기존 75%에서 다시 약 80%로 축소 (파이팅 크기는 별개)
     const kind = silhouetteKind(s.sil);
     const sheet = silSheet(kind);
     const im = sheet.im;
