@@ -43,6 +43,15 @@
   var CLOUD_SCORE_MAX = 100000;
   var KEY2GAME = {};
   GAMES.forEach(function (g) { g.keys.forEach(function (k) { KEY2GAME[k] = g.id; }); });
+  // 서버는 (계정, 게임id)마다 한 줄만 둔다. 키가 여럿인 게임은 첫 키(진행 저장)만 클라우드에 올리고,
+  // 나머지 키(튜토리얼·안내 봄 표시, 버거 챌린지 해금/최고기록, 벽돌깨기 최고점, 옛 얼음낚시 v3 저장)는 이 기기에만 둔다.
+  // 예전에는 뒤쪽 키가 진행 저장을 덮어써서 클라우드 진행이 사라질 수 있었다.
+  var MAIN_KEY = {};
+  var DEVICE_ONLY = {};
+  GAMES.forEach(function (g) {
+    MAIN_KEY[g.id] = g.keys[0];
+    g.keys.slice(1).forEach(function (k) { DEVICE_ONLY[k] = g.id; });
+  });
 
   var T = {
     ko: {
@@ -680,6 +689,28 @@
     } catch (e) {}
   }
 
+  // 게임별 클라우드 줄: {state:'none'|'deleted'|'main'|'other', saveKey, value}
+  function cloudGameRow(saves, gid) {
+    var row = null;
+    if (!saves || typeof saves !== 'object') return { state: 'none' };
+    if (Array.isArray(saves)) {
+      saves.forEach(function (r) { if (r && typeof r === 'object' && (r.gameId || r.game) === gid) row = r; });
+      if (!row) saves.forEach(function (r) { if (r && typeof r === 'object' && KEY2GAME[r.saveKey || r.key] === gid && !row) row = r; });
+    } else if (saves[gid] && typeof saves[gid] === 'object') {
+      row = saves[gid];
+    } else {
+      Object.keys(saves).forEach(function (k) { if (!row && KEY2GAME[k] === gid) row = { saveKey: k, payload: saves[k] }; });
+    }
+    if (!row) return { state: 'none' };
+    var sk = row.saveKey || row.key || MAIN_KEY[gid];
+    if (isDeletedPayload(row)) return { state: 'deleted', saveKey: sk };
+    var pv = (row.payload !== undefined) ? row.payload : row;
+    var sv = stringifyPayload(pv);
+    if (sv === null) return { state: 'none' };
+    return { state: sk === MAIN_KEY[gid] ? 'main' : 'other', saveKey: sk, value: sv };
+  }
+  function savedAtOf(raw) { var o = pj(raw); return o && typeof o === 'object' ? num(o.savedAt) : 0; }
+
   function applyCloudState(id, data) {
     try {
       if (!data || typeof data !== 'object' || !id) return;
@@ -692,6 +723,9 @@
       // v2: 클라우드에 줄이 없으면 기기 저장을 지키고, 둘 다 있으면 savedAt이 새것, 삭제 표시면 지운 채로 둔다
       var v2row = cloudV2Row(data.saves);
       acc.saves = acc.saves || {};
+      // 이 계정 소유의 기기 저장(기기 전용 키 보존과 진행 저장 비교에 씀)
+      var beforeSaves = {};
+      (function () { var k; for (k in acc.saves) beforeSaves[k] = acc.saves[k]; if (ownsLive) { var lv = readLive(); for (k in lv) beforeSaves[k] = lv[k]; } })();
       var v2Local = ownsLive ? lsGet(V2_KEY) : (acc.saves[V2_KEY] != null ? acc.saves[V2_KEY] : null);
       if (v2Local == null && ownsLive && acc.saves[V2_KEY] != null) v2Local = acc.saves[V2_KEY];
       var v2Push = false;
@@ -713,6 +747,38 @@
         else if (v2Local != null && lsGet(V2_KEY) === null) lsSet(V2_KEY, v2Local);
       }
       if (v2Push && !devOn()) { var accRef = acc; setTimeout(function () { cloudPutSave(id, V2_GID, accRef); }, 0); }
+      // 키가 여럿인 게임: 기기 전용 키는 같은 계정 것이면 지키고, 클라우드 줄이 진행 저장이 아니면(튜토리얼 표시 등) 진행 없음으로 본다
+      var repair = [];
+      GAMES.forEach(function (g) {
+        if (g.keys.length < 2) return;
+        var main = g.keys[0];
+        g.keys.slice(1).forEach(function (k) {
+          if (beforeSaves[k] != null) acc.saves[k] = beforeSaves[k];
+        });
+        var row = cloudGameRow(data.saves, g.id);
+        var localMain = beforeSaves[main] != null ? beforeSaves[main] : null;
+        if (row.state === 'deleted' && row.saveKey === main) {
+          delete acc.saves[main];
+        } else if (row.state === 'main') {
+          var cT = savedAtOf(row.value), lT = savedAtOf(localMain);
+          if (localMain != null && cT > 0 && lT > cT) { acc.saves[main] = localMain; repair.push(g.id); }
+          else acc.saves[main] = row.value;
+        } else {
+          if (localMain != null) {
+            acc.saves[main] = localMain;
+            if (replaced || row.state !== 'none') repair.push(g.id);
+          } else delete acc.saves[main];
+        }
+      });
+      if (ownsLive && replaced) writeLive(acc.saves);
+      else if (ownsLive) {
+        GAMES.forEach(function (g) {
+          if (g.keys.length < 2) return;
+          var m = g.keys[0];
+          if (acc.saves[m] != null) lsSet(m, acc.saves[m]);
+        });
+      }
+      if (repair.length && !devOn()) { var accRef2 = acc; setTimeout(function () { repair.forEach(function (gid) { cloudPutSave(id, gid, accRef2); }); }, 0); }
       acc.cloudHadSaves = hadRows;
       if (logs && logs.length) { acc.log = logs.slice(-LOG_MAX); }
       saveDb(d);
@@ -894,7 +960,8 @@
     var g = null; GAMES.forEach(function (x) { if (x.id === gid) g = x; });
     if (!g) return;
     var sum = summarize(gid, acc.saves || {});
-    g.keys.forEach(function (k) {
+    var putKeys = g.keys.length > 1 ? [g.keys[0]] : g.keys;
+    putKeys.forEach(function (k) {
       if (!acc.saves || !Object.prototype.hasOwnProperty.call(acc.saves, k)) {
         if (!removed || removed.indexOf(k) < 0) return;
         var gone = {}; gone[DELETED_MARK] = true;
