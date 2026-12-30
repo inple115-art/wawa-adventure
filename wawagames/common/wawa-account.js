@@ -488,18 +488,94 @@
   function installHooks() {
     try {
       Storage.prototype.setItem = function (k, v) {
+        if (launchGateBlocking && this === window.localStorage && KEY2GAME[k]) return undefined; // 불러오기 전 게임의 저장은 받지 않음
         var r = rawSet.apply(this, arguments);
         try { if (this === window.localStorage && KEY2GAME[k]) recordSave(k); } catch (e) {}
         return r;
       };
       Storage.prototype.removeItem = function (k) {
+        if (launchGateBlocking && this === window.localStorage && KEY2GAME[k]) return undefined;
         var r = rawRemove.apply(this, arguments);
         try { if (this === window.localStorage && KEY2GAME[k]) recordSave(k); } catch (e) {}
         return r;
       };
     } catch (e) {}
   }
+  var launchGateBlocking = false;
   installHooks();
+
+  /* ---------- 게임 실행 시 저장 파일 불러오기 (로그인 + 클라우드 계정만) ----------
+     게임들은 저장을 스크립트 해석 시점에 바로 읽는 경우가 많아서, 첫 로드에서는 게임의 저장 쓰기를 막고
+     계정 저장을 받아 합친 뒤 한 번만 새로고침한다. 두 번째 로드에서 게임이 합쳐진 저장을 읽고 시작한다.
+     비로그인·토큰 없음·DEV는 기다리지 않는다. 5초 넘거나 오프라인이면 기기 저장으로 계속한다. */
+  var LAUNCH_GATE_MS = 5000;
+  var LAUNCH_DONE_SS = 'wawa_launch_gate_done';
+  var launchGateBlocking = false;
+  var launchGateActive = false;
+  var launchSkipCloudMe = false;
+  function isGamePageForGate() {
+    var p = location.pathname;
+    if (/\/games\//.test(p)) return true;
+    if (/\/wawagames\/(ranking\.html|art-profile\/)/.test(p)) return false;
+    if (/\/wawagames\/(index\.html)?$/.test(p)) return false;
+    return /\/index\.html$|\/$/.test(p) && !!document.querySelector('script[src*="wawagames/common/wawa-account.js"]');
+  }
+  function launchGateNeeded() {
+    try {
+      if (!isGamePageForGate() || devOn() || !cloudUrl()) return false;
+      var id = sessionId();
+      if (!id || !tokenFor(id)) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  var GATE_TEXT = {
+    ko: { load: '저장 파일을 불러옵니다', local: '서버에 연결하지 못해 이 기기 저장으로 시작해요' },
+    en: { load: 'Loading your save file', local: "Couldn't reach the server. Starting with this device's save" },
+    ja: { load: 'セーブデータを読み込んでいます', local: 'サーバーに接続できないため、この端末のセーブで始めます' }
+  };
+  function gateLang() { try { return detectLang(); } catch (e) { return 'ko'; } }
+  function showGateOverlay() {
+    try {
+      var root = document.documentElement;
+      root.classList.add('wawa-launch-gate');
+      var st = document.createElement('style');
+      st.id = 'wawaLaunchGateCss';
+      st.textContent = 'html.wawa-launch-gate #iceLoading{visibility:hidden!important}' +
+        '#wawaLaunchGate{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 35%,#1d4f7a 0%,#0b2740 55%,#061524 100%);color:#eaf6ff;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;text-align:center;padding:24px;box-sizing:border-box}' +
+        '#wawaLaunchGate .wl-spin{width:54px;height:54px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:#7fd3ff;animation:wlspin .9s linear infinite}' +
+        '#wawaLaunchGate .wl-txt{font-size:20px;font-weight:800;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.35)}' +
+        '#wawaLaunchGate .wl-dots::after{content:"...";display:inline-block;width:1.2em;text-align:left;animation:wldots 1.2s steps(4) infinite;overflow:hidden;vertical-align:bottom}' +
+        '@keyframes wlspin{to{transform:rotate(360deg)}}@keyframes wldots{0%{width:0}100%{width:1.2em}}' +
+        '#wawaLaunchNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;max-width:88vw;padding:7px 12px;border-radius:999px;background:rgba(6,21,36,.86);color:#eaf6ff;font:600 12px/1.3 Pretendard,"Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}';
+      (document.head || root).appendChild(st);
+      var ov = document.createElement('div');
+      ov.id = 'wawaLaunchGate';
+      ov.setAttribute('role', 'status');
+      var tx = (GATE_TEXT[gateLang()] || GATE_TEXT.ko).load;
+      ov.innerHTML = '<div class="wl-spin"></div><div class="wl-txt"><span></span><span class="wl-dots"></span></div>';
+      ov.querySelector('.wl-txt span').textContent = tx;
+      root.appendChild(ov);
+    } catch (e) {}
+  }
+  function hideGateOverlay() {
+    try {
+      var ov = document.getElementById('wawaLaunchGate'); if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+      document.documentElement.classList.remove('wawa-launch-gate');
+    } catch (e) {}
+  }
+  function showLaunchNote() {
+    try {
+      var n = document.createElement('div'); n.id = 'wawaLaunchNote';
+      n.textContent = (GATE_TEXT[gateLang()] || GATE_TEXT.ko).local;
+      document.documentElement.appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2600);
+    } catch (e) {}
+  }
+  function finishLaunchGate(note) {
+    launchGateBlocking = false;
+    try { ssSet(LAUNCH_DONE_SS, note ? 'note' : '1'); } catch (e) {}
+    try { location.reload(); } catch (e) { hideGateOverlay(); }
+  }
 
   /* ---------- cloud hooks (wawa-ranking server; silent local fallback while unreachable/Private) ---------- */
   var TOKEN_KEY = 'wawa_cloud_tokens_v1';
@@ -677,6 +753,7 @@
     } catch (e) {}
   }
   function v2MaybeReload(before) {
+    return; // 실행 시 불러오기 게이트가 시작 전에 저장을 맞추므로, 플레이 중 새로고침은 하지 않는다
     try {
       if (devOn() || !/\/games\/wawa-icefishing-v2\//.test(location.pathname)) return;
       var after = lsGet(V2_KEY);
@@ -1641,11 +1718,53 @@
     if (ssGet('wawa_reload_after_logout') === '1') { ssDel('wawa_reload_after_logout'); }
     if (!isLoggedIn() && !embedded) openLogin();
     v2AdoptLegacyForOwner();
-    if (isLoggedIn()) cloudMe();
+    if (isLoggedIn() && !launchSkipCloudMe) cloudMe();
     var pendingNew = ssGet(NEW_ID_SS);
     if (pendingNew && pendingNew === sessionId()) showNewIdNotice(pendingNew, null);
     else if (pendingNew) ssDel(NEW_ID_SS);
   }
+  (function startLaunchGate() {
+    try {
+      if (!isGamePageForGate()) return;
+      var done = ssGet(LAUNCH_DONE_SS);
+      if (done) {
+        ssDel(LAUNCH_DONE_SS);
+        launchSkipCloudMe = true; // 방금 불러왔거나 기기 저장으로 시작하기로 했으니 플레이 중 늦게 덮지 않음
+        try { if (done !== 'note') setTimeout(function () { var pid = sessionId(); if (pid) pushAllSaves(pid); }, 0); } catch (e) {}
+        if (done === 'note') {
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLaunchNote); else showLaunchNote();
+        }
+        return;
+      }
+      if (!launchGateNeeded()) return;
+      launchGateActive = true;
+      launchGateBlocking = true;
+      if (document.documentElement) showGateOverlay();
+      var finished = false;
+      var id = sessionId();
+      var timer = setTimeout(function () {
+        if (finished) return;
+        finished = true;
+        finishLaunchGate(true);
+      }, LAUNCH_GATE_MS);
+      cloudReq('/api/auth/me', 'GET', undefined, { token: tokenFor(id) }).then(function (res) {
+        if (finished) return; // 늦게 온 응답은 버림
+        finished = true;
+        clearTimeout(timer);
+        if (res && res.ok && sessionId() === id) {
+          try { applyCloudState(id, res.data); rememberGmFlag(id, res.data); } catch (e) {}
+          finishLaunchGate(false);
+        } else {
+          finishLaunchGate(true);
+        }
+      }, function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        finishLaunchGate(true);
+      });
+    } catch (e) { launchGateBlocking = false; }
+  })();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.WawaAccount = {
