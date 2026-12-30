@@ -24,8 +24,16 @@
     { id: 'solitaire', keys: ['wawa_solitaire_stats', 'wawa_solitaire_booklet_seen'], ko: '와와 솔리테어', en: 'Wawa Solitaire', ja: 'ワワ ソリティア' },
     { id: 'sokoban', keys: ['wawa_sokoban_v2'], ko: '소코반 - 상자옮기기', en: 'Sokoban - Box Push', ja: '倉庫番 - 箱運び' },
     { id: 'adventure', keys: ['wawa_adventure_best_bones_v1'], ko: '와와의 모험', en: "Wawa's Adventure", ja: 'ワワの冒険' },
-    { id: 'icefishing', keys: ['wawa_icefishing_save_v1', 'wawa_icefishing_v3_save'], ko: '와와의 얼음낚시', en: "Wawa's Ice Fishing", ja: 'ワワの氷釣り' }
+    { id: 'icefishing', keys: ['wawa_icefishing_save_v1', 'wawa_icefishing_v3_save'], ko: '와와의 얼음낚시', en: "Wawa's Ice Fishing", ja: 'ワワの氷釣り' },
+    // 얼음낚시 v2: 서버는 (계정, 게임id)마다 한 줄이라 옛 icefishing과 다른 게임id를 쓴다. DEV 전용 키(wawa_icefishing_v2_save_dev_v1)는 넣지 않는다.
+    // 공개 랭킹 점수 업로드는 켜지 않는다(CLOUD_SCORE_GAMES에 없음, 랭킹 탭에도 안 보임).
+    { id: 'wawa-icefishing-v2', keys: ['wawa_icefishing_v2_save_v1'], ko: '와와의 얼음낚시 v2', en: "Wawa's Ice Fishing v2", ja: 'ワワの氷釣り v2', noRank: true }
   ];
+  var V2_GID = 'wawa-icefishing-v2';
+  var V2_KEY = 'wawa_icefishing_v2_save_v1';
+  var V2_LEGACY_KEY = 'wawa_v2_legacy_save_v1';   // 계정 저장 목록에 넣기 전부터 기기에만 있던 v2 저장 보관본
+  var V2_LEGACY_DONE = 'wawa_v2_legacy_claimed_v1'; // 보관본을 계정 하나에 넘겼으면 '1'
+  var V2_SYNC_MS = 15000;                          // v2는 주요 행동마다 저장하므로 계정 동기화는 모아서 보낸다
   // 클라우드 랭킹 점수(floors)는 서버가 0~100000 정수만 받고, 계정별 최고값만 유지한다.
   // 2026-12-27: 와와게임즈 전체 8개 게임 모두 클라우드 랭킹에 올린다.
   var CLOUD_SCORE_GAMES = {
@@ -283,6 +291,22 @@
   }
   function currentOwner() { var s = sessionId(); return s ? s : '__guest__'; }
 
+  // 계정 저장 목록에 v2가 없던 시절의 기기 저장: 소유자가 바뀌어 writeLive가 지우기 전에 따로 보관한다
+  (function captureLegacyV2() {
+    try {
+      if (devOn() || lsGet(V2_LEGACY_DONE) === '1' || lsGet(V2_LEGACY_KEY) !== null) return;
+      var owner = lsGet(OWNER_KEY);
+      var cur = currentOwner();
+      if (owner !== null && owner !== cur) return; // 다른 소유자의 화면 저장은 그 소유자 것일 수 있어 건드리지 않음
+      var live = lsGet(V2_KEY);
+      if (live === null) return;
+      var d = db();
+      var slot = cur === '__guest__' ? d.guest.saves : (d.accounts[cur] && d.accounts[cur].saves);
+      if (slot && slot[V2_KEY] != null) return; // 이미 계정 저장으로 관리되는 v2
+      lsSet(V2_LEGACY_KEY, live);
+    } catch (e) {}
+  })();
+
   // 페이지 로드 시: 저장된 소유자와 현재 세션이 다르면(다른 탭에서 로그인/로그아웃 등) 맞춰 준다
   (function reconcileOnLoad() {
     if (devOn()) return;
@@ -373,6 +397,17 @@
         if (icCaught > 0) parts.push(lang === 'en' ? ('Caught ' + icCaught) : lang === 'ja' ? ('釣果 ' + icCaught) : ('잡은 물고기 ' + icCaught));
         rank = icScore > 0 ? icScore : icGold;
       }
+    } else if (gid === V2_GID) {
+      var v2 = pj(saves[V2_KEY]);
+      if (v2 && typeof v2 === 'object') {
+        has = true;
+        var v2Lv = Math.max(1, Math.floor(num(v2.lv) || 1));
+        var v2Gold = Math.max(0, Math.floor(num(v2.gold)));
+        var v2Caught = v2.stats && typeof v2.stats === 'object' ? Math.max(0, Math.floor(num(v2.stats.totalCatches))) : 0;
+        parts.push('Lv.' + v2Lv, '🪙 ' + v2Gold.toLocaleString());
+        if (v2Caught > 0) parts.push(lang === 'en' ? ('Caught ' + v2Caught) : lang === 'ja' ? ('釣果 ' + v2Caught) : ('잡은 물고기 ' + v2Caught));
+        rank = v2.metrics && typeof v2.metrics === 'object' ? Math.max(0, Math.floor(num(v2.metrics.totalScore))) : 0;
+      }
     } else if (gid === 'sokoban') {
       var sk = pj(saves['wawa_sokoban_v2']);
       if (sk) {
@@ -393,7 +428,7 @@
     var id = sessionId(); if (!id) return; // 비로그인: 계정 저장/로그 동기화 건너뜀
     if (lsGet(OWNER_KEY) !== id) return;
     clearTimeout(pending[gid]);
-    pending[gid] = setTimeout(function () { commitSave(gid, id); }, 350);
+    pending[gid] = setTimeout(function () { commitSave(gid, id); }, gid === V2_GID ? V2_SYNC_MS : 350);
   }
   function commitSave(gid, id) {
     try {
@@ -427,11 +462,12 @@
       renderAll();
     } catch (e) {}
   }
-  function flushPendingSaves() {
+  function flushPendingSaves(force) {
     try {
       var id = sessionId();
       if (!id || devOn()) return;
       for (var gid in pending) {
+        if (gid === V2_GID && force !== true) continue;
         if (pending[gid]) {
           clearTimeout(pending[gid]);
           delete pending[gid];
@@ -558,6 +594,92 @@
       return { ts: num(ts), game: e.game || e.gameId || '', summary: e.summary || '', device: e.device || 'desktop' };
     }).filter(Boolean);
   }
+  /* ---------- 얼음낚시 v2 계정 저장 (기기 저장을 잃지 않게) ---------- */
+  function v2SavedAt(raw) { var o = pj(raw); return o && typeof o === 'object' ? num(o.savedAt) : 0; }
+  // 서버 응답에서 v2 줄 찾기: 'none' | 'deleted' | 'present'
+  function cloudV2Row(saves) {
+    var found = null;
+    function look(k, v, gameId) {
+      if (found) return;
+      var key = k;
+      if (v && typeof v === 'object' && !Array.isArray(v) && v.saveKey) key = v.saveKey;
+      if (key !== V2_KEY && gameId !== V2_GID && k !== V2_GID) return;
+      if (key && key !== V2_KEY && key !== V2_GID) return;
+      if (isDeletedPayload(v)) { found = { state: 'deleted' }; return; }
+      var pv = (v && typeof v === 'object' && !Array.isArray(v) && v.payload !== undefined) ? v.payload : v;
+      var sv = stringifyPayload(pv);
+      if (sv !== null) found = { state: 'present', value: sv };
+    }
+    if (!saves || typeof saves !== 'object') return { state: 'none' };
+    if (Array.isArray(saves)) saves.forEach(function (r) { if (r && typeof r === 'object') look(r.saveKey || r.key, r.payload !== undefined ? r : r.payload, r.gameId || r.game); });
+    else Object.keys(saves).forEach(function (k) {
+      var v = saves[k];
+      if (k === V2_KEY || k === V2_GID) { look(k, v, k); return; }
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        if (v.saveKey) look(k, v, k);
+        else Object.keys(v).forEach(function (kk) { look(kk, v[kk], k); });
+      } else if (Array.isArray(v)) v.forEach(function (r) { if (r && typeof r === 'object') look(r.saveKey || r.key, r, r.gameId); });
+    });
+    return found || { state: 'none' };
+  }
+  function v2LegacyPending() { return lsGet(V2_LEGACY_DONE) !== '1' && lsGet(V2_LEGACY_KEY) !== null; }
+  function v2LegacyDone() { lsSet(V2_LEGACY_DONE, '1'); lsDel(V2_LEGACY_KEY); }
+  // 비로그인 상태: 보관본을 비로그인 칸과 화면 저장에 둔다
+  function v2PlaceLegacyForGuest() {
+    try {
+      if (devOn() || !v2LegacyPending() || currentOwner() !== '__guest__') return;
+      var d = db(); var leg = lsGet(V2_LEGACY_KEY);
+      d.guest.saves = d.guest.saves || {};
+      if (d.guest.saves[V2_KEY] == null) d.guest.saves[V2_KEY] = leg;
+      saveDb(d);
+      if (lsGet(OWNER_KEY) === '__guest__' && lsGet(V2_KEY) === null) lsSet(V2_KEY, d.guest.saves[V2_KEY]);
+    } catch (e) {}
+  }
+  // 로그인 상태로 처음 갱신본을 연 경우: 기기 주인이 이 계정이면 보관본을 이 계정이 가진다
+  function v2AdoptLegacyForOwner() {
+    try {
+      if (devOn()) return;
+      var id = sessionId();
+      if (!id) { v2PlaceLegacyForGuest(); return; }
+      if (!v2LegacyPending() || lsGet(OWNER_KEY) !== id) return;
+      var d = db(); var acc = d.accounts[id]; if (!acc) return;
+      acc.saves = acc.saves || {};
+      var leg = lsGet(V2_LEGACY_KEY);
+      if (acc.saves[V2_KEY] == null && lsGet(V2_KEY) === null) { acc.saves[V2_KEY] = leg; lsSet(V2_KEY, leg); }
+      else if (acc.saves[V2_KEY] == null && lsGet(V2_KEY) !== null) acc.saves[V2_KEY] = lsGet(V2_KEY);
+      saveDb(d);
+      v2LegacyDone();
+    } catch (e) {}
+  }
+  // 비로그인 → 로그인/가입: 이 계정에 v2가 화면·계정 어디에도 없을 때만 보관본을 한 번 넘긴다
+  function v2ClaimLegacyForAccount(id, fromGuest) {
+    try {
+      if (devOn() || !fromGuest || !v2LegacyPending()) return;
+      var d = db(); var acc = d.accounts[id]; if (!acc) return;
+      acc.saves = acc.saves || {};
+      var liveHas = lsGet(OWNER_KEY) === id && lsGet(V2_KEY) !== null;
+      if (acc.saves[V2_KEY] == null && !liveHas) {
+        var leg = (d.guest.saves && d.guest.saves[V2_KEY] != null) ? d.guest.saves[V2_KEY] : lsGet(V2_LEGACY_KEY);
+        acc.saves[V2_KEY] = leg;
+        if (lsGet(OWNER_KEY) === id) lsSet(V2_KEY, leg);
+        saveDb(d);
+      }
+      v2LegacyDone();
+    } catch (e) {}
+  }
+  function v2MaybeReload(before) {
+    try {
+      if (devOn() || !/\/games\/wawa-icefishing-v2\//.test(location.pathname)) return;
+      var after = lsGet(V2_KEY);
+      if (before === after) return;
+      // 게임이 이미 예전 저장을 메모리에 들고 있을 수 있으니 한 번만 새로 읽는다. 같은 내용으로는 다시 새로고침하지 않는다.
+      var sig = after === null ? 'none' : (String(v2SavedAt(after)) + ':' + after.length);
+      if (ssGet('wawa_v2_sync_reload') === sig) return;
+      ssSet('wawa_v2_sync_reload', sig);
+      location.reload();
+    } catch (e) {}
+  }
+
   function applyCloudState(id, data) {
     try {
       if (!data || typeof data !== 'object' || !id) return;
@@ -565,13 +687,36 @@
       var hadRows = countSaveRows(data.saves) > 0;
       var logs = normalizeLogs(data.logs || data.log);
       var d = db(); var acc = d.accounts[id]; if (!acc) return;
-      if (saves && (Object.keys(saves).length || hadRows)) {
+      var v2Before = lsGet(V2_KEY);
+      var ownsLive = sessionId() === id && lsGet(OWNER_KEY) === id && !devOn();
+      // v2: 클라우드에 줄이 없으면 기기 저장을 지키고, 둘 다 있으면 savedAt이 새것, 삭제 표시면 지운 채로 둔다
+      var v2row = cloudV2Row(data.saves);
+      acc.saves = acc.saves || {};
+      var v2Local = ownsLive ? lsGet(V2_KEY) : (acc.saves[V2_KEY] != null ? acc.saves[V2_KEY] : null);
+      if (v2Local == null && ownsLive && acc.saves[V2_KEY] != null) v2Local = acc.saves[V2_KEY];
+      var v2Push = false;
+      var replaced = !!(saves && (Object.keys(saves).length || hadRows));
+      if (replaced) {
         acc.saves = saves;
-        if (sessionId() === id && lsGet(OWNER_KEY) === id && !devOn()) writeLive(saves);
       }
+      if (v2row.state === 'deleted') {
+        delete acc.saves[V2_KEY];
+      } else if (v2row.state === 'none') {
+        if (v2Local != null) { acc.saves[V2_KEY] = v2Local; v2Push = true; }
+      } else {
+        if (v2Local != null && v2SavedAt(v2Local) > v2SavedAt(v2row.value)) { acc.saves[V2_KEY] = v2Local; v2Push = true; }
+        else acc.saves[V2_KEY] = v2row.value;
+      }
+      if (ownsLive) {
+        if (replaced) writeLive(acc.saves);
+        else if (v2row.state === 'present' && acc.saves[V2_KEY] != null) lsSet(V2_KEY, acc.saves[V2_KEY]);
+        else if (v2Local != null && lsGet(V2_KEY) === null) lsSet(V2_KEY, v2Local);
+      }
+      if (v2Push && !devOn()) { var accRef = acc; setTimeout(function () { cloudPutSave(id, V2_GID, accRef); }, 0); }
       acc.cloudHadSaves = hadRows;
       if (logs && logs.length) { acc.log = logs.slice(-LOG_MAX); }
       saveDb(d);
+      if (ownsLive) v2MaybeReload(v2Before);
     } catch (e) {}
   }
   function sumStarsField(st) {
@@ -983,6 +1128,7 @@
     saveDb(d);
     if (!devOn()) writeLive(d.accounts[id].saves);
     lsSet(OWNER_KEY, id);
+    v2ClaimLegacyForAccount(id, prevOwner === '__guest__');
   }
 
   var authBusy = false;
@@ -1010,6 +1156,7 @@
     saveDb(d);
     if (!devOn()) writeLive(carry);
     lsSet(OWNER_KEY, id);
+    v2ClaimLegacyForAccount(id, !wasLogged);
     if (cloudData) { applyCloudState(id, cloudData); if (carried) pushAllSaves(id); cloudBackfillScores(id); }
     closeLogin();
     renderAll();
@@ -1414,8 +1561,8 @@
     window.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'wawa-account-saved' && isHub) { renderAll(); toast(t().savedToast(gname(e.data.game))); }
     });
-    window.addEventListener('pagehide', flushPendingSaves);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSaves(); });
+    window.addEventListener('pagehide', function () { flushPendingSaves(true); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSaves(true); });
   }
 
   function boot() {
@@ -1426,6 +1573,7 @@
     applyDevAttr();
     if (ssGet('wawa_reload_after_logout') === '1') { ssDel('wawa_reload_after_logout'); }
     if (!isLoggedIn() && !embedded) openLogin();
+    v2AdoptLegacyForOwner();
     if (isLoggedIn()) cloudMe();
     var pendingNew = ssGet(NEW_ID_SS);
     if (pendingNew && pendingNew === sessionId()) showNewIdNotice(pendingNew, null);
