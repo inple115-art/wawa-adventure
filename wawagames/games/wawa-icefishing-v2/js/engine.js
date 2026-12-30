@@ -2022,6 +2022,9 @@ window.ICE_ENGINE = (function () {
     if (bottomDock) bottomDock.hidden = isTitle;
 
     if (isTitle) {
+      // 타이틀에서는 메인 루프가 릴·반격 버튼을 갱신하지 않으므로 여기서 숨기고 릴 소리도 끈다
+      stopReelLoops();
+      if (st) { updateStageOverlays(); updateReelRig(); }
       const hasSave = !!ST().load();
       const btnCont = document.getElementById('btnContinue');
       if (btnCont) btnCont.hidden = !hasSave;
