@@ -1,17 +1,19 @@
 /* ==========================================================================
-   《와와의 얼음낚시》 장비·공구·텐트(6단계, 아이스박스 연동)·미끼·주먹밥·화로대 요리 DB (개편)
+   《와와의 얼음낚시》 장비 DB — 아이스오거 6단계 · 낚싯대 8 · 릴 8 · 텐트 최대 T5 · 미끼 · 음식 · 화로대 요리
+   - 2026-12-29 결정: 얼음 깨기 공구 8종 → 아이스오거 6단계(낡은, 메탈, 티타늄, 다이아, 한철, 오로라).
+     곰아저씨가 낡은 아이스오거를 주며 시작, 파손 시 무료 재지급.
+   - 수치(ATK·가격·내구도·수리)는 아이스오거 밸런스 설계안(auger_balance_v07) 기준.
+   - 아이콘은 기존 오거 그림(tool_t5 수동 오거, tool_t6 전동 오거)을 함께 쓴다. 전용 그림은 아직 없음.
+   - 2026-12-29 결정: 텐트 최대 T5, 1~2지역은 텐트 없이 진행.
    ========================================================================== */
 window.ICE_GEAR_DB = {
-  // 8단계 얼음 깨기 공구 (T1 포크 무료 지급 -> T8 빙하 브레이커)
   TOOLS: [
-    { id:"t1", tier:1, atk:5,  dur:15, price:0,     repairCost:0,   name:{ko:"포크", en:"Fork", ja:"フォーク"}, desc:{ko:"곰아저씨가 놀리며 던져 준 첫 공구. 부러지면 무료 재지급!", en:"Starter fork tossed by Bear. Free replacement if snapped!", ja:"クマおじさんがくれた最初の工具。折れても無料支給！"} },
-    { id:"t2", tier:2, atk:10, dur:24, price:350,   repairCost:60,  name:{ko:"모종삽", en:"Trowel", ja:"移植ごて"}, desc:{ko:"소류지·수초지대 얼음을 깔끔하게 파쇄.", en:"Cleanly breaks Small Pond and Weed Bed ice.", ja:"小溜池・水草帯の氷をサクサク砕く。"} },
-    { id:"t3", tier:3, atk:16, dur:34, price:1100,  repairCost:160, name:{ko:"강철 끌", en:"Steel Chisel", ja:"鋼鉄ノミ"}, desc:{ko:"저수지·굽이 얼음강 진입용 강철 끌.", en:"Steel chisel for the Reservoir and Winding Ice River.", ja:"貯水池・蛇行する氷の川向けの鋼鉄ノミ。"} },
-    { id:"t4", tier:4, atk:22, dur:44, price:2600,  repairCost:350, name:{ko:"곡괭이", en:"Pickaxe", ja:"つるはし"}, desc:{ko:"굽이 얼음강~바위 계곡 주력 곡괭이.", en:"Sturdy pickaxe for Winding Ice River and Rocky Valley.", ja:"氷の川〜岩の渓谷の主力つるはし。"} },
-    { id:"t5", tier:5, atk:29, dur:56, price:5500,  repairCost:700, name:{ko:"수동 얼음오거", en:"Hand Ice Auger", ja:"手動アイスオーガー"}, desc:{ko:"바위 계곡~바위 호수를 안정적으로 뚫는 나선형 오거.", en:"Spiral hand auger for Rocky Valley and Rocky Lake.", ja:"岩の渓谷〜岩の湖を安定貫通。"} },
-    { id:"t6", tier:6, atk:37, dur:70, price:12000, repairCost:1400,name:{ko:"전동 얼음 오거", en:"Electric Ice Auger", ja:"電動アイスオーガー"}, desc:{ko:"빙하 협곡·눈보라 호수를 쾌속 관통!", en:"Motorized drill tearing through Glacier Canyon & Blizzard Lake ice.", ja:"氷河峡谷・吹雪の湖を高速貫通！"} },
-    { id:"t7", tier:7, atk:46, dur:85, price:25000, repairCost:2800,name:{ko:"레이저 커터", en:"Laser Ice Cutter", ja:"レーザーカッター"}, desc:{ko:"200mm 얼음 동굴 입문용 고출력 열선 커터.", en:"High-output thermal cutter for entering the 200mm Abyss Cave.", ja:"200mm氷洞窟に挑む高出力カッター。"} },
-    { id:"t8", tier:8, atk:58, dur:100,price:55000, repairCost:5000,name:{ko:"빙하 브레이커", en:"Glacier Breaker", ja:"氷河ブレイカー"}, desc:{ko:"최종 공구! 200mm 얼음 동굴도 호쾌하게 쪼개 버린다.", en:"Ultimate tool! Shatters 200mm abyssal ice with ease.", ja:"最終工具！200mm氷洞窟も豪快に粉砕。"} }
+    { id:"t1", tier:1, atk:30,  dur:24, price:0,     repairCost:0,    icon:"tool_t5", strike:"tool_strike_t5", name:{ko:"낡은 아이스오거", en:"Old Ice Auger", ja:"古いアイスオーガー"}, desc:{ko:"곰아저씨가 건네준 낡은 아이스오거. 부러지면 무료 재지급!", en:"Old ice auger handed over by Bear. Free replacement if broken!", ja:"クマおじさんがくれた古いアイスオーガー。折れても無料で支給！"} },
+    { id:"t2", tier:2, atk:39,  dur:36, price:900,   repairCost:120,  icon:"tool_t5", strike:"tool_strike_t5", name:{ko:"메탈 아이스오거", en:"Metal Ice Auger", ja:"メタルアイスオーガー"}, desc:{ko:"수초지대·저수지 얼음을 안정적으로 뚫는 메탈 날 오거.", en:"Metal-bladed auger that steadily drills Weed Bed and Reservoir ice.", ja:"水草帯・貯水池の氷を安定して掘るメタル刃のオーガー。"} },
+    { id:"t3", tier:3, atk:51,  dur:48, price:3200,  repairCost:420,  icon:"tool_t5", strike:"tool_strike_t5", name:{ko:"티타늄 아이스오거", en:"Titanium Ice Auger", ja:"チタンアイスオーガー"}, desc:{ko:"굽이 얼음강 하류·세갈래 합류지의 단단한 얼음용 티타늄 오거.", en:"Titanium auger for the hard ice of the Lower Winding Ice River and Three-Way Confluence.", ja:"蛇行する氷の川・下流と三つ又の合流点の硬い氷向けチタンオーガー。"} },
+    { id:"t4", tier:4, atk:66,  dur:60, price:9000,  repairCost:1100, icon:"tool_t6", strike:"tool_strike_t6", name:{ko:"다이아 아이스오거", en:"Diamond Ice Auger", ja:"ダイヤアイスオーガー"}, desc:{ko:"바위 계곡 하류·상류를 시원하게 뚫는 다이아 날 오거.", en:"Diamond-bladed auger that cuts cleanly through Lower and Upper Rocky Valley.", ja:"岩の渓谷の下流・上流を快く掘り進むダイヤ刃のオーガー。"} },
+    { id:"t5", tier:5, atk:86,  dur:74, price:20000, repairCost:2500, icon:"tool_t6", strike:"tool_strike_t6", name:{ko:"한철 아이스오거", en:"Cold Iron Ice Auger", ja:"寒鉄アイスオーガー"}, desc:{ko:"바위 호수·빙하 협곡의 거센 얼음을 버티는 한철 오거.", en:"Cold iron auger built for the harsh ice of Rocky Lake and Glacier Canyon.", ja:"岩の湖・氷河峡谷の厳しい氷に耐える寒鉄オーガー。"} },
+    { id:"t6", tier:6, atk:111, dur:90, price:42000, repairCost:5200, icon:"tool_t6", strike:"tool_strike_t6", name:{ko:"오로라 아이스오거", en:"Aurora Ice Auger", ja:"オーロアイスオーガー"}, desc:{ko:"최종 오거! 그래도 가장 단단한 얼음은 아이스 오거 효율 없이는 뚫리지 않는다.", en:"Ultimate auger! Even so, the hardest ice won't yield without Ice Auger Efficiency.", ja:"最終オーガー！それでも最も硬い氷はアイスオーガー効率なしでは掘れない。"} }
   ],
 
   // 8단계 낚싯대 (v0.3.7 개편) — 역할: 내구도(버티는 힘) / 레벨. 부하(텐션) 100이면 낚싯대가 버티지 못하고 내구도 감소, 0이면 부러짐
@@ -39,15 +41,14 @@ window.ICE_GEAR_DB = {
     { id:"rl8", tier:8, reqLv:42, tensile:2.64, price:34000, name:{ko:"오로라 릴", en:"Aurora Reel", ja:"オーロラリール"} }
   ],
 
-  // 6단계 텐트 베이스캠프 (개편: 휴식 5분 체온 유지 버프의 방한 경감 + 아이스박스 용량 연동)
-  // 가격·보스 증표 해금은 현행 유지. buffCut = 5분 버프 중 체온 감소 경감률, boxCap = 아이스박스 칸수
+  // 텐트 베이스캠프 최대 T5 (1~2지역은 텐트 없음, 3~4 T2, 5~6 T3, 7~8 T4, 9~12 T5)
+  // buffCut = 5분 버프 중 체온 감소 경감률, boxCap = 아이스박스 칸수
   TENTS: [
-    { id:"tn1", tier:1, spots:"1~2",   price:0,     reqToken:null,  boxCap:5,  buffCut:0.00, name:{ko:"간이 천막", en:"Simple Tarp Shelter", ja:"簡易テント"} },
-    { id:"tn2", tier:2, spots:"3~4",   price:240,   reqToken:"s2",  boxCap:10, buffCut:0.15, name:{ko:"튼튼한 천막", en:"Sturdy Tarp Tent", ja:"丈夫なテント"} },
-    { id:"tn3", tier:3, spots:"5~6",   price:840,   reqToken:"s4",  boxCap:15, buffCut:0.30, name:{ko:"빙상 텐트", en:"Icefield Tent", ja:"氷上テント"} },
-    { id:"tn4", tier:4, spots:"7~8",   price:2200,  reqToken:"s6",  boxCap:20, buffCut:0.45, name:{ko:"튼튼한 빙상 텐트", en:"Sturdy Icefield Tent", ja:"丈夫な氷上テント"} },
-    { id:"tn5", tier:5, spots:"9~10",  price:5200,  reqToken:"s8",  boxCap:25, buffCut:0.58, name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} },
-    { id:"tn6", tier:6, spots:"11~12", price:11600, reqToken:"s10", boxCap:30, buffCut:0.72, name:{ko:"극지 단열 돔 텐트", en:"Polar Insulated Dome Tent", ja:"極地断熱ドームテント"} }
+    { id:"tn1", tier:1, spots:"1~2",   price:0,    reqToken:null, boxCap:5,  buffCut:0.00, name:{ko:"간이 천막", en:"Simple Tarp Shelter", ja:"簡易テント"} },
+    { id:"tn2", tier:2, spots:"3~4",   price:240,  reqToken:"s2", boxCap:10, buffCut:0.15, name:{ko:"튼튼한 천막", en:"Sturdy Tarp Tent", ja:"丈夫なテント"} },
+    { id:"tn3", tier:3, spots:"5~6",   price:840,  reqToken:"s4", boxCap:15, buffCut:0.30, name:{ko:"빙상 텐트", en:"Icefield Tent", ja:"氷上テント"} },
+    { id:"tn4", tier:4, spots:"7~8",   price:2200, reqToken:"s6", boxCap:20, buffCut:0.45, name:{ko:"튼튼한 빙상 텐트", en:"Sturdy Icefield Tent", ja:"丈夫な氷上テント"} },
+    { id:"tn5", tier:5, spots:"9~12",  price:5200, reqToken:"s8", boxCap:30, buffCut:0.72, name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} }
   ],
 
   // 미끼 (입질 보너스 + 대물/희귀 확률)
@@ -67,9 +68,9 @@ window.ICE_GEAR_DB = {
   ],
 
   // 화로대 즉석 요리 (T2부터 해금, 아이스박스 물고기 사용, 소화 쿨타임 120초). 체온 회복 없음.
-  // T2~T3 꼬치구이: 물고기 1마리, 허기 +50% / T4~T6 스프: 물고기 3마리, 허기 +100%
+  // T2~T3 꼬치구이: 물고기 1마리, 허기 +50% / T4~T5 스프: 물고기 3마리, 허기 +100%
   COOKING: {
     SKEWER: { minTent:2, maxTent:3, fish:1, full:50, digestSec:120 },
-    SOUP:   { minTent:4, maxTent:6, fish:3, full:100, digestSec:120 }
+    SOUP:   { minTent:4, maxTent:5, fish:3, full:100, digestSec:120 }
   }
 };

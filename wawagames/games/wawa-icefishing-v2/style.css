@@ -3279,3 +3279,14 @@ button.v07-gear-seg {
 @media (max-width: 360px) {
   .catch-mark { right: 6px; bottom: -6px; }
 }
+
+/* 힘겨루기 PULL/TENS 창: 왼쪽 와와 귀를 가리지 않도록 오른쪽 하늘 쪽으로 이동 */
+.play-hud.v07-hud .fight-bars {
+  position: absolute;
+  right: calc(16 * var(--px));
+  top: calc(118 * var(--px));
+  margin-top: 0;
+  width: calc(210 * var(--px));
+  max-width: 46%;
+  z-index: 21;
+}

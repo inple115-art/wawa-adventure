@@ -199,7 +199,8 @@ window.ICE_ASSETS = (function () {
     bg_above_s2: "assets/v07/area2/bg_s2_day_hole.webp?v=2.4.1",
     bg_above_s2_sunset: "assets/v07/area2/bg_s2_sunset_hole.webp?v=2.4.1",
     bg_above_s2_night: "assets/v07/area2/bg_s2_night_hole.webp?v=2.4.1",
-    bg_above_s3: "assets/bg_above_s3.png?v=2.4.1",
+    bg_above_s3: "assets/v07/area3/bg_s3_day_tent_hole.webp?v=2.4.14",
+    bg_above_s3_tent: "assets/v07/area3/bg_s3_day_tent_hole.webp?v=2.4.14",
     bg_above_s3_sunset: "assets/bg_above_s3_sunset.png?v=2.4.1",
     bg_above_s3_night: "assets/bg_above_s3_night.png?v=2.4.1",
     bg_above_s4: "assets/bg_above_s4.png?v=2.4.1",
@@ -224,10 +225,17 @@ window.ICE_ASSETS = (function () {
     bg_above_s10: "assets/bg_above_s12.png?v=2.4.1",
     bg_above_s10_sunset: "assets/bg_above_s12.png?v=2.4.1",
     bg_above_s10_night: "assets/bg_above_s12.png?v=2.4.1",
+    // 12지역 복원 신규 지역(임시 배경): s6b 세갈래 합류지 -> 옛 s9 산맥 강 상류, s8u 바위 계곡 상류 -> 옛 s6 붉은 바위 계곡
+    bg_above_s6b: "assets/bg_above_s9.png?v=2.4.1",
+    bg_above_s6b_sunset: "assets/bg_above_s9_sunset.png?v=2.4.1",
+    bg_above_s6b_night: "assets/bg_above_s9_night.png?v=2.4.1",
+    bg_above_s8u: "assets/bg_above_s6.png?v=2.4.1",
+    bg_above_s8u_sunset: "assets/bg_above_s6_sunset.png?v=2.4.1",
+    bg_above_s8u_night: "assets/bg_above_s6_night.png?v=2.4.1",
     bg_shop: "assets/bg_shop.png?v=2.4.1",
     bg_tent: "assets/bg_tent.png?v=2.4.1",
     bg_hospital: "assets/bg_hospital.png?v=2.4.1",
-    bg_worldmap: "assets/v07/worldmap/worldmap_final4_clean.webp?v=2.4.1",
+    bg_worldmap: "assets/v07/worldmap/worldmap_final12_clean.webp?v=2.4.14",
     bg_hospital: "assets/bg_hospital.png?v=2.4.1"
   };
 

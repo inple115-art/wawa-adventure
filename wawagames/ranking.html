@@ -63,7 +63,8 @@
     { id: 'sacheonseong', icon: 'assets/icon_sacheonseong.png' },
     { id: 'solitaire', icon: 'assets/icon_solitaire.png' },
     { id: 'sokoban', icon: 'assets/icon_sokoban.png' },
-    { id: 'icefishing', icon: 'games/wawa-icefishing/assets/icon_wawa_icefishing.png' }
+    { id: 'icefishing', icon: 'games/wawa-icefishing/assets/icon_wawa_icefishing.png' },
+    { id: 'wawa-icefishing-v2', icon: 'games/wawa-icefishing-v2/assets/icon_wawa_icefishing.png' }
   ];
   var T = {
     ko: { title: '와와게임즈 랭킹보드', champion: '1위', ranking: 'TOP 20', rank: '순위', name: '이름', updated: '기록 시각', empty: '아직 기록이 없어요. 첫 번째 챔피언이 되어 보세요!', loading: '랭킹을 불러오는 중…', error: '랭킹을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', play: '게임 하러 가기', footer: '다른 플레이어 이름은 첫 글자만 보이고, 로그인한 본인 기록은 그대로 표시됩니다.', gmFooter: 'GM으로 로그인되어 모든 아이디가 그대로 표시됩니다.', gmBadge: 'GM', deleteRow: '삭제', deleteConfirm: '이 기록을 삭제할까요?', deleteError: '기록을 삭제하지 못했어요.', cancel: '취소', seconds: '초', scoreClimb: '최고 층', timeClimb: '생존 시간', scoreAdventure: '뼈다귀', scoreIce: '종합 낚시 점수', scoreOther: '최고 점수', timeOther: '기록', floorUnit: '층', login: '로그인', register: '가입', logout: '로그아웃', username: '아이디', pin: 'PIN 4자리', loggedIn: '로그인됨', authError: '로그인에 실패했어요.', me: '나' },
@@ -71,9 +72,9 @@
     ja: { title: 'ワワゲームズ ランキング', champion: '1位', ranking: 'TOP 20', rank: '順位', name: '名前', updated: '記録時刻', empty: 'まだ記録がありません。最初のチャンピオンになろう！', loading: 'ランキングを読み込み中…', error: 'ランキングを読み込めませんでした。しばらくして再試行してください。', play: 'ゲームで遊ぶ', footer: 'ほかのプレイヤー名は最初の1文字だけ表示し、ログイン中の自分の記録はそのまま出します。', gmFooter: 'GMでログイン中のため、すべてのIDをそのまま表示します。', gmBadge: 'GM', deleteRow: '削除', deleteConfirm: 'この記録を削除しますか？', deleteError: '記録を削除できませんでした。', cancel: 'キャンセル', seconds: '秒', scoreClimb: '最高フロア', timeClimb: '生存時間', scoreAdventure: 'ホネ', scoreIce: '総合釣りスコア', scoreOther: '最高スコア', timeOther: '記録', floorUnit: '階', login: 'ログイン', register: '登録', logout: 'ログアウト', username: 'ID', pin: '4桁PIN', loggedIn: 'ログイン中', authError: 'ログインできませんでした。', me: '自分' }
   };
   var NAMES = {
-    ko: { climb: '와와의 올라올라', adventure: '와와의 모험', bungeoppang: '붕어빵 타이쿤', burger: '버거 가게', brick: '벽돌깨기', sacheonseong: '사천성', solitaire: '솔리테어', sokoban: '소코반', icefishing: '와와의 얼음낚시' },
-    en: { climb: 'Wawa Climb', adventure: "Wawa's Adventure", bungeoppang: 'Bungeoppang Tycoon', burger: 'Burger Shop', brick: 'Breakout', sacheonseong: 'Shisen-Sho', solitaire: 'Solitaire', sokoban: 'Sokoban', icefishing: "Wawa's Ice Fishing" },
-    ja: { climb: 'ワワのぼりぼり', adventure: 'ワワの冒険', bungeoppang: 'たい焼き屋', burger: 'バーガーショップ', brick: 'ブロックくずし', sacheonseong: '四川省', solitaire: 'ソリティア', sokoban: '倉庫番', icefishing: 'ワワの氷釣り' }
+    ko: { climb: '와와의 올라올라', adventure: '와와의 모험', bungeoppang: '붕어빵 타이쿤', burger: '버거 가게', brick: '벽돌깨기', sacheonseong: '사천성', solitaire: '솔리테어', sokoban: '소코반', icefishing: '와와의 얼음낚시', 'wawa-icefishing-v2': '와와의 얼음낚시 v2' },
+    en: { climb: 'Wawa Climb', adventure: "Wawa's Adventure", bungeoppang: 'Bungeoppang Tycoon', burger: 'Burger Shop', brick: 'Breakout', sacheonseong: 'Shisen-Sho', solitaire: 'Solitaire', sokoban: 'Sokoban', icefishing: "Wawa's Ice Fishing", 'wawa-icefishing-v2': "Wawa's Ice Fishing v2" },
+    ja: { climb: 'ワワのぼりぼり', adventure: 'ワワの冒険', bungeoppang: 'たい焼き屋', burger: 'バーガーショップ', brick: 'ブロックくずし', sacheonseong: '四川省', solitaire: 'ソリティア', sokoban: '倉庫番', icefishing: 'ワワの氷釣り', 'wawa-icefishing-v2': 'ワワの氷釣り v2' }
   };
   var lang = 'ko', game = 'climb', data = null, loading = true, failed = false;
   var token = null, user = null, isGm = false, authMsg = '';
@@ -118,10 +119,10 @@
     v = Math.max(0, Math.floor(Number(v) || 0));
     if (game === 'climb') return v + L().floorUnit;
     if (game === 'adventure') return lang === 'ko' ? '뼈다귀 ' + v + '개' : lang === 'en' ? v + ' bones' : 'ホネ ' + v + '個';
-    if (game === 'icefishing') return v.toLocaleString() + (lang === 'en' ? ' pts' : lang === 'ja' ? ' pt' : '점');
+    if (game === 'icefishing' || game === 'wawa-icefishing-v2') return v.toLocaleString() + (lang === 'en' ? ' pts' : lang === 'ja' ? ' pt' : '점');
     return String(v);
   }
-  function scoreLabel() { return game === 'climb' ? L().scoreClimb : game === 'adventure' ? L().scoreAdventure : game === 'icefishing' ? L().scoreIce : L().scoreOther; }
+  function scoreLabel() { return game === 'climb' ? L().scoreClimb : game === 'adventure' ? L().scoreAdventure : (game === 'icefishing' || game === 'wawa-icefishing-v2') ? L().scoreIce : L().scoreOther; }
   function timeLabel() { return game === 'climb' ? L().timeClimb : L().timeOther; }
   function fmtDate(d) {
     var e = new Date(d); if (isNaN(e.getTime())) return esc(d);

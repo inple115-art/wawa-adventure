@@ -54,4 +54,8 @@ window.ICE_SKILLS_DB = [
     name:{ko:"행운의 방생", en:"Lucky Release", ja:"幸運の放流"},
     desc:{ko:"방생 LP +20%~+110%", en:"Release LP +20%~+110%", ja:"放流LP +20%~+110%"},
     vals:[{lp:0.20},{lp:0.40},{lp:0.62},{lp:0.85},{lp:1.10}] }
+  ,{ id:"sk_auger", branch:1, kind:"passive", maxLv:5, req:"sk_release_lp", icon:"pick",
+    name:{ko:"아이스 오거 효율", en:"Ice Auger Efficiency", ja:"アイスオーガー効率"},
+    desc:{ko:"아이스오거 공격력 +15%~+75% (단계당 +15%). 가장 단단한 얼음은 이 스킬 없이는 뚫리지 않는다.", en:"Ice auger attack +15%~+75% (+15% per level). The hardest ice cannot be drilled without this skill.", ja:"アイスオーガーの攻撃力 +15%〜+75% (1段階ごとに+15%)。最も硬い氷はこのスキルなしでは掘れない。"},
+    vals:[{aug:0.15},{aug:0.30},{aug:0.45},{aug:0.60},{aug:0.75}] }
 ];
