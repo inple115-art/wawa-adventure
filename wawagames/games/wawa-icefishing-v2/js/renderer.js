@@ -53,18 +53,27 @@ window.ICE_RENDERER = (function () {
   // 대기 화면 얼음구멍: 전부 x 190, y 425, h 66 / 너비 s7만 96, 나머지 95
   function holeRectFor(spot) {
     // 1지역: 새 배경에 그려진 구멍 중심 (720x1280 기준 (466,1008) → 논리 (233, 454), topPad 50 기준)
-    if (spot && (spot.id === 's1' || spot.id === 's2')) return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
+    if (spot && (spot.id === 's1' || spot.id === 's2' || spot.id === 's3')) return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
     const w = spot && spot.id === 's7' ? 96 : 95;
     return { x: 190, y: 425, w, h: 66 };
   }
   // 1지역 새 배경(720x1280, 9:16): 승인 배치 — 와와 왼쪽, 낚싯대 끝이 구멍 중심 바로 위
   const S1_NEW = { top: -50, h: 640, wawaX: 133, wawaY: 405 };
   const S1_WARMTH_RECT = { x: 4, y: 470, w: 56, h: 62 };
-  function isS1New(spot) { return !!(spot && (spot.id === 's1' || spot.id === 's2')); }
+  function isS1New(spot) { return !!(spot && (spot.id === 's1' || spot.id === 's2' || spot.id === 's3')); }
   function warmthRectFor(spot) { return isS1New(spot) ? S1_WARMTH_RECT : WARMTH_RECT; }
   // 9:16 배경을 장면 좌표 top=-50부터 640 높이로 그리고, 그보다 긴 화면은 위·아래 가장자리 줄로 이어 붙인다.
-  function drawS1NewBackground(spot, clockSec) {
-    const bg = window.ICE_ASSETS.getScene('bg_above_' + ((spot && spot.id) || 's1'));
+  function s3TentOwned(st, spot) {
+    // 3지역 텐트는 지역 요구 등급(T2)을 갖췄을 때. 개발 모드는 지역 텐트를 보여 준다.
+    const isDev = !!(window.ICE_STORAGE && typeof window.ICE_STORAGE.isDevMode === 'function' && window.ICE_STORAGE.isDevMode());
+    const reqTier = (spot && spot.reqTent) || 2;
+    const spotTier = isDev ? reqTier : Math.min((st && st.tentTier) || 1, reqTier);
+    return spotTier >= 2;
+  }
+  function drawS1NewBackground(spot, clockSec, st) {
+    let bgKey = 'bg_above_' + ((spot && spot.id) || 's1');
+    if (spot && spot.id === 's3' && s3TentOwned(st, spot)) bgKey = 'bg_above_s3_tent';
+    const bg = window.ICE_ASSETS.getScene(bgKey) || window.ICE_ASSETS.getScene('bg_above_' + ((spot && spot.id) || 's1'));
     if (!bg) { ctx.fillStyle = '#0b192c'; ctx.fillRect(0, -topPad, W, H); return; }
     const y0 = S1_NEW.top, y1 = S1_NEW.top + S1_NEW.h;
     drawTimedBackground(bg, spot, clockSec, 0, y0, W, S1_NEW.h);
@@ -495,8 +504,8 @@ window.ICE_RENDERER = (function () {
           ctx.fillRect(ax, ay + 14, 22, 10);
         }
       }
-    } else if (order >= 10) {
-      // 10~12 빙하 협곡 / 신비의 옹달샘 / 심연의 얼음 동굴
+    } else if (spot && spot.theme === 'cave') {
+      // 12 얼음 동굴 / 신비의 옹달샘 / 심연의 얼음 동굴
       ctx.fillStyle = isUnderwater ? 'rgba(8, 18, 54, 0.34)' : 'rgba(14, 26, 66, 0.36)';
       ctx.fillRect(0, 0, W, maxH);
       if (!isUnderwater) {
@@ -536,7 +545,7 @@ window.ICE_RENDERER = (function () {
 
   // ===== 픽셀 텐트 오브젝트 (obj_tent.png + 등급 배지/야간 랜턴 글로우) =====
   function drawTent(tier, nightAmt, x, y, size = 112) {
-    const t = Math.min(6, Math.max(1, tier || 1));
+    const t = Math.min(5, Math.max(1, tier || 1));
     const key = t <= 1 ? 'tent' : ('tent_t' + t);
     const im = window.ICE_ASSETS.getObj(key) || window.ICE_ASSETS.getObj('tent');
     const drawW = size, drawH = size;
@@ -744,6 +753,8 @@ window.ICE_RENDERER = (function () {
   }
 
   function drawSpotNpc(spot, x, y) {
+    // 2026-12-31 진규 지시: 3지역 대기 화면에서 너구리는 일단 숨긴다.
+    if (spot && spot.id === 's3') return;
     if (npcView && npcView.hideNpc && spot && spot.id === 's1') return;
     const w = NPC_RECT.w, h = NPC_RECT.h;
     const isBaked = !!(spot && BAKED_NPC_SPOTS[spot.id]);
@@ -928,6 +939,9 @@ window.ICE_RENDERER = (function () {
       im.src = 'assets/shop/tool_strike_t' + i + '.png?v=2.4.1';
       TOOL_STRIKE_SPR['t' + i] = im;
     }
+    // 아이스오거 6단계: 전용 타격 그림이 아직 없어 기존 오거 타격 그림을 함께 쓴다 (T1~T3 수동 오거, T4~T6 전동 오거)
+    for (let i = 1; i <= 3; i++) TOOL_STRIKE_SPR['t' + i] = TOOL_STRIKE_SPR.t5;
+    for (let i = 4; i <= 6; i++) TOOL_STRIKE_SPR['t' + i] = TOOL_STRIKE_SPR.t6;
   })();
   // 곡괭이·빙하 브레이커는 대각선 원본(tool_t4/tool_t8)을 쓴다.
   // 손잡이 끝과 뾰족한 앞날 끝(픽셀).
@@ -1603,7 +1617,11 @@ window.ICE_RENDERER = (function () {
     // 12지역(얼음 동굴)은 낮/노을/밤 전환 없이 단일 조명 고정
     if (key === 's10') return null;
     // 1~11지역은 0px 정렬된 전용 낮/노을/밤 에셋을 직접 사용 (이중 틴트 없음)
-    if (/^s([1-9])$/.test(key) && window.ICE_ASSETS) {
+    // 3지역 새 배경은 낮만 있음. 예전 노을/밤 그림으로 바뀌지 않게 낮 그림을 유지한다.
+    if (key === 's3') {
+      return { src: img, day: img, sunset: img, night: img, dawn: img };
+    }
+    if (/^s([1-9]|6b|8u)$/.test(key) && window.ICE_ASSETS) {
       const sunImg = window.ICE_ASSETS.getScene('bg_above_' + key + '_sunset');
       const ngtImg = window.ICE_ASSETS.getScene('bg_above_' + key + '_night');
       const pack = {
@@ -1896,6 +1914,8 @@ window.ICE_RENDERER = (function () {
   // 스팟의 레이어 목록. todLayer=true면 시간대별 파일이 따로 있다.
   function spotAnimLayers(spotId, tod, tMs) {
     if (spotId === 's3') {
+      // 2026-12-31: 3지역 너구리·작업대 애니메이션 숨김 (새 수초지대 배경)
+      return [];
       const fi = seqIndex(tMs, S3_SEQ);
       return [
         { name: 's3_raccoon_' + S3_FRAMES[fi], x: 148, y: 184, todLayer: false },
@@ -1980,7 +2000,7 @@ window.ICE_RENDERER = (function () {
     const s1New = isS1New(spot);
     const bg = window.ICE_ASSETS.getScene('bg_above_' + spot.id) || window.ICE_ASSETS.getScene('bg_above_spot1');
     if (s1New) {
-      drawS1NewBackground(spot, st.clockSec);
+      drawS1NewBackground(spot, st.clockSec, st);
     } else if (bg) {
       ctx.imageSmoothingEnabled = false;
       if (singleLight) {
@@ -2009,7 +2029,7 @@ window.ICE_RENDERER = (function () {
     // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC) — 1지역 새 배경에는 곰 NPC 없음
     if (spot.hasKimura) {
       // v0.6: 키무라 담배 연기는 배경 오버레이 애니메이션으로 그린다.
-    } else if (!s1New) {
+    } else if (!s1New || (spot && spot.id === 's3')) {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
     }
 
@@ -3504,7 +3524,7 @@ window.ICE_RENDERER = (function () {
     const singleLight = isSingleLightSpot(spot);
     const effNight = singleLight ? 0 : pal.nightAmt;
     if (s1New) {
-      drawS1NewBackground(spot, st.clockSec);
+      drawS1NewBackground(spot, st.clockSec, st);
     } else if (bg) {
       ctx.imageSmoothingEnabled = false;
       if (singleLight) {
@@ -3522,7 +3542,7 @@ window.ICE_RENDERER = (function () {
     drawSpotAnim(spot, st.clockSec);
     if (!s1New) drawTent(spotTier, effNight, TENT_RECT.x, TENT_RECT.y);
     { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId); }
-    if (!spot.hasKimura && !s1New) {
+    if (!spot.hasKimura && (!s1New || (spot && spot.id === 's3'))) {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
     }
 

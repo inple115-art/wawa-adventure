@@ -258,11 +258,17 @@ window.ICE_ENGINE = (function () {
     if (!s.stats || typeof s.stats !== 'object') s.stats = {};
     if (typeof s.stats.seenS3SurvivalIntro !== 'boolean') s.stats.seenS3SurvivalIntro = false;
     if (!Array.isArray(s.icebox)) s.icebox = [];
-    s.tentTier = Math.max(1, Math.min(6, Math.floor(Number(s.tentTier) || 1)));
+    s.tentTier = Math.max(1, Math.min(5, Math.floor(Number(s.tentTier) || 1)));
     if (!s.skillCds || typeof s.skillCds !== 'object') s.skillCds = {};
   }
+  // 10지역 → 12지역 복원: 10지역 시절 order를 같은 장소의 12지역 order로 옮긴다.
+  // 6 바위 계곡→7 바위 계곡 하류, 7 바위 호수→9, 8 빙하 협곡→10, 9 눈보라 호수→11, 10 얼음 동굴→12.
+  // 새로 끼워 넣은 6 세갈래 합류지·8 바위 계곡 상류는 그 앞 지역을 이미 지난 세이브라면 함께 열린다.
+  const ORDER10_TO_12 = { 1:1, 2:2, 3:3, 4:4, 5:5, 6:7, 7:9, 8:10, 9:11, 10:12 };
   function migrateV07World(s) {
-    const spotMap = { s11: 's9', s12: 's10' };
+    const from10 = !s.layout12;
+    // 옛 12지역(v0.3) 세이브의 s11 눈보라 호수·s12 얼음 동굴은 10지역 시절 id로 옮긴다. 12지역 복원 뒤 저장(layout12)은 s11/s12를 쓰지 않는다.
+    const spotMap = from10 ? { s11: 's9', s12: 's10' } : {};
     if (spotMap[s.spotId]) s.spotId = spotMap[s.spotId];
     const validSpots = new Set(S().map(x => x.id));
     if (!validSpots.has(s.spotId)) s.spotId = 's1';
@@ -279,14 +285,15 @@ window.ICE_ENGINE = (function () {
     if (Array.isArray(s.aquarium)) {
       s.aquarium = s.aquarium.filter(it => it && validFish[it.fishId]);
     }
-    if (s.bossTokens && typeof s.bossTokens === 'object') {
+    if (from10 && s.bossTokens && typeof s.bossTokens === 'object') {
       delete s.bossTokens.s11;
       delete s.bossTokens.s12;
     }
 
     const curSp = S().find(x => x.id === s.spotId) || S()[0];
     if (typeof s.unlockedMaxOrder !== 'number' || !isFinite(s.unlockedMaxOrder) || s.unlockedMaxOrder < 1) {
-      let maxO = curSp ? curSp.order : 1;
+      const OLD10_ORDER = { s1:1, s2:2, s3:3, s4:4, s5:5, s6:6, s7:7, s8:8, s9:9, s10:10 };
+      let maxO = curSp ? (from10 ? (OLD10_ORDER[curSp.id] || 1) : curSp.order) : 1;
       if (s.claimedQuests) {
         for (let i = 1; i <= 9; i++) {
           if (s.claimedQuests['q_s' + i + '_3'] || s.claimedQuests['q_s' + i]) {
@@ -296,7 +303,14 @@ window.ICE_ENGINE = (function () {
       }
       s.unlockedMaxOrder = Math.max(1, Math.min(10, maxO));
     } else {
-      s.unlockedMaxOrder = Math.max(1, Math.min(10, Math.floor(s.unlockedMaxOrder)));
+      s.unlockedMaxOrder = Math.max(1, Math.min(from10 ? 10 : 12, Math.floor(s.unlockedMaxOrder)));
+    }
+    if (from10) {
+      s.unlockedMaxOrder = ORDER10_TO_12[Math.max(1, Math.min(10, s.unlockedMaxOrder))] || 1;
+      if (typeof s.revealedMapMax === 'number' && isFinite(s.revealedMapMax)) {
+        s.revealedMapMax = ORDER10_TO_12[Math.max(1, Math.min(10, Math.floor(s.revealedMapMax)))] || 1;
+      }
+      s.layout12 = true;
     }
     if (curSp && curSp.order > s.unlockedMaxOrder) s.unlockedMaxOrder = curSp.order;
     if (typeof s.revealedMapMax !== 'number' || !isFinite(s.revealedMapMax)) {
@@ -311,9 +325,27 @@ window.ICE_ENGINE = (function () {
     s.stats.bearHutPending = false;
     s.stats.seenS3SurvivalIntro = true;
   }
+  // 공구 8종 → 아이스오거 6단계. 옛 단계: 1→1, 2→2, 3→2, 4→3, 5→4, 6→5, 7→6, 8→6
+  function migrateAuger6(s) {
+    const ids = new Set(G().TOOLS.map(t => t.id));
+    if (!s.auger6) {
+      const map = { t1:'t1', t2:'t2', t3:'t2', t4:'t3', t5:'t4', t6:'t5', t7:'t6', t8:'t6' };
+      const owned = Array.isArray(s.ownedTools) ? s.ownedTools : ['t1'];
+      s.ownedTools = Array.from(new Set(owned.map(id => map[id] || id)));
+      s.toolId = map[s.toolId] || s.toolId || 't1';
+      s.auger6 = true;
+      const cur0 = G().TOOLS.find(t => t.id === s.toolId);
+      if (cur0 && (typeof s.toolDur !== 'number' || !isFinite(s.toolDur) || s.toolDur > cur0.dur)) s.toolDur = cur0.dur;
+    }
+    if (!Array.isArray(s.ownedTools) || !s.ownedTools.length) s.ownedTools = ['t1'];
+    s.ownedTools = s.ownedTools.filter(id => ids.has(id));
+    if (!s.ownedTools.includes('t1')) s.ownedTools.unshift('t1');
+    if (!ids.has(s.toolId)) s.toolId = 't1';
+  }
   function migrateRest(s) {
     migrateSurvivalV7(s);
     migrateV07World(s);
+    migrateAuger6(s);
     if (!s.skills) s.skills = {};
     const validMap = new Map(SK().map(x => [x.id, x]));
     let refund = 0;
@@ -366,6 +398,7 @@ window.ICE_ENGINE = (function () {
   }
 
   function curSpot() { return S().find(s => s.id === st.spotId) || S()[0]; }
+  function toolIcon(id) { const t = G().TOOLS.find(x => x.id === id); return (t && t.icon) || ('tool_' + id); }
   function curTool() { return G().TOOLS.find(t => t.id === st.toolId) || G().TOOLS[0]; }
   function curRod()  { return G().RODS.find(r => r.id === st.rodId) || G().RODS[0]; }
   function curReel() { return (G().REELS || []).find(l => l.id === st.reelId) || G().REELS[0]; }
@@ -664,9 +697,13 @@ window.ICE_ENGINE = (function () {
   }
 
   function getToolMode(toolId) {
-    if (toolId === 't5' || toolId === 't6') return 'drill';
-    if (toolId === 't7') return 'laser';
-    return 'stab';
+    // 아이스오거 6단계: 모든 공구가 오거라 드릴 동작을 쓴다
+    return 'drill';
+  }
+  // 아이스 오거 효율 패시브: 단계당 오거 공격력 +15% (설계안 auger_balance_v07)
+  function augerAtk(tool) {
+    const lv = Math.max(0, Math.min(5, skLv('sk_auger') || 0));
+    return (tool && tool.atk || 0) * (1 + 0.15 * lv);
   }
 
   function resetHoleForSpot(spot) {
@@ -729,7 +766,7 @@ window.ICE_ENGINE = (function () {
 
     const tool = curTool();
     const mode = getToolMode(tool.id);
-    const atk = tool.atk + skVal('sk_ice_pow', 'atk', 0);
+    const atk = augerAtk(tool);
     const baseDmg = atk - spot.def;
     const HR = R().holeRectFor ? R().holeRectFor(spot) : R().HOLE_RECT;
     const hcx = HR.x + HR.w / 2;
@@ -786,7 +823,7 @@ window.ICE_ENGINE = (function () {
       R().spawnFloatText(hcx, hcy - 20, (isCrit ? 'CRIT! -' : '-') + Math.max(1, Math.round(dmg)) + 'mm', isCrit ? '#fde047' : '#e0f2fe');
 
       if (!st.smashReady) {
-        const durCost = tool.tier < Math.ceil(spot.order / 1.6) ? B().ICE_BREAK.OVER_TIER_DUR_MULT : B().ICE_BREAK.HIT_DUR_COST;
+        const durCost = tool.tier < Math.ceil(spot.order / 2) ? B().ICE_BREAK.OVER_TIER_DUR_MULT : B().ICE_BREAK.HIT_DUR_COST;
         st.toolDur = Math.max(0, st.toolDur - durCost);
       }
       st.smashReady = false;
@@ -870,7 +907,7 @@ window.ICE_ENGINE = (function () {
     // 2단계 내려치기!
     const spot = curSpot();
     const tool = curTool();
-    const atk = tool.atk + skVal('sk_ice_pow', 'atk', 0);
+    const atk = augerAtk(tool);
     const baseDmg = atk - spot.def;
     const inCrit = Math.abs(ib.lockedX - 0.5) <= (ib.critWidth / 2);
     const powerFactor = 0.55 + ib.posY * 0.55;
@@ -902,7 +939,7 @@ window.ICE_ENGINE = (function () {
       }
       ib.remMm -= dmg;
       if (!ib.smashActive) {
-        const durCost = tool.tier < Math.ceil(spot.order / 1.6) ? B().ICE_BREAK.OVER_TIER_DUR_MULT : B().ICE_BREAK.HIT_DUR_COST;
+        const durCost = tool.tier < Math.ceil(spot.order / 2) ? B().ICE_BREAK.OVER_TIER_DUR_MULT : B().ICE_BREAK.HIT_DUR_COST;
         st.toolDur = Math.max(0, st.toolDur - durCost);
       }
       ib.smashActive = false;
@@ -2022,6 +2059,9 @@ window.ICE_ENGINE = (function () {
     if (bottomDock) bottomDock.hidden = isTitle;
 
     if (isTitle) {
+      // 타이틀에서는 메인 루프가 릴·반격 버튼을 갱신하지 않으므로 여기서 숨기고 릴 소리도 끈다
+      stopReelLoops();
+      if (st) { updateStageOverlays(); updateReelRig(); }
       const hasSave = !!ST().load();
       const btnCont = document.getElementById('btnContinue');
       if (btnCont) btnCont.hidden = !hasSave;
@@ -3096,15 +3136,17 @@ window.ICE_ENGINE = (function () {
     5: [-46, -16],
     6: [-52, -22],
     7: [-52, -32],
-    8: [52, 16],
-    9: [50, -18],
-    10: [48, -34]
+    8: [-52, -28],
+    9: [-50, -30],
+    10: [52, -16],
+    11: [50, -26],
+    12: [48, -34]
   };
   let mapRevealSession = null;
 
   function renderMapModal(box) {
     const devAll = isDevMode();
-    const unlockedMax = devAll ? 10 : Math.max(1, Math.min(10, st.unlockedMaxOrder || 1));
+    const unlockedMax = devAll ? 12 : Math.max(1, Math.min(12, st.unlockedMaxOrder || 1));
     if (!devAll && unlockedMax > (st.revealedMapMax || 1)) {
       const fromMax = Math.max(1, st.revealedMapMax || 1);
       mapRevealSession = { from: fromMax, to: unlockedMax, startedAt: Date.now() };
@@ -3131,9 +3173,9 @@ window.ICE_ENGINE = (function () {
       </button>`;
     }).join('');
 
-    const V = '?v=2.4.1';
+    const V = '?v=2.4.13';
     let fogHtml = '';
-    if (unlockedMax < 10) {
+    if (unlockedMax < 12) {
       fogHtml += `<img class="wm-fog-img static" src="assets/v07/worldmap/fog_stage_${unlockedMax}.webp${V}" alt="" draggable="false">`;
     }
     if (mapRevealSession) {
@@ -3144,7 +3186,7 @@ window.ICE_ENGINE = (function () {
     }
 
     let unlockBanner = '';
-    if (unlockedMax < 10) {
+    if (unlockedMax < 12) {
       const gateSp = S().find(x => x.order === unlockedMax);
       const gateQ = gateSp ? activeQuestForSpot(gateSp.id) : null;
       const ruleTxt = I().t('nextUnlockRule').replace('{spot}', gateSp ? (gateSp.order + '. ' + I().nameOf(gateSp.name)) : '');
@@ -3163,9 +3205,9 @@ window.ICE_ENGINE = (function () {
     box.innerHTML = `<div class="m-head map-topbar"><h3>🗺 ${I().t('worldMap')}</h3><button class="px-btn sm map-close-btn" data-mact="close" aria-label="${I().t('close')}" title="${I().t('close')}">✕</button></div>` + `
       <div class="map-full-body">
         <div class="map-stage">
-        <img class="map-side-fill" src="assets/v07/worldmap/${unlockedMax < 10 ? 'fog_stage_' + unlockedMax : 'worldmap_final4_clean'}.webp${V}" alt="" draggable="false" aria-hidden="true">
+        <img class="map-side-fill" src="assets/v07/worldmap/${unlockedMax < 12 ? 'fog_stage_' + unlockedMax : 'worldmap_final12_clean'}.webp${V}" alt="" draggable="false" aria-hidden="true">
         <div class="world-map-board v07-map">
-          <img class="wm-base-img" src="assets/v07/worldmap/worldmap_final4_clean.webp${V}" alt="" draggable="false">
+          <img class="wm-base-img" src="assets/v07/worldmap/worldmap_final12_clean.webp${V}" alt="" draggable="false">
           ${fogHtml}
           ${pins}
         </div>
@@ -3274,7 +3316,7 @@ window.ICE_ENGINE = (function () {
     }).filter(Boolean).join('');
 
     const gearIcon = (kind, id) => {
-      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=2.4.1" alt="">`;
+      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/${toolIcon(id)}.png?v=2.4.1" alt="">`;
       if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=2.4.1" alt="">`;
       return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=2.4.1" alt="">`;
     };
@@ -3324,7 +3366,7 @@ window.ICE_ENGINE = (function () {
       : G().REELS.filter(l => st.ownedReels.includes(l.id));
     const equippedId = kind === 'tool' ? st.toolId : kind === 'rod' ? st.rodId : st.reelId;
     const gearIcon = (id) => {
-      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/tool_${id}.png?v=2.4.1" alt="">`;
+      if (kind === 'tool') return `<img class="shop-gear-ico" src="assets/shop/${toolIcon(id)}.png?v=2.4.1" alt="">`;
       if (kind === 'rod') return `<img class="shop-gear-ico" src="assets/shop/rod_${id}.png?v=2.4.1" alt="">`;
       return `<img class="shop-gear-ico" src="assets/shop/reel_${id}.png?v=2.4.1" alt="">`;
     };
@@ -3566,7 +3608,7 @@ window.ICE_ENGINE = (function () {
     } else if (kind === 'tool') {
       const tl = G().TOOLS.find(x => x.id === id);
       if (!tl) return '';
-      ico = `<img class="shop-gear-ico" src="assets/shop/tool_${tl.id}.png?v=2.4.1" alt="">`;
+      ico = `<img class="shop-gear-ico" src="assets/shop/${toolIcon(tl.id)}.png?v=2.4.1" alt="">`;
       name = I().nameOf(tl.name);
       const owned = st.ownedTools.includes(tl.id);
       const eq = st.toolId === tl.id;
@@ -3661,7 +3703,7 @@ window.ICE_ENGINE = (function () {
         body += grid(G().TOOLS.map(tl => {
           const owned = st.ownedTools.includes(tl.id);
           const price = owned ? (st.toolId === tl.id ? I().t('equipped') : I().t('shopOwned')) : tl.price.toLocaleString() + 'G';
-          return slot('tool', tl.id, img(`assets/shop/tool_${tl.id}.png?v=2.4.1`), I().nameOf(tl.name), price, owned ? 'owned' : '');
+          return slot('tool', tl.id, img(`assets/shop/${toolIcon(tl.id)}.png?v=2.4.1`), I().nameOf(tl.name), price, owned ? 'owned' : '');
         }).join(''));
       } else if (activeShopBuySub === 'bait') {
         body += grid(G().BAITS.map(b => {
@@ -3755,7 +3797,7 @@ window.ICE_ENGINE = (function () {
     if (!equipPrompt) return '';
     const name = equipPromptName(equipPrompt);
     const ico = equipPrompt.kind === 'tool'
-      ? '<img class="shop-gear-ico" src="assets/shop/tool_' + equipPrompt.id + '.png?v=2.4.1" alt="">'
+      ? '<img class="shop-gear-ico" src="assets/shop/' + toolIcon(equipPrompt.id) + '.png?v=2.4.1" alt="">'
       : '<img class="shop-gear-ico" src="assets/shop/' + equipPrompt.kind + '_' + equipPrompt.id + '.png?v=2.4.1" alt="">';
     const q = I().t('equipAsk').replace('{name}', name);
     return '<div class="shop-detail-pop equip-ask-pop" id="equipAskPop" role="dialog" aria-modal="true">' +
@@ -4538,7 +4580,7 @@ window.ICE_ENGINE = (function () {
   function renderQuestsModal(box) {
     let body = '';
     if (activeQuestTab === 'main') {
-      const unlockedMax = isDevMode() ? 10 : Math.max(1, st.unlockedMaxOrder || 1);
+      const unlockedMax = isDevMode() ? 12 : Math.max(1, st.unlockedMaxOrder || 1);
       const visibleQuests = Q().MAIN.filter(q => {
         const sp = S().find(x => x.id === q.spot);
         return !sp || sp.order <= unlockedMax;
@@ -5398,7 +5440,7 @@ window.ICE_ENGINE = (function () {
         gainExp(q.rewardExp);
         if (q.unlocksNextSpot) {
           const sp = S().find(x => x.id === q.spot);
-          const nextOrder = sp ? Math.min(10, sp.order + 1) : 1;
+          const nextOrder = sp ? Math.min(12, sp.order + 1) : 1;
           if (nextOrder > (st.unlockedMaxOrder || 1)) {
             st.unlockedMaxOrder = nextOrder;
             const nextSp = S().find(x => x.order === nextOrder);
@@ -5927,11 +5969,11 @@ window.ICE_ENGINE = (function () {
       },
       unlockNextSpot: (openMapAfter) => {
         if (!st) return false;
-        const cur = Math.max(1, Math.min(10, st.unlockedMaxOrder || 1));
-        if (cur < 10) {
+        const cur = Math.max(1, Math.min(12, st.unlockedMaxOrder || 1));
+        if (cur < 12) {
           st.revealedMapMax = cur;
           st.unlockedMaxOrder = cur + 1;
-          selectedMapSpotId = 's' + (cur + 1);
+          selectedMapSpotId = ((S().find(x => x.order === cur + 1) || {}).id) || st.spotId;
           ST().save(st, true);
           updateHud();
         }
@@ -5943,12 +5985,12 @@ window.ICE_ENGINE = (function () {
       activateLpFever: () => activateLpFever(),
       unlockAllSpots: (openMapAfter) => {
         if (!st) return false;
-        st.unlockedMaxOrder = 10;
-        st.revealedMapMax = 10;
+        st.unlockedMaxOrder = 12;
+        st.revealedMapMax = 12;
         ST().save(st, true);
         updateHud();
         if (openMapAfter) openModal('map');
-        return 10;
+        return 12;
       },
       resetSpotsToS1: (openMapAfter) => {
         if (!st) return false;

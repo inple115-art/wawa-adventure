@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《와와의 얼음낚시》 v0.7 10지역 순차 퀘스트 DB (지역당 3단계 + 마지막 보스 퀘스트)
+   《와와의 얼음낚시》 v0.7 12지역 순차 퀘스트 DB (지역당 3단계 + 마지막 보스 퀘스트)
    - 지역별 1→2→3 순서대로 진행되며, 3번째(보스 잡아오기) 퀘스트를 받은 뒤
      해당 지역 보스를 잡아 완료 보고해야 다음 지역이 해금된다.
    - 스토리 뼈대(임시 중립 대사): 이상 현상 → 붉은 눈 돌연변이 보스 → 수상한 증표 → 야영지 조사원 → 얼음 동굴 최종 보스
@@ -87,14 +87,31 @@ window.ICE_QUESTS_DB = {
       dialogue:{ko:"토끼 낚시꾼: '확실히 위쪽 계곡에서 내려오는 물줄기가 심상치 않아. 조금 더 낚아 보며 보스를 유인해 봐!'", en:"Rabbit Angler: 'The current coming down from the valley above definitely feels strange. Keep fishing to draw out the boss!'", ja:"ウサギの釣り人「確かに上の渓谷から流れてくる水が尋常じゃないよ。もう少し釣ってボスをおびき出してみよう！」"} },
     { id:"q_s5_3", deliver:true, spot:"s5", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"수달", en:"Otter", ja:"カワウソ"},
       title:{ko:"[보스] 백사 가물치 포획", en:"[Boss] Catch Albino White Snakehead", ja:"[ボス] 白蛇ライギョ捕獲"},
-      desc:{ko:"굽이 얼음강 하류의 붉은 눈 보스 '백사 가물치'를 낚아 보고하자. (완료 시 6번 바위 계곡 해금)", en:"Catch the red-eyed boss 'Albino White Snakehead' at Winding Ice River and report back. (Unlocks Area 6)", ja:"曲がり氷川下流の赤い目ボス『白蛇ライギョ』を釣って報告しよう。（完了で6番・岩の渓谷解放）"},
+      desc:{ko:"굽이 얼음강 하류의 붉은 눈 보스 '백사 가물치'를 낚아 보고하자. (완료 시 6번 세갈래 합류지 해금)", en:"Catch the red-eyed boss 'Albino White Snakehead' at Winding Ice River and report back. (Unlocks Area 6: Three-Way Confluence)", ja:"曲がり氷川下流の赤い目ボス『白蛇ライギョ』を釣って報告しよう。（完了で6番・三つ又の合流点解放）"},
       goal:{type:"catch_boss", spot:"s5", speciesId:"boss_s5_white_snakehead", target:1}, rewardGold:2100, rewardExp:780,
       dialogue:{ko:"수달: '강 하류 깊은 소에 눈처럼 하얀 거대 백사 가물치가 버티고 있어! 그 보스를 낚아 올리면 바위 계곡으로 올라갈 수 있을 거야.'", en:"Otter: 'A snow-white giant Albino White Snakehead is holding the deep bend of the lower river! Land that boss and you can climb into Rocky Valley.'", ja:"カワウソ「川下流の深みに雪のように白い巨大白蛇ライギョが居座ってるんだ！そいつを釣り上げれば岩の渓谷へ進めるよ。」"} },
 
-    // ===== 6. 바위 계곡 (계곡을 거슬러 감) =====
+    // ===== 6. 세갈래 합류지 (신규 · 퀘스트 뼈대, 진규 퀘스트 설계 대기) =====
+    { id:"q_s6b_1", spot:"s6b", step:1, npc:{ko:"토끼 낚시꾼", en:"Rabbit Angler", ja:"ウサギの釣り人"},
+      title:{ko:"세 물길이 만나는 곳", en:"Where Three Streams Meet", ja:"三つの流れが会う場所"},
+      desc:{ko:"6번 세갈래 합류지에서 물고기 4마리를 낚아 보자.", en:"Catch 4 fish at Three-Way Confluence.", ja:"6番・三つ又の合流点で魚を4匹釣ってみよう。"},
+      goal:{type:"catch_spot", spot:"s6b", target:4}, rewardGold:1700, rewardExp:650,
+      dialogue:{ko:"토끼 낚시꾼: '여기가 세 물줄기가 만나는 세갈래 합류지야. 소용돌이 쪽이 심상치 않으니 먼저 4마리 낚아 보자.'", en:"Rabbit Angler: 'This is Three-Way Confluence, where three streams meet. The whirlpool feels off, so catch 4 fish first.'", ja:"ウサギの釣り人「ここが三つの流れが集まる三つ又の合流点だよ。渦のあたりが怪しいから、まず4匹釣ってみよう。」"} },
+    { id:"q_s6b_2", spot:"s6b", step:2, npc:{ko:"토끼 낚시꾼", en:"Rabbit Angler", ja:"ウサギの釣り人"},
+      title:{ko:"소용돌이의 기운", en:"Stir of the Whirlpool", ja:"渦の気配"},
+      desc:{ko:"세갈래 합류지에서 물고기 7마리를 누적 포획하자.", en:"Catch 7 fish total at Three-Way Confluence.", ja:"三つ又の合流点で累計7匹釣り上げよう。"},
+      goal:{type:"catch_spot", spot:"s6b", target:7}, rewardGold:2000, rewardExp:780,
+      dialogue:{ko:"토끼 낚시꾼: '물길이 모일수록 붉은 눈 물고기가 많아져. 조금 더 낚아서 소용돌이 속 보스를 끌어내 봐!'", en:"Rabbit Angler: 'The more the streams gather, the more red-eyed fish show up. Keep fishing to draw out the boss in the whirlpool!'", ja:"ウサギの釣り人「流れが集まるほど赤い目の魚が増えるんだ。もう少し釣って渦の中のボスをおびき出そう！」"} },
+    { id:"q_s6b_3", deliver:true, spot:"s6b", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"토끼 낚시꾼", en:"Rabbit Angler", ja:"ウサギの釣り人"},
+      title:{ko:"[보스] 소용돌이어 포획", en:"[Boss] Catch Vortex Fish", ja:"[ボス] 渦巻き魚捕獲"},
+      desc:{ko:"세갈래 합류지의 붉은 눈 보스 '소용돌이어'를 낚아 보고하자. (완료 시 7번 바위 계곡 하류 해금)", en:"Catch the red-eyed boss 'Vortex Fish' at Three-Way Confluence and report back. (Unlocks Area 7)", ja:"三つ又の合流点の赤い目ボス『渦巻き魚』を釣って報告しよう。（完了で7番・岩の渓谷・下流解放）"},
+      goal:{type:"catch_boss", spot:"s6b", speciesId:"boss_s6b_vortex", target:1}, rewardGold:2600, rewardExp:960,
+      dialogue:{ko:"토끼 낚시꾼: '소용돌이 한가운데 커다란 놈이 버티고 있어! 그 보스를 잡으면 바위 계곡 하류로 갈 수 있어.'", en:"Rabbit Angler: 'Something huge is holding the middle of the whirlpool! Beat that boss and you can reach Lower Rocky Valley.'", ja:"ウサギの釣り人「渦の真ん中に大きなやつが居座ってる！そいつを捕まえれば岩の渓谷の下流へ行けるよ。」"} },
+
+    // ===== 7. 바위 계곡 하류 (계곡을 거슬러 감) =====
     { id:"q_s6_1", spot:"s6", step:1, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
       title:{ko:"좁은 계곡의 추적", en:"Up the Narrow Valley", ja:"狭い渓谷の追跡"},
-      desc:{ko:"6번 바위 계곡에서 물고기 4마리를 낚아 보자.", en:"Catch 4 fish at Rocky Valley.", ja:"6番・岩の渓谷で魚を4匹釣ってみよう。"},
+      desc:{ko:"7번 바위 계곡 하류에서 물고기 4마리를 낚아 보자.", en:"Catch 4 fish at Rocky Valley.", ja:"7番・岩の渓谷・下流で魚を4匹釣ってみよう。"},
       goal:{type:"catch_spot", spot:"s6", target:4}, rewardGold:1900, rewardExp:720,
       dialogue:{ko:"여우 낚시꾼: '계곡을 거슬러 여기까지 왔네. 위쪽 바위 호수에 이 현상을 조사하러 온 야영지가 생겼대. 일단 여기서 4마리 낚아 보자.'", en:"Fox Angler: 'Made it up the valley? Word is a camp of investigators set up at Rocky Lake above. Catch 4 fish here first.'", ja:"キツネの釣り人「渓谷を遡ってここまで来たのね。上の岩の湖にこの異変を調べに来た野営地があるそうよ。まずは4匹釣ってみましょう。」"} },
     { id:"q_s6_2", spot:"s6", step:2, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
@@ -104,14 +121,31 @@ window.ICE_QUESTS_DB = {
       dialogue:{ko:"여우 낚시꾼: '계곡 물고기도 힘이 부쩍 세졌어. 조금만 더 낚으면 바위틈에 숨은 보스가 모습을 드러낼 거야.'", en:"Fox Angler: 'Even the valley fish are way stronger now. Fish a little more and the boss hiding among the rocks will show.'", ja:"キツネの釣り人「渓谷の魚もずいぶん力が強くなっているわ。もう少し釣れば岩陰のボスが姿を見せるはずよ。」"} },
     { id:"q_s6_3", deliver:true, spot:"s6", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
       title:{ko:"[보스] 바위메기 포획", en:"[Boss] Catch Rock Catfish", ja:"[ボス] 岩ナマズ捕獲"},
-      desc:{ko:"바위 계곡의 붉은 눈 보스 '바위메기'를 낚아 보고하자. (완료 시 7번 바위 호수 해금)", en:"Catch the red-eyed boss 'Rock Catfish' at Rocky Valley and report back. (Unlocks Area 7)", ja:"岩の渓谷の赤い目ボス『岩ナマズ』を釣って報告しよう。（完了で7番・岩の湖解放）"},
+      desc:{ko:"바위 계곡의 붉은 눈 보스 '바위메기'를 낚아 보고하자. (완료 시 8번 바위 계곡 상류 해금)", en:"Catch the red-eyed boss 'Rock Catfish' at Rocky Valley and report back. (Unlocks Area 8: Upper Rocky Valley)", ja:"岩の渓谷の赤い目ボス『岩ナマズ』を釣って報告しよう。（完了で8番・岩の渓谷・上流解放）"},
       goal:{type:"catch_boss", spot:"s6", speciesId:"boss_s6_rock_catfish", target:1}, rewardGold:3000, rewardExp:1100,
       dialogue:{ko:"여우 낚시꾼: '붉은 눈을 번뜩이는 바위메기가 나타났어! 저 녀석을 잡아 오면 위쪽 바위 호수 야영지로 올라갈 수 있어.'", en:"Fox Angler: 'The red-eyed Rock Catfish is here! Catch it and report back so you can head up to the camp at Rocky Lake.'", ja:"キツネの釣り人「赤い目を光らせた岩ナマズが現れたわ！捕まえて報告すれば、上の岩の湖の野営地へ行けるわよ。」"} },
 
-    // ===== 7. 바위 호수 (야영지 조사원 · 중간 보스 처치 후 다른 산맥 쪽으로) =====
+    // ===== 8. 바위 계곡 상류 (신규 · 퀘스트 뼈대, 진규 퀘스트 설계 대기) =====
+    { id:"q_s8u_1", spot:"s8u", step:1, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
+      title:{ko:"거센 상류 물살", en:"Rough Upper Rapids", ja:"激しい上流の流れ"},
+      desc:{ko:"8번 바위 계곡 상류에서 물고기 4마리를 낚아 보자.", en:"Catch 4 fish at Upper Rocky Valley.", ja:"8番・岩の渓谷・上流で魚を4匹釣ってみよう。"},
+      goal:{type:"catch_spot", spot:"s8u", target:4}, rewardGold:2400, rewardExp:900,
+      dialogue:{ko:"여우 낚시꾼: '여기서부터는 물살이 거세. 바위 호수는 이 상류 끝이야. 먼저 4마리 낚아 보자.'", en:"Fox Angler: 'The current gets rough from here. Rocky Lake is at the end of this upper stretch. Catch 4 fish first.'", ja:"キツネの釣り人「ここからは流れが激しいわ。岩の湖はこの上流の先だよ。まずは4匹釣ってみましょう。」"} },
+    { id:"q_s8u_2", spot:"s8u", step:2, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
+      title:{ko:"상류 여울의 그림자", en:"Shadow in the Upper Rapids", ja:"上流の瀬の影"},
+      desc:{ko:"바위 계곡 상류에서 물고기 8마리를 누적 포획하자.", en:"Catch 8 fish total at Upper Rocky Valley.", ja:"岩の渓谷・上流で累計8匹釣り上げよう。"},
+      goal:{type:"catch_spot", spot:"s8u", target:8}, rewardGold:2800, rewardExp:1040,
+      dialogue:{ko:"여우 낚시꾼: '여울 깊은 곳에 큰 그림자가 보여. 조금 더 낚으면 모습을 드러낼 거야.'", en:"Fox Angler: 'A big shadow is moving in the deep rapids. Fish a little more and it will show itself.'", ja:"キツネの釣り人「瀬の深いところに大きな影が見えるわ。もう少し釣れば姿を見せるはずよ。」"} },
+    { id:"q_s8u_3", deliver:true, spot:"s8u", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"여우 낚시꾼", en:"Fox Angler", ja:"キツネの釣り人"},
+      title:{ko:"[보스] 얼음송곳어 포획", en:"[Boss] Catch Ice Awl Fish", ja:"[ボス] 氷錐魚捕獲"},
+      desc:{ko:"바위 계곡 상류의 붉은 눈 보스 '얼음송곳어'를 낚아 보고하자. (완료 시 9번 바위 호수 해금)", en:"Catch the red-eyed boss 'Ice Awl Fish' at Upper Rocky Valley and report back. (Unlocks Area 9)", ja:"岩の渓谷・上流の赤い目ボス『氷錐魚』を釣って報告しよう。（完了で9番・岩の湖解放）"},
+      goal:{type:"catch_boss", spot:"s8u", speciesId:"boss_s8u_icepick", target:1}, rewardGold:3600, rewardExp:1320,
+      dialogue:{ko:"여우 낚시꾼: '송곳처럼 날카로운 놈이 상류를 막고 있어! 잡으면 바위 호수 야영지로 올라갈 수 있어.'", en:"Fox Angler: 'Something sharp as an awl is blocking the upper valley! Catch it and you can climb to the camp at Rocky Lake.'", ja:"キツネの釣り人「錐のように鋭いやつが上流をふさいでる！捕まえれば岩の湖の野営地へ上がれるわ。」"} },
+
+    // ===== 9. 바위 호수 (야영지 조사원 · 중간 보스 처치 후 다른 산맥 쪽으로) =====
     { id:"q_s7_1", spot:"s7", step:1, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"바위 호수 야영지 합류", en:"Joining the Lake Camp", ja:"岩の湖の野営地合流"},
-      desc:{ko:"7번 바위 호수에서 물고기 4마리를 낚아 조사원과 표본을 확인하자.", en:"Catch 4 fish at Rocky Lake to check samples with the Camp Investigator.", ja:"7番・岩の湖で魚を4匹釣り、調査員と標本を確認しよう。"},
+      desc:{ko:"9번 바위 호수에서 물고기 4마리를 낚아 조사원과 표본을 확인하자.", en:"Catch 4 fish at Rocky Lake to check samples with the Camp Investigator.", ja:"9番・岩の湖で魚を4匹釣り、調査員と標本を確認しよう。"},
       goal:{type:"catch_spot", spot:"s7", target:4}, rewardGold:2800, rewardExp:1050,
       dialogue:{ko:"야영지 조사원: '반갑네, 와와. 우리도 같은 이상 현상을 조사하러 여기 야영지를 꾸렸어. 저수지에서 찾은 수상한 증표, 꽤 중요한 단서 같군. 우선 호수 물고기부터 살펴보자.'", en:"Camp Investigator: 'Welcome, Wawa. We set up camp here to investigate the same anomaly. That suspicious token you found looks important—let's check the lake fish first.'", ja:"野営地の調査員「よく来たな、ワワ。我々も同じ異変を調査するためここに野営地を張った。貯水池で見つけた怪しい証は重要な手がかりだ。まずは湖の魚を調べよう。」"} },
     { id:"q_s7_2", spot:"s7", step:2, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
@@ -121,14 +155,14 @@ window.ICE_QUESTS_DB = {
       dialogue:{ko:"야영지 조사원: '호수 바닥에서 강한 반응이 잡히고 있어. 여기 우두머리 돌연변이를 잡아 보면 이상 현상이 가라앉을지 알 수 있을 걸세.'", en:"Camp Investigator: 'We're picking up a strong reading from the lakebed. Taking down the alpha mutant here should tell us if the anomaly subsides.'", ja:"野営地の調査員「湖底から強い反応が出ている。ここの大物変異体を倒せば、異変が収まるかどうか分かるはずだ。」"} },
     { id:"q_s7_3", deliver:true, spot:"s7", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"[중간 보스] 폭군 대왕배스 포획", en:"[Mid-Boss] Catch Tyrant Giant Bass", ja:"[中ボス] 暴君オオバス捕獲"},
-      desc:{ko:"바위 호수의 중간 보스 '폭군 대왕배스'를 낚아 보고하자. (완료 시 8번 빙하 협곡 해금)", en:"Catch the mid-boss 'Tyrant Giant Bass' at Rocky Lake and report back. (Unlocks Area 8)", ja:"岩の湖の中ボス『暴君オオバス』を釣って報告しよう。（完了で8番・氷河峡谷解放）"},
+      desc:{ko:"바위 호수의 중간 보스 '폭군 대왕배스'를 낚아 보고하자. (완료 시 10번 빙하 협곡 해금)", en:"Catch the mid-boss 'Tyrant Giant Bass' at Rocky Lake and report back. (Unlocks Area 10)", ja:"岩の湖の中ボス『暴君オオバス』を釣って報告しよう。（完了で10番・氷河峡谷解放）"},
       goal:{type:"catch_boss", spot:"s7", speciesId:"boss_s7_tyrant_bass", target:1}, rewardGold:4500, rewardExp:1650,
       dialogue:{ko:"야영지 조사원: '중간 보스 폭군 대왕배스를 처리해 줘! …만약 그 후에도 현상에 영향이 없다면, 근원은 이쪽이 아니라 다른 산맥 쪽(빙하 협곡 방면)일 걸세.'", en:"Camp Investigator: 'Bring down the Tyrant Giant Bass! ...And if the anomaly still doesn't fade afterward, the source must lie across the other mountain range toward Glacier Canyon.'", ja:"野営地の調査員「中ボスの暴君オオバスを仕留めてくれ！…もしそれでも異変に変化がなければ、発生源は別の山脈側（氷河峡谷方面）にあるはずだ。」"} },
 
-    // ===== 8. 빙하 협곡 (반대편 산 오름) =====
+    // ===== 10. 빙하 협곡 (반대편 산 오름) =====
     { id:"q_s8_1", spot:"s8", step:1, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"반대편 산맥으로", en:"Across to the Other Range", ja:"反対側の山脈へ"},
-      desc:{ko:"8번 빙하 협곡에서 물고기 4마리를 낚아 기운을 살피자.", en:"Catch 4 fish at Glacier Canyon to gauge the anomaly.", ja:"8番・氷河峡谷で魚を4匹釣り、気配を確かめよう。"},
+      desc:{ko:"10번 빙하 협곡에서 물고기 4마리를 낚아 기운을 살피자.", en:"Catch 4 fish at Glacier Canyon to gauge the anomaly.", ja:"10番・氷河峡谷で魚を4匹釣り、気配を確かめよう。"},
       goal:{type:"catch_spot", spot:"s8", target:4}, rewardGold:4200, rewardExp:1550,
       dialogue:{ko:"야영지 조사원: '역시 바위 호수 보스를 잡고도 현상은 그대로였어. 반대편 산맥의 빙하 협곡으로 넘어왔는데, 폭포 위쪽에서 기운이 훨씬 강하게 내려오고 있네!'", en:"Camp Investigator: 'Sure enough, the anomaly didn't budge after Rocky Lake. Here in Glacier Canyon on the opposite range, the energy pouring down from above the waterfall is far stronger!'", ja:"野営地の調査員「やはり岩の湖のボスを倒しても異変は収まらなかった。反対側の山脈の氷河峡谷に来たが、滝の上からずっと強い気配が流れ落ちているぞ！」"} },
     { id:"q_s8_2", spot:"s8", step:2, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
@@ -138,14 +172,14 @@ window.ICE_QUESTS_DB = {
       dialogue:{ko:"야영지 조사원: '빙벽 사이 물고기들도 심상치 않게 변해 가고 있어. 조금 더 낚으며 협곡 보스를 끌어내 보자.'", en:"Camp Investigator: 'The fish between these ice walls are mutating fast too. Keep fishing to draw out the canyon boss.'", ja:"野営地の調査員「氷壁の間の魚も激しく変異している。もう少し釣って峡谷のボスを引きずり出そう。」"} },
     { id:"q_s8_3", deliver:true, spot:"s8", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"[보스] 빙하 곤들매기 포획", en:"[Boss] Catch Glacier Char", ja:"[ボス] 氷河イワナ捕獲"},
-      desc:{ko:"빙하 협곡의 붉은 눈 보스 '빙하 곤들매기'를 낚아 보고하자. (완료 시 9번 눈보라 호수 해금)", en:"Catch the red-eyed boss 'Glacier Char' at Glacier Canyon and report back. (Unlocks Area 9)", ja:"氷河峡谷の赤い目ボス『氷河イワナ』を釣って報告しよう。（完了で9番・吹雪の湖解放）"},
+      desc:{ko:"빙하 협곡의 붉은 눈 보스 '빙하 곤들매기'를 낚아 보고하자. (완료 시 11번 눈보라 호수 해금)", en:"Catch the red-eyed boss 'Glacier Char' at Glacier Canyon and report back. (Unlocks Area 11)", ja:"氷河峡谷の赤い目ボス『氷河イワナ』を釣って報告しよう。（完了で11番・吹雪の湖解放）"},
       goal:{type:"catch_boss", spot:"s8", speciesId:"boss_s10_glacier_char", target:1}, rewardGold:6500, rewardExp:2350,
       dialogue:{ko:"야영지 조사원: '폭포 아래를 지키는 붉은 눈 빙하 곤들매기를 잡아 줘! 그 녀석을 넘어야 위쪽 눈보라 호수로 오를 수 있어.'", en:"Camp Investigator: 'Catch the red-eyed Glacier Char guarding the waterfall basin! Clear it so we can climb to Blizzard Lake above.'", ja:"野営地の調査員「滝壺を守る赤い目の氷河イワナを釣り上げてくれ！そいつを越えれば上の吹雪の湖へ登れるぞ。」"} },
 
-    // ===== 9. 눈보라 호수 (호수를 지나 동굴로) =====
+    // ===== 11. 눈보라 호수 (호수를 지나 동굴로) =====
     { id:"q_s9_1", spot:"s9", step:1, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"눈보라 속의 전진", en:"Pushing Through the Blizzard", ja:"吹雪の中の調査"},
-      desc:{ko:"9번 눈보라 호수에서 물고기 5마리를 낚아 보자.", en:"Catch 5 fish at Blizzard Lake.", ja:"9番・吹雪の湖で魚を5匹釣ってみよう。"},
+      desc:{ko:"11번 눈보라 호수에서 물고기 5마리를 낚아 보자.", en:"Catch 5 fish at Blizzard Lake.", ja:"11番・吹雪の湖で魚を5匹釣ってみよう。"},
       goal:{type:"catch_spot", spot:"s9", target:5}, rewardGold:6200, rewardExp:2200,
       dialogue:{ko:"야영지 조사원: '드디어 눈보라 호수야. 호수 너머 얼음 동굴에서 이상 현상의 기운이 쏟아져 나오고 있어. 먼저 주변 물고기부터 확인하자.'", en:"Camp Investigator: 'We've reached Blizzard Lake. The anomaly's aura is pouring straight out of the Ice Cave beyond the lake. Let's check these waters first.'", ja:"野営地の調査員「ついに吹雪の湖だ。湖の奥の氷の洞窟から異変の気配が溢れ出している。まずは周辺の魚を確かめよう。」"} },
     { id:"q_s9_2", spot:"s9", step:2, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
@@ -155,14 +189,14 @@ window.ICE_QUESTS_DB = {
       dialogue:{ko:"야영지 조사원: '얼음 동굴 앞을 거대한 붉은 눈 포식자가 지키고 있군. 조금만 더 낚으면 놈이 미끼를 물 걸세.'", en:"Camp Investigator: 'A massive red-eyed predator is patrolling right before the Ice Cave. Keep fishing and it will strike.'", ja:"野営地の調査員「氷の洞窟の前を巨大な赤い目の捕食者が巡回しているな。もう少し釣れば食いつくはずだ。」"} },
     { id:"q_s9_3", deliver:true, spot:"s9", step:3, isBossQuest:true, unlocksNextSpot:true, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"[보스] 타이거 머스키 포획", en:"[Boss] Catch Tiger Muskie", ja:"[ボス] タイガーマスキー捕獲"},
-      desc:{ko:"눈보라 호수의 붉은 눈 보스 '타이거 머스키'를 낚아 보고하자. (완료 시 10번 얼음 동굴 해금)", en:"Catch the red-eyed boss 'Tiger Muskie' at Blizzard Lake and report back. (Unlocks Area 10)", ja:"吹雪の湖の赤い目ボス『タイガーマスキー』を釣って報告しよう。（完了で10番・氷の洞窟解放）"},
+      desc:{ko:"눈보라 호수의 붉은 눈 보스 '타이거 머스키'를 낚아 보고하자. (완료 시 12번 얼음 동굴 해금)", en:"Catch the red-eyed boss 'Tiger Muskie' at Blizzard Lake and report back. (Unlocks Area 12)", ja:"吹雪の湖の赤い目ボス『タイガーマスキー』を釣って報告しよう。（完了で12番・氷の洞窟解放）"},
       goal:{type:"catch_boss", spot:"s9", speciesId:"tiger_muskie", target:1}, rewardGold:9500, rewardExp:3400,
       dialogue:{ko:"야영지 조사원: '눈보라 호수의 붉은 눈 보스 타이거 머스키를 쓰러뜨려 줘! 그러면 드디어 얼음 동굴 안으로 들어갈 수 있어.'", en:"Camp Investigator: 'Bring down the red-eyed Tiger Muskie ruling Blizzard Lake! Then we can finally enter the Ice Cave.'", ja:"野営地の調査員「吹雪の湖の赤い目ボス、タイガーマスキーを倒してくれ！そうすればついに氷の洞窟の中へ入れるぞ。」"} },
 
-    // ===== 10. 얼음 동굴 (원인과 최종 보스) =====
+    // ===== 12. 얼음 동굴 (원인과 최종 보스) =====
     { id:"q_s10_1", spot:"s10", step:1, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},
       title:{ko:"얼음 동굴 최심부", en:"Into the Ice Cave", ja:"氷の洞窟・最深部"},
-      desc:{ko:"10번 얼음 동굴에서 물고기 5마리를 낚아 동굴 깊은 곳을 살피자.", en:"Catch 5 fish inside the Ice Cave to probe the depths.", ja:"10番・氷の洞窟で魚を5匹釣り、洞窟の奥を探ろう。"},
+      desc:{ko:"12번 얼음 동굴에서 물고기 5마리를 낚아 동굴 깊은 곳을 살피자.", en:"Catch 5 fish inside the Ice Cave to probe the depths.", ja:"12番・氷の洞窟で魚を5匹釣り、洞窟の奥を探ろう。"},
       goal:{type:"catch_spot", spot:"s10", target:5}, rewardGold:9000, rewardExp:3200,
       dialogue:{ko:"야영지 조사원: '여기가 바로 이상 현상이 시작된 얼음 동굴 안쪽이야. 정확한 원인은 아직 수수께끼지만, 이 얼음 밑에 가장 거대한 녀석이 잠들어 있어.'", en:"Camp Investigator: 'This is the heart of the Ice Cave where the anomaly began. The exact cause is still a mystery, but the largest beast of all sleeps beneath this ice.'", ja:"野営地の調査員「ここが異変の始まった氷の洞窟の奥だ。正確な原因はまだ謎だが、この氷の下に最も巨大な個体が眠っている。」"} },
     { id:"q_s10_2", spot:"s10", step:2, npc:{ko:"야영지 조사원", en:"Camp Investigator", ja:"野営地の調査員"},

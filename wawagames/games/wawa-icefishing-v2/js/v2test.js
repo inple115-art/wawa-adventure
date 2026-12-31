@@ -1,9 +1,9 @@
 /* 와와 얼음낚시 v2 테스트 패널: 8종 낚싯대/릴 + 3단계 랜딩 + 월드맵 구름 해금 테스트 */
 (function () {
   const T = {
-    ko: { title: 'v2 TEST', rod: '낚싯대', reel: '릴', land: '랜딩 연출', map: '지도 · 구름 해금', nextMap: '다음 지역 해금 (구름)', allMap: '전체 해금 (10지역)', resetMap: '1지역 리셋', n: '일반', b: '희귀·대물', s: '보스', close: '닫기', note: '게임 시작 후 사용 · 테스트 전환은 v2 세이브에만 저장' },
-    en: { title: 'v2 TEST', rod: 'Rod', reel: 'Reel', land: 'Landing', map: 'World Map · Fog', nextMap: 'Unlock Next (Cloud)', allMap: 'Unlock All (10)', resetMap: 'Reset to Area 1', n: 'Normal', b: 'Rare / Big', s: 'Boss', close: 'Close', note: 'Use after starting · test swaps save only to the v2 save' },
-    ja: { title: 'v2 TEST', rod: '釣り竿', reel: 'リール', land: 'ランディング', map: '地図・雲解放', nextMap: '次エリア解放（雲演出）', allMap: '全解放（10エリア）', resetMap: '1エリアに戻す', n: '通常', b: 'レア・大物', s: 'ボス', close: '閉じる', note: 'ゲーム開始後に使用 · テスト変更はv2セーブのみ' }
+    ko: { title: 'v2 TEST', rod: '낚싯대', reel: '릴', land: '랜딩 연출', map: '지도 · 구름 해금', nextMap: '다음 지역 해금 (구름)', allMap: '전체 해금 (12지역)', resetMap: '1지역 리셋', n: '일반', b: '희귀·대물', s: '보스', close: '닫기', note: '게임 시작 후 사용 · 테스트 전환은 v2 세이브에만 저장' },
+    en: { title: 'v2 TEST', rod: 'Rod', reel: 'Reel', land: 'Landing', map: 'World Map · Fog', nextMap: 'Unlock Next (Cloud)', allMap: 'Unlock All (12)', resetMap: 'Reset to Area 1', n: 'Normal', b: 'Rare / Big', s: 'Boss', close: 'Close', note: 'Use after starting · test swaps save only to the v2 save' },
+    ja: { title: 'v2 TEST', rod: '釣り竿', reel: 'リール', land: 'ランディング', map: '地図・雲解放', nextMap: '次エリア解放（雲演出）', allMap: '全解放（12エリア）', resetMap: '1エリアに戻す', n: '通常', b: 'レア・大物', s: 'ボス', close: '閉じる', note: 'ゲーム開始後に使用 · テスト変更はv2セーブのみ' }
   };
   const lang = () => { try { return (window.ICE_I18N && ICE_I18N.getLang()) || 'ko'; } catch (e) { return 'ko'; } };
   const cab = document.getElementById('cabinet');
@@ -24,7 +24,7 @@
     const st = window.ICE_V2 && window.ICE_V2.state();
     const curMax = (st && st.unlockedMaxOrder) || 1;
     let h = '<div class="v2test-head"><span>' + t.title + '</span><button type="button" class="v2test-close" data-v2="close">' + t.close + '</button></div>';
-    h += '<h4>' + t.map + ' (' + curMax + '/10)</h4><div class="v2test-land">';
+    h += '<h4>' + t.map + ' (' + curMax + '/12)</h4><div class="v2test-land">';
     h += '<button type="button" data-v2="map_next">' + t.nextMap + '</button>';
     h += '<button type="button" data-v2="map_all">' + t.allMap + '</button>';
     h += '<button type="button" data-v2="map_reset">' + t.resetMap + '</button>';

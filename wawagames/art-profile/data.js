@@ -2707,6 +2707,26 @@ window.WAWA_ART_PROFILE = {
     ]
    },
    {
+    "id": "area3",
+    "wide": true,
+    "title": {
+     "ko": "3지역 얼어붙은 수초지대",
+     "en": "Area 3 Frozen Reed Marsh",
+     "ja": "3エリア 凍った水草地帯"
+    },
+    "images": [
+     {
+      "src": "assets/icefishing/bg_s3_day_tent_hole.png",
+      "cap": {
+       "ko": "3지역 얼어붙은 수초지대 · 낮 낚시 대기 배경 (텐트 설치)",
+       "en": "Area 3 Frozen Reed Marsh · daytime waiting background (tent set up)",
+       "ja": "3エリア 凍った水草地帯 · 昼の釣り待機背景（テント設置）"
+      },
+      "pixel": false
+     }
+    ]
+   },
+   {
     "title": {
      "ko": "월드맵 · 구름 해금 · 신규 냉수 16어종 (v0.7 확정)",
      "en": "World Map · Cloud Fog · 16 New Cold-Water Fish (v0.7 Final)",
