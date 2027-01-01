@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta name="robots" content="noindex, nofollow">
+<script src="common/wawa-preview-mode.js"></script>
 
 <div class="game-stage" id="gameStage" aria-hidden="true">
   <button type="button" class="stage-back" id="stageBack" aria-label="게임 목록으로 돌아가기">← 목록</button>
@@ -1376,13 +1378,6 @@ if (window.self !== window.top) {
   applyLang(curLang());
   refreshBtn();
 
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
-        .then(function (reg) { try { reg.update(); } catch (e) {} })
-        .catch(function () {});
-    });
-  }
 })();
 </script>
 </body>

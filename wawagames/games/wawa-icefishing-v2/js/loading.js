@@ -59,7 +59,7 @@
     'assets/obj_brazier.png?v=2.4.1',
     'assets/brazier_oak_unlit.png?v=2.4.1',
     'assets/brazier_w1_burn.png?v=2.4.1',
-    'assets/obj_ice_hole.png?v=2.4.1',
+    'assets/v07/fishing/obj_ice_hole_v07.png?v=2.4.15',
     'assets/bg_above_s1.png?v=2.4.1',
     'assets/bg_above_spot1.png?v=2.4.1',
     'assets/fish/salmon.png'

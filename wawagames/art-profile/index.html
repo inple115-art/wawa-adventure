@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="../common/wawa-preview-mode.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1b1410">
@@ -202,7 +204,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script>
 (function(){
   'use strict';
@@ -273,11 +275,14 @@
 
   /* ---------- helpers ---------- */
   var gallery = [];
+  function imageUrl(src){
+    return src === 'assets/icefishing/bg_s3_day_tent_hole.png' ? src + '?v=2.4.16' : src;
+  }
   function cardHtml(im, hero){
     var idx = gallery.push(im) - 1;
     var cls = 'card' + (hero ? ' hero' : '');
     return '<figure class="' + cls + '"><div class="thumb" data-lb="' + idx + '" title="' + esc(u().clickZoom) + '">' +
-      '<img src="' + esc(im.src) + '" alt="' + esc(t(im.cap)) + '" loading="lazy" class="' + (im.pixel === false ? '' : 'px') + '"></div>' +
+      '<img src="' + esc(imageUrl(im.src)) + '" alt="' + esc(t(im.cap)) + '" loading="lazy" class="' + (im.pixel === false ? '' : 'px') + '"></div>' +
       '<figcaption>' + esc(t(im.cap)) + '<small>' + esc(im.src.replace('assets/','')) + '</small></figcaption></figure>';
   }
   function swatchHtml(hex, name){
@@ -400,10 +405,10 @@
   function openLb(i){
     if (!gallery[i]) return;
     lbIdx = i; var im = gallery[i];
-    var el = $('lbImg'); el.src = im.src; el.alt = t(im.cap);
+    var el = $('lbImg'); el.src = imageUrl(im.src); el.alt = t(im.cap);
     el.classList.toggle('px', im.pixel !== false);
     $('lbCap').textContent = t(im.cap);
-    $('lbOpen').href = im.src;
+    $('lbOpen').href = imageUrl(im.src);
     $('lb').hidden = false;
     document.body.style.overflow = 'hidden';
     var upd = function(){ $('lbSize').textContent = el.naturalWidth + '×' + el.naturalHeight + ' · ' + im.src.replace('assets/',''); };

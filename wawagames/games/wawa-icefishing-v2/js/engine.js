@@ -446,7 +446,7 @@ window.ICE_ENGINE = (function () {
   }
   function curTent() { return G().TENTS[Math.min(G().TENTS.length - 1, Math.max(0, (st.tentTier || 1) - 1))]; }
   function spotShelterTier(spot) {
-    const req = (spot && spot.reqTent) || 1;
+    const req = spot && spot.reqTent === 0 ? 0 : ((spot && spot.reqTent) || 1);
     if (isDevMode()) return req;
     return Math.min(st.tentTier || 1, req);
   }
@@ -459,10 +459,13 @@ window.ICE_ENGINE = (function () {
     const tn = G().TENTS[Math.min(G().TENTS.length - 1, Math.max(0, (tier || 1) - 1))];
     return (tn && tn.buffCut) || 0;
   }
-  // 아이스박스 용량은 텐트 단계에 연동 (T1 5칸 ~ T6 30칸)
+  // 아이스박스 용량: 텐트 없는 기본 10칸, 텐트 단계는 10~30칸
   function curBox() {
     const tn = curTent();
-    return { tier: tn.tier, cap: tn.boxCap || 5, name: { ko: '아이스박스', en: 'Ice Box', ja: 'クーラーボックス' } };
+    const sp = typeof st !== 'undefined' && st && st.spotId ? S().find(x => x.id === st.spotId) : null;
+    const noTent = tn.tier <= 1 && sp && sp.reqTent === 0;
+    const cap = noTent ? (G().BASE_ICEBOX_CAP || 10) : (tn.boxCap || G().BASE_ICEBOX_CAP || 10);
+    return { tier: tn.tier, cap, name: { ko: '아이스박스', en: 'Ice Box', ja: 'クーラーボックス' } };
   }
 
   function performTentUpgrade(tier) {
@@ -480,7 +483,7 @@ window.ICE_ENGINE = (function () {
   }
 
   function openRaccoonTentDialogue(sp, isGateBlock) {
-    const reqTier = Math.max(2, sp.reqTent || 2);
+    const reqTier = Math.max(1, sp.reqTent || 1);
     const tn = G().TENTS[reqTier - 1];
     if (!tn) return;
     const tokSpotId = tn.reqToken || 's2';
@@ -708,9 +711,9 @@ window.ICE_ENGINE = (function () {
 
   function resetHoleForSpot(spot) {
     const sp = spot || curSpot();
-    const preOpen = !!(sp && (sp.id === 's1' || sp.id === 's2'));
-    st.holeOpen = preOpen;
-    st.holeRemMm = preOpen ? 0 : sp.mm;
+    st.holeOpen = false;
+    st.holeRemMm = sp.mm;
+    st.sharedHoleV = 1;
   }
 
   // ===== 빙판 위 직접 얼음 깨기 (찍기 도구: 위아래 푹푹 / 드릴 도구: 고속 회전 + 얼음가루 / 레이저) =====
@@ -2469,7 +2472,7 @@ window.ICE_ENGINE = (function () {
     closeModal();
     const sp = s3IntroSpot;
     s3IntroSpot = null;
-    if (sp && sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < 2) openRaccoonTentDialogue(sp, false);
+    if (sp && sp.id === 's3' && !isDevMode() && (st.tentTier || 1) < sp.reqTent) openRaccoonTentDialogue(sp, false);
   }
 
   function updateStageOverlays() {
@@ -5514,7 +5517,7 @@ window.ICE_ENGINE = (function () {
     A().ensure();
     st = defaultState();
     applyDevBoost();
-    if (st && (st.spotId === 's1' || st.spotId === 's2')) { st.holeOpen = true; st.holeRemMm = 0; }
+    if (st) resetHoleForSpot(curSpot());
     screen = 'above';
     ST().save(st, true);
     A().playBgm('calm');
@@ -5531,8 +5534,12 @@ window.ICE_ENGINE = (function () {
     st = migrateState(saved ? { ...defaultState(), ...saved, gearV2: !!saved.gearV2 } : defaultState());
     applyDevBoost();
     if (isDevMode()) ST().save(st, true);
-    if (st && (st.spotId === 's1' || st.spotId === 's2')) { st.holeOpen = true; st.holeRemMm = 0; }
-    else if (!st.holeOpen && (typeof st.holeRemMm !== 'number' || st.holeRemMm <= 0)) st.holeRemMm = curSpot().mm;
+    // 예전 1·2지역 세이브는 처음부터 구멍이 열려 있었으므로 한 번만 닫힌 얼음으로 바꾼다.
+    if (st.sharedHoleV !== 1) {
+      if (st.spotId === 's1' || st.spotId === 's2') resetHoleForSpot(curSpot());
+      st.sharedHoleV = 1;
+    }
+    if (!st.holeOpen && (typeof st.holeRemMm !== 'number' || st.holeRemMm <= 0)) st.holeRemMm = curSpot().mm;
     screen = 'above';
     checkDeadlockRelief();
     A().playBgm('calm');

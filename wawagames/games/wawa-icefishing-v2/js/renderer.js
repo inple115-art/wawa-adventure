@@ -42,6 +42,8 @@ window.ICE_RENDERER = (function () {
   // 11·12지역 텐트만 10% 크게 (112 -> 123). 아래 중앙 기준으로 키워 바닥이 뜨지 않게 좌상단 보정.
   const TENT_BIG = { s9: 1.1, s10: 1.1 };
   function tentRectFor(spot) {
+    if (spot && spot.id === 's3') return { x: 44, y: 232, w: 116, h: 124, size: 116 };
+    if (isPaintedLate(spot)) return { x: 5, y: 185, w: 135, h: 140, size: 135 };
     const p = (spot && ABOVE_TENT_POS[spot.id]) || TENT_RECT;
     const k = (spot && TENT_BIG[spot.id]) || 1;
     if (k === 1) return { x: p.x, y: p.y, w: TENT_RECT.w, h: TENT_RECT.h, size: 112 };
@@ -53,22 +55,25 @@ window.ICE_RENDERER = (function () {
   // 대기 화면 얼음구멍: 전부 x 190, y 425, h 66 / 너비 s7만 96, 나머지 95
   function holeRectFor(spot) {
     // 1지역: 새 배경에 그려진 구멍 중심 (720x1280 기준 (466,1008) → 논리 (233, 454), topPad 50 기준)
-    if (spot && (spot.id === 's1' || spot.id === 's2' || spot.id === 's3')) return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
+    if (spot && (isS1New(spot) || isPaintedLate(spot))) return { x: 233 - 47.5, y: 454 - 33, w: 95, h: 66 };
     const w = spot && spot.id === 's7' ? 96 : 95;
     return { x: 190, y: 425, w, h: 66 };
   }
   // 1지역 새 배경(720x1280, 9:16): 승인 배치 — 와와 왼쪽, 낚싯대 끝이 구멍 중심 바로 위
   const S1_NEW = { top: -50, h: 640, wawaX: 133, wawaY: 405 };
   const S1_WARMTH_RECT = { x: 4, y: 470, w: 56, h: 62 };
+  // 4~12지역: 새 9:16 배경에 텐트와 NPC를 함께 그렸다. 와와·얼음 구멍 위치는 기존 배치 유지.
+  const PAINTED_LATE_SPOTS = { s4: true, s5: true, s6b: true, s6: true, s8u: true, s7: true, s8: true, s9: true, s10: true };
+  function isPaintedLate(spot) { return !!(spot && PAINTED_LATE_SPOTS[spot.id]); }
   function isS1New(spot) { return !!(spot && (spot.id === 's1' || spot.id === 's2' || spot.id === 's3')); }
   function warmthRectFor(spot) { return isS1New(spot) ? S1_WARMTH_RECT : WARMTH_RECT; }
   // 9:16 배경을 장면 좌표 top=-50부터 640 높이로 그리고, 그보다 긴 화면은 위·아래 가장자리 줄로 이어 붙인다.
   function s3TentOwned(st, spot) {
-    // 3지역 텐트는 지역 요구 등급(T2)을 갖췄을 때. 개발 모드는 지역 텐트를 보여 준다.
+    // 3지역 텐트는 지역 요구 등급(T1)을 갖췄을 때. 개발 모드는 지역 텐트를 보여 준다.
     const isDev = !!(window.ICE_STORAGE && typeof window.ICE_STORAGE.isDevMode === 'function' && window.ICE_STORAGE.isDevMode());
-    const reqTier = (spot && spot.reqTent) || 2;
+    const reqTier = (spot && spot.reqTent) || 1;
     const spotTier = isDev ? reqTier : Math.min((st && st.tentTier) || 1, reqTier);
-    return spotTier >= 2;
+    return spotTier >= reqTier;
   }
   function drawS1NewBackground(spot, clockSec, st) {
     let bgKey = 'bg_above_' + ((spot && spot.id) || 's1');
@@ -122,24 +127,26 @@ window.ICE_RENDERER = (function () {
   }
   // 대기 화면 와와 중심
   const ABOVE_WAWA = { x: 175, y: 405 };
-  const KIMURA_RECT = { x: 215, y: 185, w: 95, h: 110 };
+  const KIMURA_RECT = { x: 268, y: 122, w: 54, h: 125 };
   // 1~10지역 NPC는 가까이 세우지 않고 먼 호숫가/오두막 쪽 원경에 작게 배치
   const NPC_RECT = { x: 276, y: 206, w: 42, h: 54 };
   // 리메이크 배경 내 NPC/민가/쪽지 실좌표에 맞춘 히트박스·말풍선 기준
   const NPC_POS = {
-    s1: { x: 276, y: 206 },
-    s2: { x: 268, y: 242 },
+    s1: { x: 202, y: 201 },
+    s2: { x: 100, y: 83 },
     s3: { x: 268, y: 224 },
-    s4: { x: 296, y: 192 },
-    s5: { x: 236, y: 248 },
-    s6: { x: 248, y: 252 },
-    s7: { x: 234, y: 254 },
-    s8: { x: 258, y: 250 },
-    s9: { x: 282, y: 242 },
-    s10: { x: 292, y: 292 }
+    s4: { x: 244, y: 188 },
+    s5: { x: 232, y: 165 },
+    s6: { x: 266, y: 135 },
+    s7: { x: 236, y: 185 },
+    s8: { x: 284, y: 224 },
+    s9: { x: 274, y: 122 },
+    s10: { x: 292, y: 292 },
+    s6b: { x: 234, y: 178 },
+    s8u: { x: 224, y: 160 },
   };
   // 배경 자체에 NPC·민가·쪽지가 그려진 지역은 중복 스프라이트를 겹치지 않고 말풍선만 표시한다.
-  const BAKED_NPC_SPOTS = { s2: true, s3: true, s4: true, s5: true, s6: true, s7: true, s8: true, s9: true, s10: true };
+  const BAKED_NPC_SPOTS = { s6b: true, s8u: true, s1: true, s2: true, s3: true, s4: true, s5: true, s6: true, s7: true, s8: true, s9: true, s10: true };
   function isSingleLightSpot(spot) {
     return !!(spot && spot.id === 's10');
   }
@@ -148,7 +155,7 @@ window.ICE_RENDERER = (function () {
     return { x: p.x, y: p.y, w: NPC_RECT.w, h: NPC_RECT.h };
   }
   // 1번 나루터 뒤쪽 오른쪽 오두막 (곰아저씨가 빙어 3마리 뒤 들어가는 곳)
-  const HUT_RECT = { x: 292, y: 214, w: 68, h: 76 };
+  const HUT_RECT = { x: 125, y: 205, w: 68, h: 76 }; // 1지역 낚시가게 문
   let npcView = null;
   const WARMTH_RECT = { x: 96, y: 416, w: 60, h: 66 }; // T2+ 화로대: 와와 가까이 배치
   const HOLE_RECT = { x: 186, y: 374, w: 96, h: 66 };
@@ -215,7 +222,7 @@ window.ICE_RENDERER = (function () {
 
   function paintViewPads(screen, spot, clockSec) {
     if (topPad <= 0 && botPad <= 0) return;
-    if (screen !== 'title' && screen !== 'underwater' && isS1New(spot)) return;
+    if (screen !== 'title' && screen !== 'underwater' && (isS1New(spot) || isPaintedLate(spot))) return;
     const img = sceneBgFor(screen, spot);
     ctx.imageSmoothingEnabled = false;
     if (!img) {
@@ -753,9 +760,15 @@ window.ICE_RENDERER = (function () {
   }
 
   function drawSpotNpc(spot, x, y) {
+    // 12지역 얼음 동굴에는 NPC가 없다.
+    if (spot && spot.id === 's10' && isPaintedLate(spot)) return;
     // 2026-12-31 진규 지시: 3지역 대기 화면에서 너구리는 일단 숨긴다.
     if (spot && spot.id === 's3') return;
-    if (npcView && npcView.hideNpc && spot && spot.id === 's1') return;
+    // 곰은 1지역 배경에 그려져 있으므로, 오두막으로 이동한 뒤에도 같은 그림 위에 말풍선을 띄운다.
+    if (npcView && npcView.hideNpc && spot && spot.id === 's1') {
+      drawQuestBubble(Math.round(x + NPC_RECT.w * 0.5 - 8), Math.round(y - 12), npcView.hutBubble);
+      return;
+    }
     const w = NPC_RECT.w, h = NPC_RECT.h;
     const isBaked = !!(spot && BAKED_NPC_SPOTS[spot.id]);
     if (!isBaked) {
@@ -813,31 +826,33 @@ window.ICE_RENDERER = (function () {
     }
   }
 
+  // 모든 지역이 함께 쓰는 뚫린 얼음 구멍. 구멍 안쪽 중심은 720x1280 배경 기준 (466,1010).
+  function drawSharedIceHole(cx, cy, scale) {
+    const im = window.ICE_ASSETS.getObj('iceHole');
+    const k = scale || 1;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (im) {
+      ctx.drawImage(im, cx - (466 - 354) * 0.5 * k, cy - (1010 - 946) * 0.5 * k, 228 * 0.5 * k, 134 * 0.5 * k);
+    } else {
+      ctx.fillStyle = '#0f2848';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 32 * k, 13 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // ===== 빙판 위 얼음 구멍 & 도구별(찍기 / 드릴 / 레이저) 실시간 깨기 연출 =====
   function drawIceSpot(st, spot, iceFx) {
     const HR = holeRectFor(spot);
     const cx = HR.x + HR.w / 2;
     const cy = HR.y + HR.h / 2;
-    // 1지역: 구멍이 배경에 그려져 있어 예전 구멍·파임 스프라이트는 겹쳐 그리지 않는다 (드릴 미니게임은 보류).
-    const baked = isS1New(spot);
+    // 모든 대기 배경은 닫힌 얼음. 얼음을 깬 뒤에만 공용 구멍 그림을 그린다.
+    const baked = isS1New(spot) || isPaintedLate(spot);
 
     if (st.holeOpen) {
-      const im = baked ? null : window.ICE_ASSETS.getObj('iceHole');
-      if (baked) return;
-      if (im) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(im, HR.x, HR.y, HR.w, HR.h);
-      } else {
-        ctx.fillStyle = '#0f2848';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 34, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // 뚫린 물결 반짝임
-      const rip = Math.round(Math.sin(animTime * 3.8) * 4);
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
-      ctx.fillRect(cx - 14 + rip, cy - 2, 16, 2);
-      ctx.fillRect(cx - 6 - rip, cy + 4, 10, 2);
+      drawSharedIceHole(cx, cy, 1);
       return;
     }
 
@@ -849,7 +864,7 @@ window.ICE_RENDERER = (function () {
 
     // 1) 타원형 터치 하이라이트 링. 파임이 시작되면 단계 그림이 보이게 링은 뺀다.
     ctx.save();
-    if (pct < 0.01 && !baked) {
+    if (pct < 0.01) {
       ctx.strokeStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
@@ -857,6 +872,32 @@ window.ICE_RENDERER = (function () {
       ctx.ellipse(cx, cy, 38, 18, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    // 1~3지역: 완전히 깨지기 전에는 열린 물 없이 얼음 균열만 그린다.
+    if (pct >= 0.01 && baked) {
+      const stage = pct < 0.25 ? 1 : pct < 0.50 ? 2 : pct < 0.75 ? 3 : 4;
+      const cracks = [
+        [[0,0],[-12,-3],[-22,1],[-32,-4]],
+        [[0,0],[10,2],[20,-2],[31,3]],
+        [[0,0],[-4,7],[-13,12],[-16,17]],
+        [[0,0],[5,-6],[14,-11],[17,-16]],
+        [[-12,-3],[-15,-10],[-23,-14]],
+        [[10,2],[13,9],[24,14],[30,13]]
+      ];
+      const n = Math.min(cracks.length, stage + (stage >= 3 ? 2 : 0));
+      ctx.strokeStyle = 'rgba(43, 91, 137, 0.72)';
+      ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < n; i++) {
+        ctx.beginPath();
+        cracks[i].forEach((p, j) => {
+          const px = Math.round(cx + p[0] * (0.55 + stage * 0.15));
+          const py = Math.round(cy + p[1] * (0.55 + stage * 0.15));
+          if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
     }
 
     // 진행도별 5단계 파임. 1~4단계는 ice_dig_1~4, 같은 구멍 사각형에 중심을 맞춰 그린다.
@@ -1618,7 +1659,7 @@ window.ICE_RENDERER = (function () {
     if (key === 's10') return null;
     // 1~11지역은 0px 정렬된 전용 낮/노을/밤 에셋을 직접 사용 (이중 틴트 없음)
     // 3지역 새 배경은 낮만 있음. 예전 노을/밤 그림으로 바뀌지 않게 낮 그림을 유지한다.
-    if (key === 's3') {
+    if (key === 's3' || PAINTED_LATE_SPOTS[key]) {
       return { src: img, day: img, sunset: img, night: img, dawn: img };
     }
     if (/^s([1-9]|6b|8u)$/.test(key) && window.ICE_ASSETS) {
@@ -1913,6 +1954,7 @@ window.ICE_RENDERER = (function () {
 
   // 스팟의 레이어 목록. todLayer=true면 시간대별 파일이 따로 있다.
   function spotAnimLayers(spotId, tod, tMs) {
+    if (PAINTED_LATE_SPOTS[spotId]) return []; // 새 배경에 NPC가 그려져 있어 기존 NPC 애니메이션은 겹쳐 그리지 않는다.
     if (spotId === 's3') {
       // 2026-12-31: 3지역 너구리·작업대 애니메이션 숨김 (새 수초지대 배경)
       return [];
@@ -1999,7 +2041,7 @@ window.ICE_RENDERER = (function () {
     const effNight = singleLight ? 0 : pal.nightAmt;
     const s1New = isS1New(spot);
     const bg = window.ICE_ASSETS.getScene('bg_above_' + spot.id) || window.ICE_ASSETS.getScene('bg_above_spot1');
-    if (s1New) {
+    if (s1New || isPaintedLate(spot)) {
       drawS1NewBackground(spot, st.clockSec, st);
     } else if (bg) {
       ctx.imageSmoothingEnabled = false;
@@ -2017,19 +2059,20 @@ window.ICE_RENDERER = (function () {
 
     drawSpotAnim(spot, st.clockSec);
 
-    // 지역별 고정 텐트 & 옆 화로 단계 (1~2 T1, 3~4 T2, 5~6 T3, 7~8 T4, 9~10 T5, 11~12 T6 — 들고 다니지 않음)
+    // 지역별 고정 텐트 & 옆 화로 단계 (1~2 없음, 3~4 T1, 5~6 T2, 7~8 T3, 9~10 T4, 11~12 T5 — 들고 다니지 않음)
     const isDev = !!(window.ICE_STORAGE && typeof window.ICE_STORAGE.isDevMode === 'function' && window.ICE_STORAGE.isDevMode());
     const reqTier = (spot && spot.reqTent) || 1;
     const spotTier = isDev ? reqTier : Math.min(st.tentTier || 1, reqTier);
-    if (!s1New) { const tr = tentRectFor(spot); drawTent(spotTier, effNight, tr.x, tr.y, tr.size || 112); }
+    if (!s1New && !isPaintedLate(spot)) { const tr = tentRectFor(spot); drawTent(spotTier, effNight, tr.x, tr.y, tr.size || 112); }
 
     // 와와 옆 빈 공간 보온 오브젝트 (돌판+돌받침, 그 지역 텐트 단계 spot.reqTent를 따름 — 이전 지역 복귀 시 해당 지역 화로 유지)
-    if (spotTier >= 2) { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId, true); }
+    if (spotTier >= 2 && !isPaintedLate(spot)) { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId, true); }
 
-    // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC) — 1지역 새 배경에는 곰 NPC 없음
+    // 스팟별 상주 NPC (S11~S12 기무라, S1~S10 각 지역 NPC) — 1·2지역은 배경에 그린 NPC 위에 말풍선만 표시
     if (spot.hasKimura) {
-      // v0.6: 키무라 담배 연기는 배경 오버레이 애니메이션으로 그린다.
-    } else if (!s1New || (spot && spot.id === 's3')) {
+      // 기무라는 새 배경에 그려져 있다. 퀘스트 말풍선만 표시한다.
+      if (isPaintedLate(spot)) drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
+    } else {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
     }
 
@@ -2037,7 +2080,7 @@ window.ICE_RENDERER = (function () {
     drawIceSpot(st, spot, iceFx);
 
     // 와와 (빙판 중앙)
-    drawWawa(s1New ? S1_NEW.wawaX : ABOVE_WAWA.x, s1New ? S1_NEW.wawaY : ABOVE_WAWA.y, 1.12, st.holeOpen ? 0 : -1, Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1)), Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1)));
+    drawWawa((s1New || isPaintedLate(spot)) ? S1_NEW.wawaX : ABOVE_WAWA.x, (s1New || isPaintedLate(spot)) ? S1_NEW.wawaY : ABOVE_WAWA.y, 1.12, st.holeOpen ? 0 : -1, Math.min(8, Math.max(1, parseInt(String(st.rodId || 'r1').replace(/\D/g, ''), 10) || 1)), Math.min(8, Math.max(1, parseInt(String(st.reelId || 'rl1').replace(/\D/g, ''), 10) || 1)));
 
     // 곡괭이·빙하 브레이커 스윙은 와와 앞에 그린다.
     if (!st.holeOpen && iceFx && iceFx.timer > 0 && (iceFx.toolId === 't4' || iceFx.toolId === 't8')) {
@@ -3523,7 +3566,7 @@ window.ICE_RENDERER = (function () {
 
     const singleLight = isSingleLightSpot(spot);
     const effNight = singleLight ? 0 : pal.nightAmt;
-    if (s1New) {
+    if (s1New || isPaintedLate(spot)) {
       drawS1NewBackground(spot, st.clockSec, st);
     } else if (bg) {
       ctx.imageSmoothingEnabled = false;
@@ -3540,29 +3583,18 @@ window.ICE_RENDERER = (function () {
     }
 
     drawSpotAnim(spot, st.clockSec);
-    if (!s1New) drawTent(spotTier, effNight, TENT_RECT.x, TENT_RECT.y);
-    { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId); }
+    if (!s1New && !isPaintedLate(spot)) drawTent(spotTier, effNight, TENT_RECT.x, TENT_RECT.y);
+    if (!isPaintedLate(spot)) { const wr = warmthRectFor(spot); drawSideWarmth(spotTier, st.warmthBuffSec > 0, effNight, wr.x, wr.y, wr.w, wr.h, st.brazierFuelId); }
     if (!spot.hasKimura && (!s1New || (spot && spot.id === 's3'))) {
       drawSpotNpc(spot, npcRectFor(spot).x, npcRectFor(spot).y);
     }
 
-    // 기존보다 조금 더 큰 얼음 구멍 (112x76). 1지역은 배경에 구멍이 그려져 있어 그 중심을 쓴다.
-    const holeCx = s1New ? 233 : 236;
-    const holeCy = s1New ? 454 : 412;
+    // 랜딩 장면: 대기 화면과 같은 공용 얼음 구멍을 쓴다.
+    const holeCx = (s1New || isPaintedLate(spot)) ? 233 : 236;
+    const holeCy = (s1New || isPaintedLate(spot)) ? 454 : 412;
     const holeW = 112;
     const holeH = 76;
-    const holeIm = s1New ? null : window.ICE_ASSETS.getObj('iceHole');
-    if (s1New) {
-      // 배경 구멍 그대로
-    } else if (holeIm) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(holeIm, Math.round(holeCx - holeW / 2), Math.round(holeCy - holeH / 2), holeW, holeH);
-    } else {
-      ctx.fillStyle = '#0f2848';
-      ctx.beginPath();
-      ctx.ellipse(holeCx, holeCy, 42, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawSharedIceHole(holeCx, holeCy, (s1New || isPaintedLate(spot)) ? 1 : 1.15);
 
     // 와와 포즈·위치·휨 계산 (월척/희귀/보스는 구멍 쪽에 더 바짝 붙임)
     const wawaBaseX = isBigLike ? 104 : 84;

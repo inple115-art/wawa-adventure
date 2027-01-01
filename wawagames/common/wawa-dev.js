@@ -62,7 +62,7 @@
   }
 
   // ---- 게임 스크립트가 저장을 읽기 전에 처리 ----
-  ssDel(ON_KEY); // 예전 비밀번호 방식의 DEV 상태는 더 이상 쓰지 않는다
+  if (!window.WAWA_PREVIEW) ssDel(ON_KEY); // 미리보기에서는 랭킹 차단용 표시를 유지한다
   var startedOn = isOn();
   if (startedOn) {
     backupGame(gid);
@@ -242,7 +242,7 @@
     var exit = el('button', 'wawaDevExit', T('exit'));
     exit.type = 'button'; exit.id = 'wawaDevExit';
     exit.addEventListener('click', function () {
-      ssDel(ON_KEY);
+      if (!window.WAWA_PREVIEW) ssDel(ON_KEY);
       ssDel(JUMP_KEY);
       for (var id in GAMES) restoreGame(id);
       try { if (window.WawaAccount && window.WawaAccount.setDevMode) window.WawaAccount.setDevMode(false); } catch (e) {}

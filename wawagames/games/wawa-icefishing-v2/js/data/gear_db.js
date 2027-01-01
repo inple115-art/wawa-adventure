@@ -41,14 +41,16 @@ window.ICE_GEAR_DB = {
     { id:"rl8", tier:8, reqLv:42, tensile:2.64, price:34000, name:{ko:"오로라 릴", en:"Aurora Reel", ja:"オーロラリール"} }
   ],
 
-  // 텐트 베이스캠프 최대 T5 (1~2지역은 텐트 없음, 3~4 T2, 5~6 T3, 7~8 T4, 9~12 T5)
+  // 텐트 베이스캠프 최대 T5 (1~2지역은 텐트 없음, 3~4 T1, 5~6 T2, 7~8 T3, 9~10 T4, 11~12 T5)
   // buffCut = 5분 버프 중 체온 감소 경감률, boxCap = 아이스박스 칸수
+  // 1~2지역은 텐트 없음. 텐트가 없을 때 기본 아이스박스 10칸.
+  BASE_ICEBOX_CAP: 10,
   TENTS: [
-    { id:"tn1", tier:1, spots:"1~2",   price:0,    reqToken:null, boxCap:5,  buffCut:0.00, name:{ko:"간이 천막", en:"Simple Tarp Shelter", ja:"簡易テント"} },
-    { id:"tn2", tier:2, spots:"3~4",   price:240,  reqToken:"s2", boxCap:10, buffCut:0.15, name:{ko:"튼튼한 천막", en:"Sturdy Tarp Tent", ja:"丈夫なテント"} },
-    { id:"tn3", tier:3, spots:"5~6",   price:840,  reqToken:"s4", boxCap:15, buffCut:0.30, name:{ko:"빙상 텐트", en:"Icefield Tent", ja:"氷上テント"} },
-    { id:"tn4", tier:4, spots:"7~8",   price:2200, reqToken:"s6", boxCap:20, buffCut:0.45, name:{ko:"튼튼한 빙상 텐트", en:"Sturdy Icefield Tent", ja:"丈夫な氷上テント"} },
-    { id:"tn5", tier:5, spots:"9~12",  price:5200, reqToken:"s8", boxCap:30, buffCut:0.72, name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} }
+    { id:"tn1", tier:1, spots:"3~4",   price:0,    reqToken:null, boxCap:10,  buffCut:0.00, name:{ko:"간이 천막", en:"Simple Tarp Shelter", ja:"簡易テント"} },
+    { id:"tn2", tier:2, spots:"5~6",   price:240,  reqToken:"s2", boxCap:15, buffCut:0.15, name:{ko:"튼튼한 천막", en:"Sturdy Tarp Tent", ja:"丈夫なテント"} },
+    { id:"tn3", tier:3, spots:"7~8",   price:840,  reqToken:"s4", boxCap:20, buffCut:0.30, name:{ko:"빙상 텐트", en:"Icefield Tent", ja:"氷上テント"} },
+    { id:"tn4", tier:4, spots:"9~10",   price:2200, reqToken:"s6", boxCap:25, buffCut:0.45, name:{ko:"튼튼한 빙상 텐트", en:"Sturdy Icefield Tent", ja:"丈夫な氷上テント"} },
+    { id:"tn5", tier:5, spots:"11~12",  price:5200, reqToken:"s8", boxCap:30, buffCut:0.72, name:{ko:"단열 돔 텐트", en:"Insulated Dome Tent", ja:"断熱ドームテント"} }
   ],
 
   // 미끼 (입질 보너스 + 대물/희귀 확률)
